@@ -1,0 +1,21 @@
+- id: bristed_1852_five_years
+  title: "Five Years in an English University"
+  author: "Charles Astor Bristed"
+  year: 1852
+  type: "book"
+  language: "English"
+  relevance: "Cambridge/Oxbridge student life, customs, social norms, academic culture."
+  usage_in_rag: "Cultural grounding and daily-life detail; not strict fact-checking."
+  reliability_notes: "Narrative account; treat as perspective."
+  citation: "Bristed, Charles Astor. Five Years in an English University. 1852."
+
+- id: everett_1865_on_the_cam
+  title: "On the Cam: Lectures on the University of Cambridge"
+  author: "William Everett"
+  year: 1865
+  type: "lectures"
+  language: "English"
+  relevance: "Institutional and cultural description of Cambridge; supports academic context and vocabulary."
+  usage_in_rag: "Grounding for institutions, customs, and academic framing."
+  reliability_notes: "Lecture-style narrative; treat as descriptive perspective."
+  citation: "Everett, William. On the Cam: Lectures on the University of Cambridge. 1865."

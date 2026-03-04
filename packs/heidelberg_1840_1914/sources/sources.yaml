@@ -1,0 +1,24 @@
+- id: howitt_1841_student_life_germany
+  title: "The Student-Life of Germany"
+  author: "William Howitt"
+  year: 1841
+  type: "book"
+  language: "English"
+  region: "German states (incl. Heidelberg context)"
+  period_covered: "Early 19th century (author's observations; ~1830s–1841)"
+  relevance: >
+    Rich primary-adjacent narrative of German university student culture: daily routines,
+    academic governance, student associations (Burschenschaften/Unions/Chores), rituals,
+    leisure and social life, discipline, songs, and public customs. Provides high-signal
+    grounding for Heidelberg NPC voice, values, and institutional constraints.
+  usage_in_rag: >
+    Used as a cultural grounding source (norms, rituals, social incentives, institutions),
+    not as an authoritative factual reference for specific dates/events. Content is chunked
+    by chapter/section and retrieved as supporting context for debate and counterfactual
+    reasoning about student life and academic culture.
+  reliability_notes: >
+    Written by a 19th-century English observer; may contain bias, generalization, and
+    period-specific framing. Treat as descriptive evidence of contemporary perceptions
+    rather than a complete or neutral historical account.
+  citation: >
+    Howitt, William. The Student-Life of Germany. 1841.
