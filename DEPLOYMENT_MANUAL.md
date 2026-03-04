@@ -56,17 +56,17 @@ The following recipe will work in Nebius Cloud and should generally work on Linu
 
 1. Clone the repo to the VM. Run
    
-  *	`git clone https://github.com/Nebius-Academy/LLMOps-Essentials/` (main branch) if you just want to set up a chat service, 
-  *	`git clone -b rag_service --single-branch https://github.com/Nebius-Academy/LLMOps-Essentials/` if you want to use RAG,
-  *	`git clone -b open-source-llm --single-branch https://github.com/Nebius-Academy/LLMOps-Essentials/` if you want to have a chat service with a self-served LLM, 
+  *	`git clone https://github.com/Nebius-Academy/worldview-lab/` (main branch) if you just want to set up a chat service, 
+  *	`git clone -b rag_service --single-branch https://github.com/Nebius-Academy/worldview-lab/` if you want to use RAG,
+  *	`git clone -b open-source-llm --single-branch https://github.com/Nebius-Academy/worldview-lab/` if you want to have a chat service with a self-served LLM, 
   *	Change to another branch, if needed.
 
-  Now, you should have LLMOps-Essentials folder in your current directory. Run `ls` to check if it’s so.
+  Now, you should have worldview-lab folder in your current directory. Run `ls` to check if it’s so.
 
-2. Change directory to get inside the LLMOps-Essentials folder:
+2. Change directory to get inside the worldview-lab folder:
 
   ```bash
-  cd LLMOps-Essentials
+  cd worldview-lab
   ```
 
 3. Some of the things we’ll be doing during setup require root access rights (using `sudo` when needed). If you're using Nebius Cloud, consider switching to the superuser:
