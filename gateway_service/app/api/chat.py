@@ -3,7 +3,7 @@ import json
 import uuid
 
 import httpx
-from app.core.config import INFERENCE_ROUTING
+from app.core.config import INFERENCE_ROUTING, INFERENCE_SERVICE_URL
 from app.core.metrics import update_tokens_in, update_tokens_out
 from app.core.security import verify_token
 from app.db.database import redis
@@ -11,6 +11,15 @@ from app.schemas.chat import ChatRequest, ChatResponse
 from fastapi import APIRouter, Depends, HTTPException
 
 router = APIRouter()
+
+
+def get_inference_service_url(model: str) -> str:
+    if INFERENCE_SERVICE_URL:
+        return INFERENCE_SERVICE_URL
+    service_name = INFERENCE_ROUTING.get(model)
+    if not service_name:
+        raise HTTPException(status_code=400, detail=f"Unsupported model: {model}")
+    return f"http://{service_name}:8000"
 
 
 def generate_chat_id() -> str:
@@ -51,8 +60,9 @@ async def chat_proxy(chat_request: ChatRequest) -> ChatResponse:
 
     async with httpx.AsyncClient() as client:
         try:
+            inference_service_url = get_inference_service_url(chat_request.model)
             response = await client.post(
-                f"http://{INFERENCE_ROUTING[chat_request.model]}:8000/chat/",
+                f"{inference_service_url}/chat/",
                 json={"message": chat_request.message, "chat_history": chat_history},
                 timeout=httpx.Timeout(60.0),
             )

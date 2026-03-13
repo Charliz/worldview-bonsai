@@ -88,17 +88,16 @@ This project requires several environment variables to be set up correctly. Belo
 - **`ADMIN_KEY`**: A secret token used for administrative access to certain endpoints in the gateway service.
 - **`DATABASE_URL`**: The URL of the database that the gateway service connects to.
 - **`RATE_LIMIT`**: Configures the rate limit for API requests, as defined in the `config.py` file of the gateway service.
+- **`INFERENCE_SERVICE_URL`**: Optional URL override for a single inference backend (used by minimal local compose).
 
-You can set these variables in your shell before running the services:
+For local development, create a `.env` file at repo root (do not commit it):
 
 ```bash
-export OPENAI_API_KEY=your_openai_api_key
-export MODEL_NAME="gpt-4"
-export ADMIN_KEY="your_admin_key"
-export DATABASE_URL="postgresql://user:password@postgres/dbname"
+cp .env.example .env
+# then edit .env values as needed
 ```
 
-For development, you might also want to use a `.env` file to load these variables automatically.
+`bash_tools/` scripts are optional convenience helpers; the project can be run directly with `docker compose` commands.
 
 For the code to be able to work with PostgreSQL, you need to do a little database management and
 attach to the DB's container and run this query in `psql`:
@@ -146,19 +145,29 @@ The user's entry point to the system is the **Gateway Service**. This service ha
 
 ### Basic Deployment with Docker Compose
 
-To deploy the services using Docker Compose:
+Minimal local profile:
 
-1. **Build the Docker Images:**
+1. **Prepare local env file:**
    ```bash
-   docker-compose build
+   cp .env.example .env
    ```
 
-2. **Start the Services:**
+2. **Build and start minimal stack (`postgres`, `redis`, `gateway_service`, one `inference_service`):**
    ```bash
-   docker-compose up
+   docker compose --env-file .env -f docker-compose.minimal.yaml up -d --build
    ```
 
-Docker Compose will use the `Dockerfile` located in each service directory (`gateway_service` and `inference_service`) to build the images and start the containers.
+3. **Check running services:**
+   ```bash
+   docker compose --env-file .env -f docker-compose.minimal.yaml ps
+   ```
+
+4. **Stop services:**
+   ```bash
+   docker compose --env-file .env -f docker-compose.minimal.yaml down
+   ```
+
+Docker Compose uses the `Dockerfile` in each service directory (`gateway_service` and `inference_service`) to build images.
 
 ### Advanced Deployment with Kubernetes
 
