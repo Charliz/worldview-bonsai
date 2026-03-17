@@ -1,0 +1,14 @@
+{
+	"folders": [
+	  { "path": "." },
+	  { "path": "gateway_service" },
+	  { "path": "inference_service" }
+	],
+	"settings": {
+	  "files.exclude": {
+		"**/__pycache__": true,
+		"**/.pytest_cache": true
+	  }
+	}
+  }
+  

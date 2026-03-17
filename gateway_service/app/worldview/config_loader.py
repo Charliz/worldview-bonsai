@@ -1,0 +1,39 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import yaml
+
+from app.worldview.paths import get_packs_root
+
+
+@dataclass(frozen=True)
+class RetrievalConfig:
+    chunk_size_tokens: int
+    chunk_overlap_tokens: int
+    top_k: int
+
+
+DEFAULT_RETRIEVAL_CONFIG = RetrievalConfig(
+    chunk_size_tokens=800,
+    chunk_overlap_tokens=120,
+    top_k=3,
+)
+
+
+def load_retrieval_config() -> RetrievalConfig:
+    config_path = get_packs_root() / "_shared" / "retrieval_config.yaml"
+    if not config_path.exists():
+        return DEFAULT_RETRIEVAL_CONFIG
+
+    parsed = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+
+    return RetrievalConfig(
+        chunk_size_tokens=int(parsed.get(
+            "chunk_size_tokens", DEFAULT_RETRIEVAL_CONFIG.chunk_size_tokens
+        )),
+        chunk_overlap_tokens=int(parsed.get(
+            "chunk_overlap_tokens", DEFAULT_RETRIEVAL_CONFIG.chunk_overlap_tokens
+        )),
+        top_k=int(parsed.get("top_k", DEFAULT_RETRIEVAL_CONFIG.top_k)),
+    )
