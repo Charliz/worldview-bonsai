@@ -4,15 +4,14 @@ from app.core.security import verify_token
 from app.schemas.worldview import (
     ArenaRespondRequest,
     ArenaRespondResponse,
+    ArenaMode,
     HealthResponse,
-    ModeratorPayload,
-    NPCPayload,
     PacksResponse,
     SessionArtifactsResponse,
     SessionCreateRequest,
     SessionCreateResponse,
-    StyleDriftPayload,
 )
+from app.worldview.arena_service import arena_service
 from app.worldview.artifact_service import (
     ArtifactValidationError,
     get_artifact_for_session_pack,
@@ -100,69 +99,16 @@ async def arena_respond(session_id: str, payload: ArenaRespondRequest) -> ArenaR
     if artifact is None:
         raise HTTPException(status_code=404, detail="Artifact not found for this session")
 
-    # PR #3a stub response; PR #3b will replace this with full generation orchestration.
-    neutral_style = StyleDriftPayload(
-        modern_leak_flags=[],
-        heuristic_score=0,
-        london_judge_score=None,
-    )
+    if payload.mode == ArenaMode.counterfactual:
+        raise HTTPException(
+            status_code=501,
+            detail="Counterfactual mode will be implemented in PR #3c.",
+        )
 
-    cambridge = NPCPayload(
-        message_text="[PR #3a stub] Debate engine not wired yet.",
-        evidence=[
-            {
-                "artifact_id": artifact.id,
-                "chunk_id": None,
-                "source_id": artifact.source_id,
-                "kind": "artifact",
-            }
-        ],
-        assumption=None,
-        question_to_opponent=None,
-        question_to_user="Please call again after PR #3b for full debate output.",
-        style_drift=neutral_style,
-    )
-
-    heidelberg = NPCPayload(
-        message_text="[PR #3a stub] Debate engine not wired yet.",
-        evidence=[
-            {
-                "artifact_id": artifact.id,
-                "chunk_id": None,
-                "source_id": artifact.source_id,
-                "kind": "artifact",
-            }
-        ],
-        assumption=None,
-        question_to_opponent=None,
-        question_to_user="Please call again after PR #3b for full debate output.",
-        style_drift=neutral_style,
-        stance=None,
-        disagreement_axis=None,
-    )
-
-    moderator = ModeratorPayload(
-        agreement=None,
-        disagreement_axis=None,
-        cambridge_assumption=None,
-        heidelberg_assumption=None,
-        next_question_to_user="PR #3a provides API skeleton only.",
-        suggested_counterfactual_prompt=None,
-    )
-
-    return ArenaRespondResponse(
+    return await arena_service.run_debate(
         session_id=session_id,
-        artifact_id=payload.artifact_id,
+        artifact=artifact,
+        user_message=payload.user_message,
         mode=payload.mode,
         period_hint=session.period_hint,
-        needs_clarification=False,
-        moderator_translation=None,
-        translated_counterfactual=None,
-        cambridge=cambridge,
-        heidelberg=heidelberg,
-        moderator=moderator,
-        first_order_effects=None,
-        second_order_effects=None,
-        failure_point=None,
-        plausibility_score=None,
     )

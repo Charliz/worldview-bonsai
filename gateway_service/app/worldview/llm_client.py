@@ -1,0 +1,67 @@
+from __future__ import annotations
+
+import json
+import re
+
+import httpx
+from app.core.config import (
+    INFERENCE_ROUTING,
+    INFERENCE_SERVICE_URL,
+    WORLDVIEW_HTTP_TIMEOUT_SECONDS,
+    WORLDVIEW_MODEL,
+)
+from fastapi import HTTPException
+
+
+def get_inference_service_url(model: str) -> str:
+    if INFERENCE_SERVICE_URL:
+        return INFERENCE_SERVICE_URL
+    service_name = INFERENCE_ROUTING.get(model)
+    if not service_name:
+        raise HTTPException(status_code=400, detail=f"Unsupported model: {model}")
+    return f"http://{service_name}:8000"
+
+
+async def generate_text(system_prompt: str, user_prompt: str, model: str | None = None) -> str:
+    inference_service_url = get_inference_service_url(model or WORLDVIEW_MODEL)
+
+    async with httpx.AsyncClient(timeout=httpx.Timeout(WORLDVIEW_HTTP_TIMEOUT_SECONDS)) as client:
+        try:
+            response = await client.post(
+                f"{inference_service_url}/chat/",
+                json={
+                    "message": user_prompt,
+                    "chat_history": [
+                        {"role": "system", "text": system_prompt},
+                    ],
+                },
+            )
+        except httpx.ConnectError as exc:
+            raise HTTPException(status_code=502, detail="Failed to connect to inference service") from exc
+
+    if response.status_code != 200:
+        raise HTTPException(status_code=502, detail="Inference service error")
+
+    return str(response.json().get("response", "")).strip()
+
+
+def extract_json_object(text: str) -> dict | None:
+    text = text.strip()
+    if not text:
+        return None
+
+    try:
+        parsed = json.loads(text)
+        return parsed if isinstance(parsed, dict) else None
+    except json.JSONDecodeError:
+        pass
+
+    match = re.search(r"\{.*\}", text, flags=re.DOTALL)
+    if not match:
+        return None
+
+    try:
+        parsed = json.loads(match.group(0))
+        return parsed if isinstance(parsed, dict) else None
+    except json.JSONDecodeError:
+        return None

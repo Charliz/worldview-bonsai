@@ -5,6 +5,9 @@ ADMIN_TOKEN = os.getenv("ADMIN_KEY")
 RATE_LIMIT = 5  # max requests per minute
 RATE_LIMIT_KEY_PREFIX = "rate_limit"
 INFERENCE_SERVICE_URL = os.getenv("INFERENCE_SERVICE_URL")
+WORLDVIEW_MODEL = os.getenv("WORLDVIEW_MODEL", "gpt-4o-mini")
+WORLDVIEW_CAMBRIDGE_CANDIDATES = int(os.getenv("WORLDVIEW_CAMBRIDGE_CANDIDATES", "3"))
+WORLDVIEW_HTTP_TIMEOUT_SECONDS = float(os.getenv("WORLDVIEW_HTTP_TIMEOUT_SECONDS", "60"))
 LONDON_JUDGE_ENABLED = os.getenv("LONDON_JUDGE_ENABLED", "false").lower() == "true"
 LONDON_JUDGE_BASE_URL = os.getenv(
     "LONDON_JUDGE_BASE_URL", "http://host.docker.internal:1234/v1"
