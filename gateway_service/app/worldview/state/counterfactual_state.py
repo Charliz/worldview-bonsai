@@ -34,3 +34,6 @@ class CounterfactualStateStore:
         stale_keys = [key for key in self.clarification_attempted if key[0] == session_id]
         for key in stale_keys:
             self.clarification_attempted.pop(key, None)
+
+
+counterfactual_state_store = CounterfactualStateStore()

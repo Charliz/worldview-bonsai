@@ -52,3 +52,39 @@ def build_moderator_prompt(cambridge_text: str, heidelberg_text: str, user_messa
         f"Cambridge:\n{cambridge_text}\n\n"
         f"Heidelberg:\n{heidelberg_text}\n"
     )
+
+
+def build_counterfactual_npc_prompt(
+    role_name: str,
+    user_message: str,
+    evidence_context: str,
+) -> str:
+    return (
+        f"You are {role_name} in a historical counterfactual analysis.\n"
+        "Return strictly valid JSON with keys: "
+        "message_text, assumption, question_to_opponent, question_to_user.\n"
+        "Do not add markdown fences.\n\n"
+        f"Counterfactual prompt:\n{user_message}\n\n"
+        f"Evidence context:\n{evidence_context}\n"
+    )
+
+
+def build_counterfactual_moderator_prompt(
+    cambridge_text: str,
+    heidelberg_text: str,
+    user_message: str,
+) -> str:
+    return (
+        "You are the moderator summarizing a counterfactual debate.\n"
+        "Return strictly valid JSON with keys: "
+        "agreement, disagreement_axis, cambridge_assumption, heidelberg_assumption, "
+        "next_question_to_user, suggested_counterfactual_prompt, "
+        "first_order_effects, second_order_effects, failure_point, plausibility_score.\n"
+        "Use disagreement_axis from: values, method, institutions, evidence.\n"
+        "first_order_effects and second_order_effects must be arrays of short strings.\n"
+        "plausibility_score must be an integer between 0 and 100.\n"
+        "Do not add markdown fences.\n\n"
+        f"Counterfactual prompt:\n{user_message}\n\n"
+        f"Cambridge:\n{cambridge_text}\n\n"
+        f"Heidelberg:\n{heidelberg_text}\n"
+    )

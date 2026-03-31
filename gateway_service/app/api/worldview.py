@@ -100,9 +100,12 @@ async def arena_respond(session_id: str, payload: ArenaRespondRequest) -> ArenaR
         raise HTTPException(status_code=404, detail="Artifact not found for this session")
 
     if payload.mode == ArenaMode.counterfactual:
-        raise HTTPException(
-            status_code=501,
-            detail="Counterfactual mode will be implemented in PR #3c.",
+        return await arena_service.run_counterfactual(
+            session_id=session_id,
+            artifact=artifact,
+            user_message=payload.user_message,
+            mode=payload.mode,
+            period_hint=session.period_hint,
         )
 
     return await arena_service.run_debate(
