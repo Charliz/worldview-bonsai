@@ -29,7 +29,7 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY}
       NEBIUS_API_KEY: ${NEBIUS_API_KEY}
       CLIENT_NAME: ${CLIENT_NAME:-}
-      MODEL_NAME: ${MODEL_NAME:-gpt-4o-mini}
+      MODEL_NAME: ${MODEL_NAME:-openai/gpt-oss-20b}
 
   gateway_service:
     build: ./gateway_service

@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 client_name = os.getenv("CLIENT_NAME")
 if client_name == "nebius":
     client = OpenAI(
-        base_url="https://api.studio.nebius.ai/v1/",
+        base_url="https://api.tokenfactory.nebius.com/v1/",
         api_key=os.environ.get("NEBIUS_API_KEY"),
     )
 else:
