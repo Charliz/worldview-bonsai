@@ -81,10 +81,15 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         )
 
         with patch.object(service.retrieval_store, "retrieve", return_value=[]) as mock_retrieve:
-            service._retrieve_supporting_chunks(artifact, "How does this shape student behavior?")
+            service._retrieve_supporting_chunks(
+                artifact,
+                "How does this shape student behavior?",
+                target_pack_id="heidelberg_1840_1914",
+            )
 
         self.assertEqual(mock_retrieve.call_count, 1)
-        _, query = mock_retrieve.call_args.args
+        target_pack, query = mock_retrieve.call_args.args
+        self.assertEqual(target_pack, "heidelberg_1840_1914")
         self.assertIn("Discipline and Class", query)
         self.assertIn("discipline institutions", query)
         self.assertIn("How does this shape student behavior?", query)
@@ -101,12 +106,33 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
             source_path="packs/cambridge_1820_1914/sources/file.txt",
             tags=["tag"],
         )
-        chunk = RetrievedChunk(
-            chunk_id="chunk_1",
+        cambridge_chunk_1 = RetrievedChunk(
+            chunk_id="chunk_cam_1",
             pack_id="cambridge_1820_1914",
-            source_id="source_chunk",
-            text="Supporting chunk text",
+            source_id="source_cam_1",
+            text="Supporting Cambridge chunk text 1",
             score=1.2,
+        )
+        cambridge_chunk_2 = RetrievedChunk(
+            chunk_id="chunk_cam_2",
+            pack_id="cambridge_1820_1914",
+            source_id="source_cam_2",
+            text="Supporting Cambridge chunk text 2",
+            score=1.1,
+        )
+        heidelberg_chunk_1 = RetrievedChunk(
+            chunk_id="chunk_hei_1",
+            pack_id="heidelberg_1840_1914",
+            source_id="source_hei_1",
+            text="Supporting Heidelberg chunk text 1",
+            score=1.2,
+        )
+        heidelberg_chunk_2 = RetrievedChunk(
+            chunk_id="chunk_hei_2",
+            pack_id="heidelberg_1840_1914",
+            source_id="source_hei_2",
+            text="Supporting Heidelberg chunk text 2",
+            score=1.1,
         )
 
         async def fake_generate_npc_payload(**kwargs):
@@ -120,7 +146,14 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
             )
 
         with (
-            patch.object(service, "_retrieve_supporting_chunks", return_value=[chunk]),
+            patch.object(
+                service,
+                "_retrieve_supporting_chunks",
+                side_effect=[
+                    [cambridge_chunk_1, cambridge_chunk_2],
+                    [heidelberg_chunk_1, heidelberg_chunk_2],
+                ],
+            ),
             patch.object(service, "_generate_npc_payload", new=AsyncMock(side_effect=fake_generate_npc_payload)),
             patch.object(
                 service,
@@ -136,12 +169,23 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
                 period_hint=None,
             )
 
-        self.assertEqual(len(response.cambridge.evidence), 2)
+        self.assertEqual(len(response.cambridge.evidence), 3)
         self.assertEqual(response.cambridge.evidence[0].kind, "artifact")
-        self.assertEqual(response.cambridge.evidence[1].kind, "chunk")
-        self.assertEqual(response.cambridge.evidence[1].chunk_id, "chunk_1")
+        self.assertEqual(response.cambridge.evidence[1].kind, "native_chunk")
+        self.assertEqual(response.cambridge.evidence[2].kind, "native_chunk")
+        self.assertEqual(
+            [ref.chunk_id for ref in response.cambridge.evidence[1:]],
+            ["chunk_cam_1", "chunk_cam_2"],
+        )
+        self.assertTrue(all(ref.pack_id == "cambridge_1820_1914" for ref in response.cambridge.evidence[1:]))
         self.assertEqual(response.heidelberg.evidence[0].kind, "artifact")
-        self.assertEqual(response.heidelberg.evidence[1].kind, "chunk")
+        self.assertEqual(response.heidelberg.evidence[1].kind, "native_chunk")
+        self.assertEqual(response.heidelberg.evidence[2].kind, "native_chunk")
+        self.assertEqual(
+            [ref.chunk_id for ref in response.heidelberg.evidence[1:]],
+            ["chunk_hei_1", "chunk_hei_2"],
+        )
+        self.assertTrue(all(ref.pack_id == "heidelberg_1840_1914" for ref in response.heidelberg.evidence[1:]))
 
     async def test_run_debate_artifact_only_when_no_supporting_chunks(self) -> None:
         service = ArenaService()
@@ -186,9 +230,11 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(response.cambridge.evidence), 1)
         self.assertEqual(response.cambridge.evidence[0].kind, "artifact")
         self.assertIsNone(response.cambridge.evidence[0].chunk_id)
+        self.assertEqual(response.cambridge.evidence[0].pack_id, "cambridge_1820_1914")
         self.assertEqual(len(response.heidelberg.evidence), 1)
         self.assertEqual(response.heidelberg.evidence[0].kind, "artifact")
         self.assertIsNone(response.heidelberg.evidence[0].chunk_id)
+        self.assertEqual(response.heidelberg.evidence[0].pack_id, "cambridge_1820_1914")
 
     async def test_counterfactual_first_call_requests_clarification(self) -> None:
         service = ArenaService()
@@ -354,6 +400,80 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(response.translated_counterfactual)
         self.assertEqual(response.first_order_effects, ["f1"])
         self.assertEqual(response.second_order_effects, ["s1"])
+
+    async def test_counterfactual_uses_native_retrieval_bundles_for_each_npc(self) -> None:
+        service = ArenaService()
+        artifact = ArtifactRecord(
+            id="artifact_1",
+            pack_id="cambridge_1820_1914",
+            title="Title",
+            teaser="Teaser",
+            snippet="Snippet",
+            source_id="source_1",
+            source_path="packs/cambridge_1820_1914/sources/file.txt",
+            tags=["tag"],
+        )
+
+        cambridge_chunk = RetrievedChunk(
+            chunk_id="chunk_cam",
+            pack_id="cambridge_1820_1914",
+            source_id="source_cam",
+            text="Cambridge evidence text",
+            score=2.0,
+        )
+        heidelberg_chunk = RetrievedChunk(
+            chunk_id="chunk_hei",
+            pack_id="heidelberg_1840_1914",
+            source_id="source_hei",
+            text="Heidelberg evidence text",
+            score=1.9,
+        )
+        npc_calls = []
+
+        async def fake_counterfactual_npc(**kwargs):
+            npc_calls.append(kwargs)
+            return NPCPayload(
+                message_text="Counterfactual analysis message",
+                evidence=kwargs["evidence_refs"],
+                assumption="Assume functional adoption.",
+                question_to_opponent=None,
+                question_to_user=None,
+                style_drift=StyleDriftPayload(modern_leak_flags=[], heuristic_score=5, london_judge_score=None),
+            )
+
+        with (
+            patch.object(service, "_retrieve_supporting_chunks", side_effect=[[cambridge_chunk], [heidelberg_chunk]]),
+            patch.object(service, "_generate_counterfactual_npc_payload", new=AsyncMock(side_effect=fake_counterfactual_npc)),
+            patch.object(
+                service,
+                "_generate_counterfactual_moderator",
+                new=AsyncMock(
+                    return_value=(
+                        ModeratorPayload(agreement="Both see major effects.", disagreement_axis="method"),
+                        ["f1"],
+                        ["s1"],
+                        "institutional inertia",
+                        63,
+                    )
+                ),
+            ),
+        ):
+            response = await service.run_counterfactual(
+                session_id="s_test_native",
+                artifact=artifact,
+                user_message="Assume a courier network in hours instead of days.",
+                mode=ArenaMode.counterfactual,
+                period_hint=None,
+            )
+
+        self.assertFalse(response.needs_clarification)
+        self.assertEqual(len(npc_calls), 2)
+        self.assertIn("Cambridge evidence text", npc_calls[0]["evidence_context"])
+        self.assertNotIn("Heidelberg evidence text", npc_calls[0]["evidence_context"])
+        self.assertIn("Heidelberg evidence text", npc_calls[1]["evidence_context"])
+        self.assertNotIn("Cambridge evidence text", npc_calls[1]["evidence_context"])
+        self.assertEqual(response.cambridge.evidence[1].pack_id, "cambridge_1820_1914")
+        self.assertEqual(response.heidelberg.evidence[1].pack_id, "heidelberg_1840_1914")
 
 
 if __name__ == "__main__":

@@ -37,12 +37,23 @@ class ArenaService:
     def __init__(self) -> None:
         self.retrieval_store = KeywordRetrievalStore()
 
-    def _retrieve_supporting_chunks(self, artifact: ArtifactRecord, user_message: str) -> list[RetrievedChunk]:
+    @staticmethod
+    def _build_retrieval_query(artifact: ArtifactRecord, user_message: str) -> str:
+        return " ".join([artifact.title, artifact.teaser, " ".join(artifact.tags), user_message]).strip()
+
+    def _retrieve_supporting_chunks(
+        self,
+        artifact: ArtifactRecord,
+        user_message: str,
+        *,
+        target_pack_id: str | None = None,
+    ) -> list[RetrievedChunk]:
         config = load_retrieval_config()
-        query = " ".join([artifact.title, artifact.teaser, " ".join(artifact.tags), user_message]).strip()
+        query = self._build_retrieval_query(artifact, user_message)
+        pack_id = target_pack_id or artifact.pack_id
 
         try:
-            return self.retrieval_store.retrieve(artifact.pack_id, query, k=max(2, min(4, config.top_k)))
+            return self.retrieval_store.retrieve(pack_id, query, k=max(2, min(4, config.top_k)))
         except FileNotFoundError:
             # Graceful degradation: artifact-only evidence if index is missing.
             return []
@@ -54,16 +65,18 @@ class ArenaService:
                 artifact_id=artifact.id,
                 chunk_id=None,
                 source_id=artifact.source_id,
+                pack_id=artifact.pack_id,
                 kind="artifact",
             )
         ]
-        for chunk in chunks[:1]:
+        for chunk in chunks:
             evidence.append(
                 EvidenceRef(
                     artifact_id=None,
                     chunk_id=chunk.chunk_id,
                     source_id=chunk.source_id,
-                    kind="chunk",
+                    pack_id=chunk.pack_id,
+                    kind="native_chunk",
                 )
             )
         return evidence
@@ -286,6 +299,7 @@ class ArenaService:
                 artifact_id=artifact.id,
                 chunk_id=None,
                 source_id=artifact.source_id,
+                pack_id=artifact.pack_id,
                 kind="artifact",
             )
         ]
@@ -343,19 +357,30 @@ class ArenaService:
         mode,
         period_hint,
     ) -> ArenaRespondResponse:
-        chunks = self._retrieve_supporting_chunks(artifact, user_message)
-        evidence_context = build_evidence_context(artifact, chunks)
-        evidence_refs = self._base_evidence_refs(artifact, chunks)
+        cambridge_chunks = self._retrieve_supporting_chunks(
+            artifact,
+            user_message,
+            target_pack_id="cambridge_1820_1914",
+        )
+        heidelberg_chunks = self._retrieve_supporting_chunks(
+            artifact,
+            user_message,
+            target_pack_id="heidelberg_1840_1914",
+        )
+        cambridge_context = build_evidence_context(artifact, cambridge_chunks)
+        heidelberg_context = build_evidence_context(artifact, heidelberg_chunks)
+        cambridge_refs = self._base_evidence_refs(artifact, cambridge_chunks)
+        heidelberg_refs = self._base_evidence_refs(artifact, heidelberg_chunks)
 
         cambridge = await self._generate_cambridge_best_of_k(
             user_message=user_message,
-            evidence_context=evidence_context,
-            evidence_refs=evidence_refs,
+            evidence_context=cambridge_context,
+            evidence_refs=cambridge_refs,
         )
         heidelberg = await self._generate_heidelberg(
             user_message=user_message,
-            evidence_context=evidence_context,
-            evidence_refs=evidence_refs,
+            evidence_context=heidelberg_context,
+            evidence_refs=heidelberg_refs,
         )
         moderator = await self._generate_moderator(
             cambridge=cambridge,
@@ -415,21 +440,32 @@ class ArenaService:
             translated_counterfactual = moderator_translation
             prompt_message = f"{user_message}\n\n{moderator_translation}"
 
-        chunks = self._retrieve_supporting_chunks(artifact, prompt_message)
-        evidence_context = build_evidence_context(artifact, chunks)
-        evidence_refs = self._base_evidence_refs(artifact, chunks)
+        cambridge_chunks = self._retrieve_supporting_chunks(
+            artifact,
+            prompt_message,
+            target_pack_id="cambridge_1820_1914",
+        )
+        heidelberg_chunks = self._retrieve_supporting_chunks(
+            artifact,
+            prompt_message,
+            target_pack_id="heidelberg_1840_1914",
+        )
+        cambridge_context = build_evidence_context(artifact, cambridge_chunks)
+        heidelberg_context = build_evidence_context(artifact, heidelberg_chunks)
+        cambridge_refs = self._base_evidence_refs(artifact, cambridge_chunks)
+        heidelberg_refs = self._base_evidence_refs(artifact, heidelberg_chunks)
 
         cambridge = await self._generate_counterfactual_npc_payload(
             role_name="a Cambridge student (1820-1914)",
             user_message=prompt_message,
-            evidence_context=evidence_context,
-            evidence_refs=evidence_refs,
+            evidence_context=cambridge_context,
+            evidence_refs=cambridge_refs,
         )
         heidelberg = await self._generate_counterfactual_npc_payload(
             role_name="a Heidelberg student (1840-1914)",
             user_message=prompt_message,
-            evidence_context=evidence_context,
-            evidence_refs=evidence_refs,
+            evidence_context=heidelberg_context,
+            evidence_refs=heidelberg_refs,
         )
         text_lower = heidelberg.message_text.lower()
         heidelberg = heidelberg.model_copy(

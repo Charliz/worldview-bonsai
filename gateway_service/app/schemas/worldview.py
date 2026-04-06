@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -50,7 +51,8 @@ class EvidenceRef(BaseModel):
     artifact_id: str | None = None
     chunk_id: str | None = None
     source_id: str | None = None
-    kind: str | None = None
+    pack_id: str | None = None
+    kind: Literal["artifact", "native_chunk", "comparative_chunk"]
 
 
 class StyleDriftPayload(BaseModel):
