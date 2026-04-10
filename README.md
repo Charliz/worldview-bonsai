@@ -1,253 +1,190 @@
-# LLM Chat Project
+# Worldview Lab
 
-## Overview
+Worldview Lab is a local-first MVP for **historically grounded debate** between two period-locked student NPCs:
 
-This project implements a gateway service integrated with an inference service using FastAPI. The gateway service acts as the entry point for all user interactions, handling authentication, rate limiting, logging, and API routing, while the inference service processes requests and interacts with external APIs (such as OpenAI). This project leverages Poetry for dependency management and supports deployment via Docker Compose and Kubernetes.
+- **Cambridge student** (1820–1914)
+- **Heidelberg student** (1840–1914)
 
-## Table of Contents
+The user selects a curated historical artifact and asks a question about it. The system then retrieves supporting evidence from each NPC’s own source pack, allowing the two NPCs to debate the same artifact from different historical perspectives.
+It also supports clarification-aware counterfactuals, so users can test how each worldview responds to a hypothetical change without breaking historical immersion.
 
-1. [Project Structure](#project-structure)
-2. [Installation](#installation)
-3. [Environment Variables](#environment-variables)
-4. [Usage](#usage)
-   - [User's Entrypoint](#users-entrypoint)
-5. [Deployment](#deployment)
-   - [Basic Deployment with Docker Compose](#basic-deployment-with-docker-compose)
-   - [Advanced Deployment with Kubernetes](#advanced-deployment-with-kubernetes)
-6. [Poetry: Dependency Management](#poetry-dependency-management)
-   - [Installing Poetry](#installing-poetry)
-7. [License](#license)
+Worldview Lab builds on the **Nebius NPC Factory template (GPLv3)** and adds the core product and engineering layers: artifact-centered debate, retrieval-backed evidence flow, style-drift scoring, and session-based orchestration.
 
-## Project Structure
+---
 
+## Why this project
+
+Most historical AI experiences focus on **facts**.  
+Worldview Lab focuses on **interpretation**.
+
+The core idea is simple:
+
+> the same artifact can produce different conclusions depending on the assumptions, institutions, and values of the speaker.
+
+This project explores that idea through:
+
+- **shared artifacts as a basis for comparison**
+- **separate historical context for each NPC**
+- **worldview-sensitive interpretation rather than fact recall**
+- **counterfactuals that preserve historical plausibility**
+
+The result is a system that aims to model differences in **worldview**, rather than just differences in factual knowledge.
+
+---
+
+## Core capabilities
+
+- **Artifact-centered debate**  
+Each interaction begins from a curated historical artifact that serves as the central object of discussion.
+- **Pack-specific evidence retrieval**  
+Both NPCs discuss the same artifact, but each is grounded in supporting evidence retrieved from its own source pack.
+- **Multi-agent historical interpretation**  
+Cambridge and Heidelberg can reach different conclusions from the same artifact by reasoning from different institutional and cultural priors.
+- **Style-drift controls with quality scoring**  
+The system detects modern-term leakage and stylistic drift on generated outputs. Cambridge uses this signal for best-of-K candidate reranking; Heidelberg currently reports drift without reranking.
+- **Moderator synthesis and steering**  
+A moderator summarizes points of agreement, disagreement, and underlying assumptions, then proposes the next user-facing question/counterfactual direction.
+- **Clarification-aware counterfactuals**  
+When a user introduces a modern concept, the system enforces a clarification step before analysis; if unresolved on follow-up, it applies one neutral functional translation and proceeds.
+
+---
+
+## Architecture overview
+
+### Main components
+
+- **gateway_service**
+FastAPI application that owns the public API, session handling, artifact loading, retrieval orchestration, prompt assembly, and response shaping.
+- **inference_service**  
+FastAPI service responsible for model-facing generation requests.
+- **packs/**  
+Pack-based content layer containing:
+  - artifacts
+  - source texts
+  - shared taboo terms
+  - retrieval configuration
+  - prebuilt retrieval indexes
+- **postgres + redis**  
+Included in the local stack. The current MVP uses in-memory state for session and counterfactual flow; Redis remains the intended path for durable state later.
+
+---
+
+### High-level request flow
+
+1. Client calls `POST /sessions/{id}/arena/respond` on `gateway_service`
+2. Gateway resolves the current session and artifact
+3. Gateway builds a retrieval query from artifact metadata and the user message, and retrieves supporting chunks separately for each NPC through `RetrievalStore`:
+  - Cambridge from the Cambridge pack
+  - Heidelberg from the Heidelberg pack
+4. Gateway assembles separate prompt contexts for each NPC:
+  - a shared artifact as primary evidence
+  - pack-specific supporting chunks as native context
+5. Gateway calls `inference_service` to generate NPC outputs
+6. Gateway computes style drift and builds the structured response
+7. Client receives:
+  - natural debate text
+  - evidence references
+  - disagreement structure
+  - clarification or counterfactual analysis fields
+
+---
+
+## API
+
+Main endpoints:
+
+- `GET /health`
+- `GET /packs`
+- `POST /sessions`
+- `GET /sessions/{id}/artifacts`
+- `POST /sessions/{id}/arena/respond`
+
+Example request:
+
+`POST /sessions/{id}/arena/respond`
+
+```json
+{
+  "artifact_id": "cambridge_built_for_the_few",
+  "user_message": "Debate whether strict discipline improves education.",
+  "mode": "debate"
+}
 ```
-.
-├── gateway_service
-│   ├── Dockerfile
-│   └── app
-│       ├── __init__.py
-│       ├── main.py
-│       ├── middleware
-│       │   ├── auth_middleware.py
-│       │   ├── logging_middleware.py
-│       │   └── rate_limit_middleware.py
-│       ├── core
-│       │   ├── config.py
-│       │   ├── metrics.py
-│       │   └── security.py
-│       ├── schemas
-│       │   ├── signup.py
-│       │   └── chat.py
-│       ├── db
-│       │   ├── database.py
-│       │   └── models.py
-│       └── api
-│           ├── auth.py
-│           ├── metrics.py
-│           └── chat.py
-├── inference_service
-│   ├── Dockerfile
-│   └── src
-│       └── main.py
-├── k8s
-│   ├── postgres-deployment.yaml
-│   ├── gateway-service-deployment.yaml
-│   ├── gpt-4-mini-deployment.yaml
-│   └── redis-deployment.yaml
-```
 
-## Installation for Development
+- mode is optional and defaults to "debate"; supported values are "debate" and "counterfactual"
 
-### 1. Clone the Repository
+For a full walkthrough, see docs/demo.md
 
-```bash
-git clone <repository-url>
-cd <repository-directory>
-```
+---
 
-### 2. Install Poetry and Dependencies
+## Retrieval
 
-Ensure Poetry is installed on your system. You can install it using the following command:
+Worldview Lab uses a lightweight retrieval pipeline built around **precomputed chunk caches**. Historical source texts are preprocessed into pack-specific chunks and stored as JSON indexes. Retrieval is performed with **BM25Okapi** (via `rank_bm25`) over those chunks, which keeps the system grounded, reproducible, and easy to inspect.
 
-```bash
-curl -sSL https://install.python-poetry.org | python3 -
-```
+### Evidence model
 
-Next, install the project dependencies:
+- The **artifact** is always the primary evidence under discussion.
+- Each NPC receives **supporting chunks from its own pack** as native context.
+- If retrieval returns no supporting chunks, the system still proceeds using the artifact text alone.
 
-```bash
-poetry install
-```
+### Retrieval abstraction
 
-## Environment Variables
+Retrieval is accessed through the `RetrievalStore` abstraction so the backend can be replaced later without changing application orchestration.
 
-This project requires several environment variables to be set up correctly. Below are the necessary environment variables and their purpose:
+### Current index locations
 
-- **`OPENAI_API_KEY`**: The API key for accessing the OpenAI service, required by the inference service.
-- **`MODEL_NAME`**: The name of the model to be used by the inference service.
-- **`ADMIN_KEY`**: A secret token used for administrative access to certain endpoints in the gateway service.
-- **`DATABASE_URL`**: The URL of the database that the gateway service connects to.
-- **`RATE_LIMIT`**: Configures the rate limit for API requests, as defined in the `config.py` file of the gateway service.
-- **`INFERENCE_SERVICE_URL`**: Optional URL override for a single inference backend (used by minimal local compose).
+- `packs/cambridge_1820_1914/index/chunks.json`
+- `packs/heidelberg_1840_1914/index/chunks.json`
 
-For local development, create a `.env` file at repo root (do not commit it):
+## Local Run (Docker Compose, Minimal)
+
+1. Create local env file (do not commit):
 
 ```bash
 cp .env.example .env
-# then edit .env values as needed
 ```
 
-`bash_tools/` scripts are optional convenience helpers; the project can be run directly with `docker compose` commands.
+2. Set required values in `.env`:
 
-For the code to be able to work with PostgreSQL, you need to do a little database management and
-attach to the DB's container and run this query in `psql`:
+- `ADMIN_KEY` (secret)
+- at least one model provider path must be configured for inference_service:`OPENAI_API_KEY` (or `CLIENT_NAME=nebius` + `NEBIUS_API_KEY`)
+- optional `MODEL_NAME` (defaults in compose)
 
-```postgresql
-CREATE TABLE users (
-    username VARCHAR PRIMARY KEY,
-    hashed_password VARCHAR,
-    api_key VARCHAR UNIQUE
-);
-```
-
-## Usage
-
-For setting up with Docker and using the launched service, check the [deployment manual](DEPLOYMENT_MANUAL.md).
-
-Below we explain how to deploy the service in more tricky scenarios.
-
-### Setting up User's Entrypoint without docker (for experienced DevOps specialists)
-
-The user's entry point to the system is the **Gateway Service**. This service handles all incoming requests from clients, performing tasks such as:
-
-- **Authentication**: Verifying user credentials and tokens.
-- **Rate Limiting**: Controlling the number of requests a user can make within a certain time period.
-- **Logging**: Recording requests and responses for monitoring and debugging.
-- **Routing**: Directing requests to the appropriate internal services, such as the Inference Service.
-
-#### Starting the Gateway Service
-
-1. **Run the Gateway Service**:
-   ```bash
-   cd gateway_service
-   poetry run uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
-   ```
-
-   The gateway service will listen for requests on the specified port (default is `http://localhost:8001`).
-
-2. **Run the Inference Service** (if needed):
-   ```bash
-   cd inference_service
-   poetry run uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
-   ```
-
-## Deployment
-
-### Basic Deployment with Docker Compose
-
-Minimal local profile:
-
-1. **Prepare local env file:**
-   ```bash
-   cp .env.example .env
-   ```
-
-2. **Build and start minimal stack (`postgres`, `redis`, `gateway_service`, one `inference_service`):**
-   ```bash
-   docker compose --env-file .env -f docker-compose.minimal.yaml up -d --build
-   ```
-
-3. **Check running services:**
-   ```bash
-   docker compose --env-file .env -f docker-compose.minimal.yaml ps
-   ```
-
-4. **Stop services:**
-   ```bash
-   docker compose --env-file .env -f docker-compose.minimal.yaml down
-   ```
-
-Docker Compose uses the `Dockerfile` in each service directory (`gateway_service` and `inference_service`) to build images.
-
-### Advanced Deployment with Kubernetes
-
-For advanced deployment using Kubernetes:
-
-1. **Set up the Kubernetes cluster:**
-
-   Ensure you have a running Kubernetes cluster. You can use Minikube for local development or any managed Kubernetes service for production.
-
-2. **Deploy the Services:**
-
-   Deploy the individual components using the provided YAML files located in the `k8s` directory.
-
-   ```bash
-   kubectl apply -f k8s/postgres-deployment.yaml
-   kubectl apply -f k8s/redis-deployment.yaml
-   kubectl apply -f k8s/gateway-service-deployment.yaml
-   kubectl apply -f k8s/gpt-4-mini-deployment.yaml
-   ```
-
-3. **Verify the Deployment:**
-
-   Use the following command to check the status of the deployed pods:
-
-   ```bash
-   kubectl get pods
-   ```
-
-   Ensure all services are running correctly. If any service is not running, check the logs with:
-
-   ```bash
-   kubectl logs <pod-name>
-   ```
-
-### Notes on Kubernetes
-
-- **Persistence**: Ensure persistent storage is configured for databases if required.
-- **Ingress**: Set up an Ingress controller to manage external access to the services.
-- **Scaling**: You can scale the services by adjusting the `replicas` field in the respective deployment YAML files.
-
-## Poetry: Dependency Management
-
-### What is Poetry?
-
-Poetry is a tool for managing dependencies and packaging in Python. It allows you to declare the libraries your project depends on and ensures you have the right versions installed. Poetry also helps to build and publish your packages, making it a robust solution for Python project management.
-
-### Installing Poetry
-
-To install Poetry, run the following command in your terminal:
+3. Rebuild indexes
 
 ```bash
-curl -sSL https://install.python-poetry.org | python3 -
+python3 scripts/rebuild_indexes.py
 ```
 
-This script installs Poetry globally on your system. Once installed, you can use Poetry to manage your project's dependencies, create virtual environments, and handle other project-related tasks.
+4. Start minimal stack:
 
-### Key Commands
+```bash
+docker compose --env-file .env -f docker-compose.minimal.yaml up -d --build
+```
 
-- **Installing Dependencies**: Install all dependencies declared in the `pyproject.toml` file.
-  ```bash
-  poetry install
-  ```
+1. Verify services:
 
-- **Adding a Dependency**: Add a new dependency to your project.
-  ```bash
-  poetry add <package-name>
-  ```
+```bash
+docker compose --env-file .env -f docker-compose.minimal.yaml ps
+```
 
-- **Running Your Project**: Run your project within the Poetry environment.
-  ```bash
-  poetry run python <script.py>
-  ```
+## Limitations
 
-- **Publishing a Package**: Build and publish your package to PyPI.
-  ```bash
-  poetry publish
-  ```
+- Retrieval is keyword BM25 over prebuilt chunk caches, not semantic/hierarchical RAG yet.
+- Counterfactual clarification state is in-memory (not persisted across process restarts).
+- London judge score is optional and can be `null`.
+- Inference model selection is container-level via env (`MODEL_NAME`), not per-request.
 
-## License
+## Next Steps
 
-This project is licensed under the GNU GPL v3 License. See the [LICENSE](LICENSE) file for more information.
+- V2 retrieval upgrade: RAPTOR index/retriever behind existing `RetrievalStore` interface.
+- Move counterfactual state to Redis for durability.
+- Improve generation robustness and moderation with stricter structured decoding.
+- Add frontend/demo UI.
 
-© Nebius BV, 2024
+## Attribution & License
+
+This project is built on top of the Nebius NPC Factory template and remains under GPLv3.
+
+- License: see [LICENSE](LICENSE)
+
