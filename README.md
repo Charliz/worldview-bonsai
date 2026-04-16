@@ -162,7 +162,7 @@ python3 scripts/rebuild_indexes.py
 docker compose --env-file .env -f docker-compose.minimal.yaml up -d --build
 ```
 
-1. Verify services:
+5. Verify services:
 
 ```bash
 docker compose --env-file .env -f docker-compose.minimal.yaml ps
