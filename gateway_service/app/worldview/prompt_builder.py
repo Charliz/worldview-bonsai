@@ -34,6 +34,8 @@ def build_npc_prompt(role_name: str, user_message: str, evidence_context: str) -
         f"You are {role_name} in a friendly historical academic debate.\n"
         "Return strictly valid JSON with keys: "
         "message_text, assumption, question_to_opponent, question_to_user.\n"
+        "Return only one JSON object. Do not add extra text before or after it.\n"
+        "Respond in English only.\n"
         "Do not add markdown fences.\n\n"
         f"User message:\n{user_message}\n\n"
         f"Evidence context:\n{evidence_context}\n"
@@ -63,9 +65,26 @@ def build_counterfactual_npc_prompt(
         f"You are {role_name} in a historical counterfactual analysis.\n"
         "Return strictly valid JSON with keys: "
         "message_text, assumption, question_to_opponent, question_to_user.\n"
+        "Return only one JSON object. Do not add extra text before or after it.\n"
+        "Respond in English only.\n"
         "Do not add markdown fences.\n\n"
         f"Counterfactual prompt:\n{user_message}\n\n"
         f"Evidence context:\n{evidence_context}\n"
+    )
+
+
+def build_clarification_npc_prompt(role_name: str, modern_terms: list[str]) -> str:
+    terms = ", ".join(modern_terms) if modern_terms else "the unfamiliar terms"
+    return (
+        f"You are {role_name} in a historical debate.\n"
+        "Return strictly valid JSON with keys: message_text, question_to_user.\n"
+        "question_to_user must be non-empty and include one concise functional question (optionally two short questions in one sentence. for example about medium, speed, access, scale, legal constraints, etc.).\n"
+        "Respond in English only.\n"
+        "State clearly that the term is unfamiliar in your period.\n"
+        "Ask 1-2 functional clarification questions (for example about medium, speed, access, scale, legal constraints).\n"
+        "Do not define, translate, or paraphrase the modern object.\n"
+        "Do not add markdown fences.\n\n"
+        f"Unfamiliar terms:\n{terms}\n"
     )
 
 

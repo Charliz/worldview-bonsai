@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 
 from app.core.config import WORLDVIEW_CAMBRIDGE_CANDIDATES
 from app.schemas.worldview import (
@@ -15,6 +16,7 @@ from app.worldview.artifact_service import ArtifactRecord
 from app.worldview.config_loader import load_retrieval_config
 from app.worldview.llm_client import extract_json_object, generate_text
 from app.worldview.prompt_builder import (
+    build_clarification_npc_prompt,
     build_counterfactual_moderator_prompt,
     build_counterfactual_npc_prompt,
     build_evidence_context,
@@ -90,6 +92,52 @@ class ArenaService:
             london_judge_score=drift.london_judge_score,
         )
 
+    @staticmethod
+    def _extract_labeled_field(text: str, label: str, next_labels: list[str]) -> str | None:
+        if next_labels:
+            next_part = "|".join(re.escape(item) for item in next_labels)
+            pattern = (
+                rf"(?ims)^\s*{re.escape(label)}\s*(.+?)\s*"
+                rf"(?=^\s*(?:{next_part})\s*|\Z)"
+            )
+        else:
+            pattern = rf"(?ims)^\s*{re.escape(label)}\s*(.+?)\s*\Z"
+        match = re.search(pattern, text)
+        if not match:
+            return None
+        value = match.group(1).strip()
+        return value or None
+
+    @classmethod
+    def _parse_labeled_npc_fallback(cls, raw_text: str) -> tuple[str, str | None, str | None, str | None]:
+        assumption = cls._extract_labeled_field(
+            raw_text,
+            "Assumption:",
+            ["Question to opponent:", "Question to user:"],
+        )
+        question_to_opponent = cls._extract_labeled_field(
+            raw_text,
+            "Question to opponent:",
+            ["Question to user:"],
+        )
+        question_to_user = cls._extract_labeled_field(
+            raw_text,
+            "Question to user:",
+            [],
+        )
+
+        cut_indexes = []
+        for label in ["Assumption:", "Question to opponent:", "Question to user:"]:
+            match = re.search(rf"(?im)^\s*{re.escape(label)}", raw_text)
+            if match:
+                cut_indexes.append(match.start())
+        if cut_indexes:
+            message_text = raw_text[: min(cut_indexes)].strip()
+        else:
+            message_text = raw_text.strip()
+
+        return message_text, assumption, question_to_opponent, question_to_user
+
     async def _generate_npc_payload(
         self,
         *,
@@ -106,7 +154,8 @@ class ArenaService:
         raw = await generate_text(system_prompt=system_prompt, user_prompt=prompt)
         parsed = extract_json_object(raw) or {}
 
-        message_text = str(parsed.get("message_text", "")).strip() or raw[:1200] or "No output generated."
+        fallback_message, fallback_assumption, fallback_q_opp, fallback_q_user = self._parse_labeled_npc_fallback(raw)
+        message_text = str(parsed.get("message_text", "")).strip() or fallback_message or raw[:1200] or "No output generated."
         assumption = parsed.get("assumption")
         question_to_opponent = parsed.get("question_to_opponent")
         question_to_user = parsed.get("question_to_user")
@@ -114,16 +163,20 @@ class ArenaService:
         return NPCPayload(
             message_text=message_text,
             evidence=evidence_refs,
-            assumption=str(assumption).strip() if isinstance(assumption, str) and assumption.strip() else None,
+            assumption=(
+                str(assumption).strip()
+                if isinstance(assumption, str) and assumption.strip()
+                else fallback_assumption
+            ),
             question_to_opponent=(
                 str(question_to_opponent).strip()
                 if isinstance(question_to_opponent, str) and question_to_opponent.strip()
-                else None
+                else fallback_q_opp
             ),
             question_to_user=(
                 str(question_to_user).strip()
                 if isinstance(question_to_user, str) and question_to_user.strip()
-                else None
+                else fallback_q_user
             ),
             style_drift=self._style_payload(message_text),
         )
@@ -148,7 +201,8 @@ class ArenaService:
         raw = await generate_text(system_prompt=system_prompt, user_prompt=prompt)
         parsed = extract_json_object(raw) or {}
 
-        message_text = str(parsed.get("message_text", "")).strip() or raw[:1200] or "No output generated."
+        fallback_message, fallback_assumption, fallback_q_opp, fallback_q_user = self._parse_labeled_npc_fallback(raw)
+        message_text = str(parsed.get("message_text", "")).strip() or fallback_message or raw[:1200] or "No output generated."
         assumption = parsed.get("assumption")
         question_to_opponent = parsed.get("question_to_opponent")
         question_to_user = parsed.get("question_to_user")
@@ -156,18 +210,55 @@ class ArenaService:
         return NPCPayload(
             message_text=message_text,
             evidence=evidence_refs,
-            assumption=str(assumption).strip() if isinstance(assumption, str) and assumption.strip() else None,
+            assumption=(
+                str(assumption).strip()
+                if isinstance(assumption, str) and assumption.strip()
+                else fallback_assumption
+            ),
             question_to_opponent=(
                 str(question_to_opponent).strip()
                 if isinstance(question_to_opponent, str) and question_to_opponent.strip()
-                else None
+                else fallback_q_opp
             ),
+            question_to_user=(
+                str(question_to_user).strip()
+                if isinstance(question_to_user, str) and question_to_user.strip()
+                else fallback_q_user
+            ),
+            style_drift=self._style_payload(message_text),
+        )
+
+    async def _generate_clarification_npc_payload(
+        self,
+        *,
+        role_name: str,
+        modern_terms: list[str],
+        evidence_refs: list[EvidenceRef],
+    ) -> NPCPayload:
+        system_prompt = (
+            "You are a historical participant handling clarification. "
+            "Return strict JSON only."
+        )
+        prompt = build_clarification_npc_prompt(role_name=role_name, modern_terms=modern_terms)
+        raw = await generate_text(system_prompt=system_prompt, user_prompt=prompt)
+        parsed = extract_json_object(raw) or {}
+
+        message_text = str(parsed.get("message_text", "")).strip() or raw[:1200] or "No output generated."
+        question_to_user = parsed.get("question_to_user")
+
+        return NPCPayload(
+            message_text=message_text,
+            evidence=evidence_refs,
+            assumption=None,
+            question_to_opponent=None,
             question_to_user=(
                 str(question_to_user).strip()
                 if isinstance(question_to_user, str) and question_to_user.strip()
                 else None
             ),
             style_drift=self._style_payload(message_text),
+            stance=None,
+            disagreement_axis=None,
         )
 
     async def _generate_cambridge_best_of_k(
@@ -282,46 +373,9 @@ class ArenaService:
         artifact: ArtifactRecord,
         mode: ArenaMode,
         period_hint,
-        modern_terms: list[str],
+        cambridge: NPCPayload,
+        heidelberg: NPCPayload,
     ) -> ArenaRespondResponse:
-        term_list = ", ".join(modern_terms)
-        cambridge_message = (
-            f"I do not recognize the term(s) {term_list}. "
-            "Do you mean a written instrument, a speaking instrument, or a method for rapid transmission?"
-        )
-        heidelberg_message = (
-            f"The term(s) {term_list} are unfamiliar to me. "
-            "Please tell me its function: who may use it, at what speed, and under what social restrictions?"
-        )
-
-        base_evidence = [
-            EvidenceRef(
-                artifact_id=artifact.id,
-                chunk_id=None,
-                source_id=artifact.source_id,
-                pack_id=artifact.pack_id,
-                kind="artifact",
-            )
-        ]
-
-        cambridge = NPCPayload(
-            message_text=cambridge_message,
-            evidence=base_evidence,
-            assumption=None,
-            question_to_opponent=None,
-            question_to_user="Could you describe the object by function rather than name?",
-            style_drift=self._style_payload(cambridge_message),
-        )
-        heidelberg = NPCPayload(
-            message_text=heidelberg_message,
-            evidence=base_evidence,
-            assumption=None,
-            question_to_opponent=None,
-            question_to_user="What practical effect does it produce in daily life?",
-            style_drift=self._style_payload(heidelberg_message),
-            stance=None,
-            disagreement_axis=None,
-        )
         moderator = ModeratorPayload(
             agreement=None,
             disagreement_axis=None,
@@ -347,6 +401,12 @@ class ArenaService:
             failure_point=None,
             plausibility_score=None,
         )
+
+    @staticmethod
+    def _ensure_clarification_question(payload: NPCPayload, fallback_question: str) -> NPCPayload:
+        if payload.question_to_user and payload.question_to_user.strip():
+            return payload
+        return payload.model_copy(update={"question_to_user": fallback_question})
 
     async def run_debate(
         self,
@@ -421,12 +481,64 @@ class ArenaService:
             modern_terms_detected=bool(modern_terms),
         )
         if needs_clarification:
+            base_evidence = self._base_evidence_refs(artifact, chunks=[])
+            default_cambridge_message = (
+                "I do not recognize this term in my period. "
+                "Could you describe its function and practical use?"
+            )
+            default_heidelberg_message = (
+                "This term is unfamiliar to me. "
+                "Please explain how it works, who may use it, and at what scale."
+            )
+            try:
+                cambridge = await self._generate_clarification_npc_payload(
+                    role_name="a Cambridge student (1820-1914)",
+                    modern_terms=modern_terms,
+                    evidence_refs=base_evidence,
+                )
+                cambridge = self._ensure_clarification_question(
+                    cambridge,
+                    "Could you describe the object by function rather than name?",
+                )
+            except Exception:
+                cambridge = NPCPayload(
+                    message_text=default_cambridge_message,
+                    evidence=base_evidence,
+                    assumption=None,
+                    question_to_opponent=None,
+                    question_to_user="Could you describe the object by function rather than name?",
+                    style_drift=self._style_payload(default_cambridge_message),
+                    stance=None,
+                    disagreement_axis=None,
+                )
+            try:
+                heidelberg = await self._generate_clarification_npc_payload(
+                    role_name="a Heidelberg student (1840-1914)",
+                    modern_terms=modern_terms,
+                    evidence_refs=base_evidence,
+                )
+                heidelberg = self._ensure_clarification_question(
+                    heidelberg,
+                    "What practical effect does it produce in daily life?",
+                )
+            except Exception:
+                heidelberg = NPCPayload(
+                    message_text=default_heidelberg_message,
+                    evidence=base_evidence,
+                    assumption=None,
+                    question_to_opponent=None,
+                    question_to_user="What practical effect does it produce in daily life?",
+                    style_drift=self._style_payload(default_heidelberg_message),
+                    stance=None,
+                    disagreement_axis=None,
+                )
             return self._build_clarification_response(
                 session_id=session_id,
                 artifact=artifact,
                 mode=mode,
                 period_hint=period_hint,
-                modern_terms=modern_terms,
+                cambridge=cambridge,
+                heidelberg=heidelberg,
             )
 
         translated_counterfactual = None

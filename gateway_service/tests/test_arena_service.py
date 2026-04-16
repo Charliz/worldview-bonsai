@@ -50,6 +50,66 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(calls), 3)
         self.assertTrue(all(call["evidence_context"] == "ARTIFACT+CHUNKS-CONTEXT" for call in calls))
 
+    async def test_generate_npc_payload_backfills_fields_from_labeled_plain_text(self) -> None:
+        service = ArenaService()
+        raw = (
+            "A substantive debate response in prose.\n\n"
+            "Assumption: Strict discipline favors top performers over average learners.\n\n"
+            "Question to opponent: How do you protect average learners under rigid standards?\n\n"
+            "Question to user: Should universities optimize for excellence or inclusion?"
+        )
+
+        with patch("app.worldview.arena_service.generate_text", new=AsyncMock(return_value=raw)):
+            payload = await service._generate_npc_payload(
+                role_name="a Cambridge student (1820-1914)",
+                user_message="Debate this",
+                evidence_context="context",
+                evidence_refs=[],
+            )
+
+        self.assertEqual(payload.assumption, "Strict discipline favors top performers over average learners.")
+        self.assertEqual(
+            payload.question_to_opponent,
+            "How do you protect average learners under rigid standards?",
+        )
+        self.assertEqual(
+            payload.question_to_user,
+            "Should universities optimize for excellence or inclusion?",
+        )
+        self.assertNotIn("Assumption:", payload.message_text)
+        self.assertNotIn("Question to opponent:", payload.message_text)
+        self.assertNotIn("Question to user:", payload.message_text)
+
+    async def test_generate_counterfactual_npc_payload_backfills_fields_from_labeled_plain_text(self) -> None:
+        service = ArenaService()
+        raw = (
+            "A counterfactual response in prose.\n\n"
+            "Assumption: Institutions adapt slowly to communication shocks.\n\n"
+            "Question to opponent: Why would elite rules not absorb the new medium?\n\n"
+            "Question to user: Should we assume broad or restricted access?"
+        )
+
+        with patch("app.worldview.arena_service.generate_text", new=AsyncMock(return_value=raw)):
+            payload = await service._generate_counterfactual_npc_payload(
+                role_name="a Heidelberg student (1840-1914)",
+                user_message="Counterfactual prompt",
+                evidence_context="context",
+                evidence_refs=[],
+            )
+
+        self.assertEqual(payload.assumption, "Institutions adapt slowly to communication shocks.")
+        self.assertEqual(
+            payload.question_to_opponent,
+            "Why would elite rules not absorb the new medium?",
+        )
+        self.assertEqual(
+            payload.question_to_user,
+            "Should we assume broad or restricted access?",
+        )
+        self.assertNotIn("Assumption:", payload.message_text)
+        self.assertNotIn("Question to opponent:", payload.message_text)
+        self.assertNotIn("Question to user:", payload.message_text)
+
     def test_base_evidence_refs_include_artifact_even_when_no_chunks(self) -> None:
         artifact = ArtifactRecord(
             id="artifact_1",
@@ -249,13 +309,30 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
             tags=["tag"],
         )
 
-        response = await service.run_counterfactual(
-            session_id="s_test",
-            artifact=artifact,
-            user_message="What if they had smartphones?",
-            mode=ArenaMode.counterfactual,
-            period_hint=None,
-        )
+        async def fake_clarification_npc(**kwargs):
+            return NPCPayload(
+                message_text=f"Unfamiliar term clarification from {kwargs['role_name']}.",
+                evidence=kwargs["evidence_refs"],
+                assumption=None,
+                question_to_opponent=None,
+                question_to_user="Please explain the function.",
+                style_drift=StyleDriftPayload(modern_leak_flags=[], heuristic_score=7, london_judge_score=None),
+                stance=None,
+                disagreement_axis=None,
+            )
+
+        with patch.object(
+            service,
+            "_generate_clarification_npc_payload",
+            new=AsyncMock(side_effect=fake_clarification_npc),
+        ):
+            response = await service.run_counterfactual(
+                session_id="s_test",
+                artifact=artifact,
+                user_message="What if they had smartphones?",
+                mode=ArenaMode.counterfactual,
+                period_hint=None,
+            )
         self.assertTrue(response.needs_clarification)
         self.assertIsNone(response.moderator_translation)
         self.assertIsNone(response.first_order_effects)
@@ -266,6 +343,84 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(response.cambridge.question_to_user)
         self.assertIsNone(response.heidelberg.question_to_opponent)
         self.assertIsNotNone(response.heidelberg.question_to_user)
+
+    async def test_counterfactual_clarification_fallback_is_used_on_generation_error(self) -> None:
+        service = ArenaService()
+        artifact = ArtifactRecord(
+            id="artifact_1",
+            pack_id="cambridge_1820_1914",
+            title="Title",
+            teaser="Teaser",
+            snippet="Snippet",
+            source_id="source_1",
+            source_path="packs/cambridge_1820_1914/sources/file.txt",
+            tags=["tag"],
+        )
+
+        with patch.object(
+            service,
+            "_generate_clarification_npc_payload",
+            new=AsyncMock(side_effect=RuntimeError("llm unavailable")),
+        ):
+            response = await service.run_counterfactual(
+                session_id="s_test_fallback",
+                artifact=artifact,
+                user_message="What if they had smartphones?",
+                mode=ArenaMode.counterfactual,
+                period_hint=None,
+            )
+
+        self.assertTrue(response.needs_clarification)
+        self.assertIn("I do not recognize this term", response.cambridge.message_text)
+        self.assertIn("This term is unfamiliar", response.heidelberg.message_text)
+
+    async def test_counterfactual_clarification_backfills_empty_question_to_user(self) -> None:
+        service = ArenaService()
+        artifact = ArtifactRecord(
+            id="artifact_1",
+            pack_id="cambridge_1820_1914",
+            title="Title",
+            teaser="Teaser",
+            snippet="Snippet",
+            source_id="source_1",
+            source_path="packs/cambridge_1820_1914/sources/file.txt",
+            tags=["tag"],
+        )
+
+        async def fake_clarification_npc(**kwargs):
+            return NPCPayload(
+                message_text=f"Clarification message from {kwargs['role_name']}",
+                evidence=kwargs["evidence_refs"],
+                assumption=None,
+                question_to_opponent=None,
+                question_to_user=None,
+                style_drift=StyleDriftPayload(modern_leak_flags=[], heuristic_score=7, london_judge_score=None),
+                stance=None,
+                disagreement_axis=None,
+            )
+
+        with patch.object(
+            service,
+            "_generate_clarification_npc_payload",
+            new=AsyncMock(side_effect=fake_clarification_npc),
+        ):
+            response = await service.run_counterfactual(
+                session_id="s_test_backfill_q",
+                artifact=artifact,
+                user_message="What if they had smartphones?",
+                mode=ArenaMode.counterfactual,
+                period_hint=None,
+            )
+
+        self.assertTrue(response.needs_clarification)
+        self.assertEqual(
+            response.cambridge.question_to_user,
+            "Could you describe the object by function rather than name?",
+        )
+        self.assertEqual(
+            response.heidelberg.question_to_user,
+            "What practical effect does it produce in daily life?",
+        )
 
     async def test_counterfactual_second_call_uses_translation_then_analysis(self) -> None:
         service = ArenaService()
