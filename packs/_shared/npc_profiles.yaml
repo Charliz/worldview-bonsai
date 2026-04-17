@@ -1,0 +1,16 @@
+npcs:
+  - npc_id: cambridge
+    display_name: Cambridge Student
+    pack_id: cambridge_1820_1914
+    prompt_profile_key: cambridge
+    enabled: true
+
+  - npc_id: heidelberg
+    display_name: Heidelberg Student
+    pack_id: heidelberg_1840_1914
+    prompt_profile_key: heidelberg
+    enabled: true
+
+default_order:
+  - cambridge
+  - heidelberg

@@ -60,6 +60,26 @@ DEFAULT_PROMPT_PROFILES: dict = {
     },
 }
 
+DEFAULT_NPC_PROFILES: dict = {
+    "npcs": [
+        {
+            "npc_id": "cambridge",
+            "display_name": "Cambridge Student",
+            "pack_id": "cambridge_1820_1914",
+            "prompt_profile_key": "cambridge",
+            "enabled": True,
+        },
+        {
+            "npc_id": "heidelberg",
+            "display_name": "Heidelberg Student",
+            "pack_id": "heidelberg_1840_1914",
+            "prompt_profile_key": "heidelberg",
+            "enabled": True,
+        },
+    ],
+    "default_order": ["cambridge", "heidelberg"],
+}
+
 
 @lru_cache(maxsize=1)
 def load_prompt_profiles() -> dict:
@@ -79,4 +99,25 @@ def load_prompt_profiles() -> dict:
     for key in ["cambridge", "heidelberg", "moderator"]:
         if not isinstance(merged.get(key), dict):
             merged[key] = DEFAULT_PROMPT_PROFILES[key]
+    return merged
+
+
+@lru_cache(maxsize=1)
+def load_npc_profiles() -> dict:
+    config_path = get_packs_root() / "_shared" / "npc_profiles.yaml"
+    if not config_path.exists():
+        return DEFAULT_NPC_PROFILES
+
+    parsed = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+    if not isinstance(parsed, dict):
+        return DEFAULT_NPC_PROFILES
+
+    merged = {
+        **DEFAULT_NPC_PROFILES,
+        **parsed,
+    }
+    if not isinstance(merged.get("npcs"), list):
+        merged["npcs"] = DEFAULT_NPC_PROFILES["npcs"]
+    if not isinstance(merged.get("default_order"), list):
+        merged["default_order"] = DEFAULT_NPC_PROFILES["default_order"]
     return merged
