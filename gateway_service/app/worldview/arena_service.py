@@ -25,6 +25,7 @@ from app.worldview.prompt_builder import (
 )
 from app.worldview.retrieval.keyword_store import KeywordRetrievalStore
 from app.worldview.state.counterfactual_state import counterfactual_state_store
+from app.worldview.state.dialogue_state import DialogueTurn, dialogue_state_store
 from app.worldview.style_drift import compute_style_drift, detect_modern_leaks
 from app.worldview.types import RetrievedChunk
 
@@ -32,6 +33,7 @@ from app.worldview.types import RetrievedChunk
 class ArenaService:
     def __init__(self) -> None:
         self.retrieval_store = KeywordRetrievalStore()
+        self.dialogue_window_turns = 6
 
     @staticmethod
     def _select_npc_profiles(*, session_pack_id: str, artifact_pack_id: str) -> list[NPCProfile]:
@@ -56,6 +58,16 @@ class ArenaService:
             style_drift=payload.style_drift,
             stance=payload.stance,
             disagreement_axis=payload.disagreement_axis,
+        )
+
+    @staticmethod
+    def _format_dialogue_history(turns: list[DialogueTurn]) -> str:
+        if not turns:
+            return ""
+        return "\n\n".join(
+            f"{turn.display_name} ({turn.npc_id}):\n{turn.message_text}"
+            for turn in turns
+            if turn.message_text.strip()
         )
 
     @staticmethod
@@ -165,6 +177,7 @@ class ArenaService:
         user_message: str,
         evidence_context: str,
         evidence_refs: list[EvidenceRef],
+        dialogue_history: str | None = None,
     ) -> NPCPayload:
         system_prompt = (
             "You are a friendly historical debate participant. "
@@ -175,6 +188,7 @@ class ArenaService:
             prompt_profile_key=prompt_profile_key,
             user_message=user_message,
             evidence_context=evidence_context,
+            dialogue_history=dialogue_history,
         )
         raw = await generate_text(system_prompt=system_prompt, user_prompt=prompt)
         parsed = extract_json_object(raw) or {}
@@ -300,6 +314,7 @@ class ArenaService:
         user_message: str,
         evidence_context: str,
         evidence_refs: list[EvidenceRef],
+        dialogue_history: str | None = None,
     ) -> NPCPayload:
         # All candidates intentionally use the same artifact + retrieved evidence context.
         candidates = []
@@ -310,6 +325,7 @@ class ArenaService:
                 user_message=user_message,
                 evidence_context=evidence_context,
                 evidence_refs=evidence_refs,
+                dialogue_history=dialogue_history,
             )
             candidates.append(candidate)
 
@@ -446,8 +462,14 @@ class ArenaService:
             session_pack_id=session_pack_id,
             artifact_pack_id=artifact.pack_id,
         )
+        memory_turns = dialogue_state_store.get_recent_turns(
+            session_id=session_id,
+            artifact_id=artifact.id,
+            limit=self.dialogue_window_turns,
+        )
         npc_turns: list[NPCTurnPayload] = []
         for npc in npcs:
+            dialogue_history = self._format_dialogue_history(memory_turns)
             chunks = self._retrieve_supporting_chunks(
                 artifact,
                 user_message,
@@ -460,8 +482,21 @@ class ArenaService:
                 user_message=user_message,
                 evidence_context=evidence_context,
                 evidence_refs=evidence_refs,
+                dialogue_history=dialogue_history,
             )
-            npc_turns.append(self._to_turn_payload(npc, payload))
+            turn_payload = self._to_turn_payload(npc, payload)
+            npc_turns.append(turn_payload)
+            new_turn = DialogueTurn(
+                npc_id=npc.npc_id,
+                display_name=npc.display_name,
+                message_text=payload.message_text,
+            )
+            memory_turns.append(new_turn)
+            dialogue_state_store.append_turn(
+                session_id=session_id,
+                artifact_id=artifact.id,
+                turn=new_turn,
+            )
         moderator = await self._generate_moderator(
             npc_turns=npc_turns,
             user_message=user_message,

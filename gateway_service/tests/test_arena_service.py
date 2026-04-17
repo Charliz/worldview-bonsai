@@ -12,6 +12,7 @@ from app.worldview.arena_service import ArenaService
 from app.worldview.artifact_service import ArtifactRecord
 from app.worldview.npc_registry import NPCProfile
 from app.worldview.state.counterfactual_state import counterfactual_state_store
+from app.worldview.state.dialogue_state import dialogue_state_store
 from app.worldview.types import RetrievedChunk
 
 
@@ -22,6 +23,7 @@ def _turn(response, npc_id: str):
 class TestArenaService(unittest.IsolatedAsyncioTestCase):
     def setUp(self) -> None:
         counterfactual_state_store.reset_session("s_test")
+        dialogue_state_store.turns.clear()
 
     async def test_npc_k_candidates_use_same_evidence_context_before_rerank(self) -> None:
         service = ArenaService()
@@ -264,6 +266,55 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
             ["chunk_hei_1", "chunk_hei_2"],
         )
         self.assertTrue(all(ref.pack_id == "heidelberg_1840_1914" for ref in heidelberg.evidence[1:]))
+
+    async def test_run_debate_second_npc_sees_first_npc_turn_in_history(self) -> None:
+        service = ArenaService()
+        artifact = ArtifactRecord(
+            id="artifact_1",
+            pack_id="cambridge_1820_1914",
+            title="Title",
+            teaser="Teaser",
+            snippet="Snippet",
+            source_id="source_1",
+            source_path="packs/cambridge_1820_1914/sources/file.txt",
+            tags=["tag"],
+        )
+
+        call_history_inputs: list[str] = []
+
+        async def fake_generate_best_of_k(**kwargs):
+            call_history_inputs.append(kwargs.get("dialogue_history") or "")
+            idx = len(call_history_inputs)
+            return NPCPayload(
+                message_text=f"turn-{idx}",
+                evidence=kwargs["evidence_refs"],
+                assumption=None,
+                question_to_opponent=None,
+                question_to_user=None,
+                style_drift=StyleDriftPayload(modern_leak_flags=[], heuristic_score=2, london_judge_score=None),
+            )
+
+        with (
+            patch.object(service, "_retrieve_supporting_chunks", return_value=[]),
+            patch.object(service, "_generate_npc_best_of_k", new=AsyncMock(side_effect=fake_generate_best_of_k)),
+            patch.object(
+                service,
+                "_generate_moderator",
+                new=AsyncMock(return_value=ModeratorPayload(agreement="A", disagreement_axis="method")),
+            ),
+        ):
+            response = await service.run_debate(
+                session_id="s_hist",
+                session_pack_id="both",
+                artifact=artifact,
+                user_message="Debate this",
+                mode=ArenaMode.debate,
+                period_hint=None,
+            )
+
+        self.assertEqual(len(response.npc_turns), 2)
+        self.assertEqual(call_history_inputs[0], "")
+        self.assertIn("turn-1", call_history_inputs[1])
 
     async def test_run_debate_artifact_only_when_no_supporting_chunks(self) -> None:
         service = ArenaService()

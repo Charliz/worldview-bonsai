@@ -68,12 +68,17 @@ def build_npc_prompt(
     prompt_profile_key: str,
     user_message: str,
     evidence_context: str,
+    dialogue_history: str | None = None,
 ) -> str:
+    history_block = ""
+    if dialogue_history and dialogue_history.strip():
+        history_block = f"Recent dialogue history:\n{dialogue_history.strip()}\n\n"
     return (
         f"You are {role_name} in a friendly historical academic debate.\n\n"
         f"{_npc_prompt_head(prompt_profile_key)}\n\n"
         "Return strictly valid JSON with keys: "
         "message_text, assumption, question_to_opponent, question_to_user.\n"
+        f"{history_block}"
         f"User message:\n{user_message}\n\n"
         f"Evidence context:\n{evidence_context}\n"
     )
