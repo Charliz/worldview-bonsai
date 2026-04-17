@@ -13,6 +13,7 @@ class NPCProfile:
     display_name: str
     pack_id: str
     prompt_profile_key: str
+    candidate_count: int
     enabled: bool
 
 
@@ -85,11 +86,19 @@ class NPCRegistry:
 
 
 def _to_profile(raw: dict) -> NPCProfile:
+    candidate_count_raw = raw.get("candidate_count", 1)
+    try:
+        candidate_count = int(candidate_count_raw)
+    except (TypeError, ValueError):
+        candidate_count = 1
+    candidate_count = max(1, candidate_count)
+
     return NPCProfile(
         npc_id=str(raw.get("npc_id", "")).strip(),
         display_name=str(raw.get("display_name", "")).strip(),
         pack_id=str(raw.get("pack_id", "")).strip(),
         prompt_profile_key=str(raw.get("prompt_profile_key", "")).strip(),
+        candidate_count=candidate_count,
         enabled=bool(raw.get("enabled", True)),
     )
 

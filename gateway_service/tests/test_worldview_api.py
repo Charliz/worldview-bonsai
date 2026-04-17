@@ -18,6 +18,7 @@ from app.schemas.worldview import (
     EvidenceRef,
     ModeratorPayload,
     NPCPayload,
+    NPCTurnPayload,
     StyleDriftPayload,
 )
 from app.worldview.session_store import session_store
@@ -126,13 +127,27 @@ class TestWorldviewApi(unittest.TestCase):
             needs_clarification=False,
             moderator_translation=None,
             translated_counterfactual=None,
-            cambridge=_npc_payload("Cambridge message"),
-            heidelberg=_npc_payload("Heidelberg message"),
+            npc_turns=[
+                NPCTurnPayload(
+                    npc_id="cambridge",
+                    display_name="Cambridge Student",
+                    pack_id="cambridge_1820_1914",
+                    **_npc_payload("Cambridge message").model_dump(),
+                ),
+                NPCTurnPayload(
+                    npc_id="heidelberg",
+                    display_name="Heidelberg Student",
+                    pack_id="heidelberg_1840_1914",
+                    **_npc_payload("Heidelberg message").model_dump(),
+                ),
+            ],
             moderator=ModeratorPayload(
                 agreement="Some agreement",
                 disagreement_axis="method",
-                cambridge_assumption="Assumption C",
-                heidelberg_assumption="Assumption H",
+                npc_assumptions={
+                    "cambridge": "Assumption C",
+                    "heidelberg": "Assumption H",
+                },
                 next_question_to_user="Next question?",
                 suggested_counterfactual_prompt="What if...",
             ),
@@ -151,8 +166,7 @@ class TestWorldviewApi(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         payload = response.json()
         self.assertEqual(payload["mode"], "debate")
-        self.assertIn("cambridge", payload)
-        self.assertIn("heidelberg", payload)
+        self.assertIn("npc_turns", payload)
         self.assertIn("moderator", payload)
         self.assertIn("needs_clarification", payload)
         self.assertIn("moderator_translation", payload)

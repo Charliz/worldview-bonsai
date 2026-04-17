@@ -72,11 +72,16 @@ class NPCPayload(BaseModel):
     disagreement_axis: str | None = None
 
 
+class NPCTurnPayload(NPCPayload):
+    npc_id: str
+    display_name: str | None = None
+    pack_id: str | None = None
+
+
 class ModeratorPayload(BaseModel):
     agreement: str | None = None
     disagreement_axis: str | None = None
-    cambridge_assumption: str | None = None
-    heidelberg_assumption: str | None = None
+    npc_assumptions: dict[str, str] = Field(default_factory=dict)
     next_question_to_user: str | None = None
     suggested_counterfactual_prompt: str | None = None
 
@@ -96,8 +101,7 @@ class ArenaRespondResponse(BaseModel):
     moderator_translation: str | None = None
     translated_counterfactual: str | None = None
 
-    cambridge: NPCPayload
-    heidelberg: NPCPayload
+    npc_turns: list[NPCTurnPayload] = Field(default_factory=list)
     moderator: ModeratorPayload
 
     first_order_effects: list[str] | None = None

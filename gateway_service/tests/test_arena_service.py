@@ -10,15 +10,20 @@ if str(ROOT) not in sys.path:
 from app.schemas.worldview import ArenaMode, ModeratorPayload, NPCPayload, StyleDriftPayload
 from app.worldview.arena_service import ArenaService
 from app.worldview.artifact_service import ArtifactRecord
+from app.worldview.npc_registry import NPCProfile
 from app.worldview.state.counterfactual_state import counterfactual_state_store
 from app.worldview.types import RetrievedChunk
+
+
+def _turn(response, npc_id: str):
+    return next(turn for turn in response.npc_turns if turn.npc_id == npc_id)
 
 
 class TestArenaService(unittest.IsolatedAsyncioTestCase):
     def setUp(self) -> None:
         counterfactual_state_store.reset_session("s_test")
 
-    async def test_cambridge_k_candidates_use_same_evidence_context_before_rerank(self) -> None:
+    async def test_npc_k_candidates_use_same_evidence_context_before_rerank(self) -> None:
         service = ArenaService()
 
         calls = []
@@ -40,7 +45,15 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
             )
 
         with patch.object(service, "_generate_npc_payload", new=AsyncMock(side_effect=fake_generate_npc_payload)):
-            best = await service._generate_cambridge_best_of_k(
+            best = await service._generate_npc_best_of_k(
+                npc=NPCProfile(
+                    npc_id="cambridge",
+                    display_name="Cambridge Student",
+                    pack_id="cambridge_1820_1914",
+                    prompt_profile_key="cambridge",
+                    candidate_count=3,
+                    enabled=True,
+                ),
                 user_message="Debate this",
                 evidence_context="ARTIFACT+CHUNKS-CONTEXT",
                 evidence_refs=[],
@@ -62,6 +75,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         with patch("app.worldview.arena_service.generate_text", new=AsyncMock(return_value=raw)):
             payload = await service._generate_npc_payload(
                 role_name="a Cambridge student (1820-1914)",
+                prompt_profile_key="cambridge",
                 user_message="Debate this",
                 evidence_context="context",
                 evidence_refs=[],
@@ -92,6 +106,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         with patch("app.worldview.arena_service.generate_text", new=AsyncMock(return_value=raw)):
             payload = await service._generate_counterfactual_npc_payload(
                 role_name="a Heidelberg student (1840-1914)",
+                prompt_profile_key="heidelberg",
                 user_message="Counterfactual prompt",
                 evidence_context="context",
                 evidence_refs=[],
@@ -223,29 +238,32 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         ):
             response = await service.run_debate(
                 session_id="s_test",
+                session_pack_id="both",
                 artifact=artifact,
                 user_message="Debate this",
                 mode=ArenaMode.debate,
                 period_hint=None,
             )
 
-        self.assertEqual(len(response.cambridge.evidence), 3)
-        self.assertEqual(response.cambridge.evidence[0].kind, "artifact")
-        self.assertEqual(response.cambridge.evidence[1].kind, "native_chunk")
-        self.assertEqual(response.cambridge.evidence[2].kind, "native_chunk")
+        cambridge = _turn(response, "cambridge")
+        heidelberg = _turn(response, "heidelberg")
+        self.assertEqual(len(cambridge.evidence), 3)
+        self.assertEqual(cambridge.evidence[0].kind, "artifact")
+        self.assertEqual(cambridge.evidence[1].kind, "native_chunk")
+        self.assertEqual(cambridge.evidence[2].kind, "native_chunk")
         self.assertEqual(
-            [ref.chunk_id for ref in response.cambridge.evidence[1:]],
+            [ref.chunk_id for ref in cambridge.evidence[1:]],
             ["chunk_cam_1", "chunk_cam_2"],
         )
-        self.assertTrue(all(ref.pack_id == "cambridge_1820_1914" for ref in response.cambridge.evidence[1:]))
-        self.assertEqual(response.heidelberg.evidence[0].kind, "artifact")
-        self.assertEqual(response.heidelberg.evidence[1].kind, "native_chunk")
-        self.assertEqual(response.heidelberg.evidence[2].kind, "native_chunk")
+        self.assertTrue(all(ref.pack_id == "cambridge_1820_1914" for ref in cambridge.evidence[1:]))
+        self.assertEqual(heidelberg.evidence[0].kind, "artifact")
+        self.assertEqual(heidelberg.evidence[1].kind, "native_chunk")
+        self.assertEqual(heidelberg.evidence[2].kind, "native_chunk")
         self.assertEqual(
-            [ref.chunk_id for ref in response.heidelberg.evidence[1:]],
+            [ref.chunk_id for ref in heidelberg.evidence[1:]],
             ["chunk_hei_1", "chunk_hei_2"],
         )
-        self.assertTrue(all(ref.pack_id == "heidelberg_1840_1914" for ref in response.heidelberg.evidence[1:]))
+        self.assertTrue(all(ref.pack_id == "heidelberg_1840_1914" for ref in heidelberg.evidence[1:]))
 
     async def test_run_debate_artifact_only_when_no_supporting_chunks(self) -> None:
         service = ArenaService()
@@ -281,20 +299,23 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         ):
             response = await service.run_debate(
                 session_id="s_test",
+                session_pack_id="both",
                 artifact=artifact,
                 user_message="Debate this",
                 mode=ArenaMode.debate,
                 period_hint=None,
             )
 
-        self.assertEqual(len(response.cambridge.evidence), 1)
-        self.assertEqual(response.cambridge.evidence[0].kind, "artifact")
-        self.assertIsNone(response.cambridge.evidence[0].chunk_id)
-        self.assertEqual(response.cambridge.evidence[0].pack_id, "cambridge_1820_1914")
-        self.assertEqual(len(response.heidelberg.evidence), 1)
-        self.assertEqual(response.heidelberg.evidence[0].kind, "artifact")
-        self.assertIsNone(response.heidelberg.evidence[0].chunk_id)
-        self.assertEqual(response.heidelberg.evidence[0].pack_id, "cambridge_1820_1914")
+        cambridge = _turn(response, "cambridge")
+        heidelberg = _turn(response, "heidelberg")
+        self.assertEqual(len(cambridge.evidence), 1)
+        self.assertEqual(cambridge.evidence[0].kind, "artifact")
+        self.assertIsNone(cambridge.evidence[0].chunk_id)
+        self.assertEqual(cambridge.evidence[0].pack_id, "cambridge_1820_1914")
+        self.assertEqual(len(heidelberg.evidence), 1)
+        self.assertEqual(heidelberg.evidence[0].kind, "artifact")
+        self.assertIsNone(heidelberg.evidence[0].chunk_id)
+        self.assertEqual(heidelberg.evidence[0].pack_id, "cambridge_1820_1914")
 
     async def test_counterfactual_first_call_requests_clarification(self) -> None:
         service = ArenaService()
@@ -328,6 +349,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         ):
             response = await service.run_counterfactual(
                 session_id="s_test",
+                session_pack_id="both",
                 artifact=artifact,
                 user_message="What if they had smartphones?",
                 mode=ArenaMode.counterfactual,
@@ -339,10 +361,12 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(response.second_order_effects)
         self.assertIsNone(response.failure_point)
         self.assertIsNone(response.plausibility_score)
-        self.assertIsNone(response.cambridge.question_to_opponent)
-        self.assertIsNotNone(response.cambridge.question_to_user)
-        self.assertIsNone(response.heidelberg.question_to_opponent)
-        self.assertIsNotNone(response.heidelberg.question_to_user)
+        cambridge = _turn(response, "cambridge")
+        heidelberg = _turn(response, "heidelberg")
+        self.assertIsNone(cambridge.question_to_opponent)
+        self.assertIsNotNone(cambridge.question_to_user)
+        self.assertIsNone(heidelberg.question_to_opponent)
+        self.assertIsNotNone(heidelberg.question_to_user)
 
     async def test_counterfactual_clarification_fallback_is_used_on_generation_error(self) -> None:
         service = ArenaService()
@@ -364,6 +388,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         ):
             response = await service.run_counterfactual(
                 session_id="s_test_fallback",
+                session_pack_id="both",
                 artifact=artifact,
                 user_message="What if they had smartphones?",
                 mode=ArenaMode.counterfactual,
@@ -371,8 +396,10 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
             )
 
         self.assertTrue(response.needs_clarification)
-        self.assertIn("I do not recognize this term", response.cambridge.message_text)
-        self.assertIn("This term is unfamiliar", response.heidelberg.message_text)
+        cambridge = _turn(response, "cambridge")
+        heidelberg = _turn(response, "heidelberg")
+        self.assertIn("unfamiliar", cambridge.message_text.lower())
+        self.assertIn("unfamiliar", heidelberg.message_text.lower())
 
     async def test_counterfactual_clarification_backfills_empty_question_to_user(self) -> None:
         service = ArenaService()
@@ -406,6 +433,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         ):
             response = await service.run_counterfactual(
                 session_id="s_test_backfill_q",
+                session_pack_id="both",
                 artifact=artifact,
                 user_message="What if they had smartphones?",
                 mode=ArenaMode.counterfactual,
@@ -414,12 +442,12 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
 
         self.assertTrue(response.needs_clarification)
         self.assertEqual(
-            response.cambridge.question_to_user,
+            _turn(response, "cambridge").question_to_user,
             "Could you describe the object by function rather than name?",
         )
         self.assertEqual(
-            response.heidelberg.question_to_user,
-            "What practical effect does it produce in daily life?",
+            _turn(response, "heidelberg").question_to_user,
+            "Could you describe the object by function rather than name?",
         )
 
     async def test_counterfactual_second_call_uses_translation_then_analysis(self) -> None:
@@ -438,6 +466,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         # First call sets clarification_attempted=True
         await service.run_counterfactual(
             session_id="s_test",
+            session_pack_id="both",
             artifact=artifact,
             user_message="What if they had smartphones?",
             mode=ArenaMode.counterfactual,
@@ -476,6 +505,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         ):
             response = await service.run_counterfactual(
                 session_id="s_test",
+                session_pack_id="both",
                 artifact=artifact,
                 user_message="What if they had smartphones?",
                 mode=ArenaMode.counterfactual,
@@ -504,6 +534,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
 
         await service.run_counterfactual(
             session_id="s_test",
+            session_pack_id="both",
             artifact=artifact,
             user_message="What if they had smartphones?",
             mode=ArenaMode.counterfactual,
@@ -542,6 +573,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         ):
             response = await service.run_counterfactual(
                 session_id="s_test",
+                session_pack_id="both",
                 artifact=artifact,
                 user_message=(
                     "Assume a fast long-distance written dispatch network available to many households."
@@ -615,6 +647,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         ):
             response = await service.run_counterfactual(
                 session_id="s_test_native",
+                session_pack_id="both",
                 artifact=artifact,
                 user_message="Assume a courier network in hours instead of days.",
                 mode=ArenaMode.counterfactual,
@@ -627,8 +660,8 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("Heidelberg evidence text", npc_calls[0]["evidence_context"])
         self.assertIn("Heidelberg evidence text", npc_calls[1]["evidence_context"])
         self.assertNotIn("Cambridge evidence text", npc_calls[1]["evidence_context"])
-        self.assertEqual(response.cambridge.evidence[1].pack_id, "cambridge_1820_1914")
-        self.assertEqual(response.heidelberg.evidence[1].pack_id, "heidelberg_1840_1914")
+        self.assertEqual(_turn(response, "cambridge").evidence[1].pack_id, "cambridge_1820_1914")
+        self.assertEqual(_turn(response, "heidelberg").evidence[1].pack_id, "heidelberg_1840_1914")
 
 
 if __name__ == "__main__":

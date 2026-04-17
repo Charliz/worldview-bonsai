@@ -102,6 +102,7 @@ async def arena_respond(session_id: str, payload: ArenaRespondRequest) -> ArenaR
     if payload.mode == ArenaMode.counterfactual:
         return await arena_service.run_counterfactual(
             session_id=session_id,
+            session_pack_id=session.pack_id,
             artifact=artifact,
             user_message=payload.user_message,
             mode=payload.mode,
@@ -110,6 +111,7 @@ async def arena_respond(session_id: str, payload: ArenaRespondRequest) -> ArenaR
 
     return await arena_service.run_debate(
         session_id=session_id,
+        session_pack_id=session.pack_id,
         artifact=artifact,
         user_message=payload.user_message,
         mode=payload.mode,

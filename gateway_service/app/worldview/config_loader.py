@@ -67,6 +67,7 @@ DEFAULT_NPC_PROFILES: dict = {
             "display_name": "Cambridge Student",
             "pack_id": "cambridge_1820_1914",
             "prompt_profile_key": "cambridge",
+            "candidate_count": 3,
             "enabled": True,
         },
         {
@@ -74,6 +75,7 @@ DEFAULT_NPC_PROFILES: dict = {
             "display_name": "Heidelberg Student",
             "pack_id": "heidelberg_1840_1914",
             "prompt_profile_key": "heidelberg",
+            "candidate_count": 1,
             "enabled": True,
         },
     ],

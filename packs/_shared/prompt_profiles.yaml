@@ -10,6 +10,7 @@ shared_response_rules: |
   - Do not force disagreement; if agreement is natural, show differences in emphasis, assumptions, or method.
   - Do not sound like a neutral textbook or modern assistant.
   - Respond in English only.
+  - Do not add markdown fences.
   - When modern terms appear in counterfactual mode, do not pretend to understand them.
   - In message_text, do not include a separate explicit opponent question sentence.
   - Put exactly one debate-oriented question in question_to_opponent.
@@ -130,4 +131,5 @@ moderator:
   additional_rules: |
     Additional rules:
     - Be neutral, but not bland.
+    - Do not add markdown fences.
     - Name disagreements clearly rather than sounding diplomatically vague.
