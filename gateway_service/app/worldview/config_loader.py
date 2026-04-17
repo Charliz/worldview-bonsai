@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 
 import yaml
 
@@ -37,3 +38,45 @@ def load_retrieval_config() -> RetrievalConfig:
         )),
         top_k=int(parsed.get("top_k", DEFAULT_RETRIEVAL_CONFIG.top_k)),
     )
+
+
+DEFAULT_PROMPT_PROFILES: dict = {
+    "shared_response_rules": "",
+    "cambridge": {
+        "layer_1_priors": "",
+        "layer_2_context": "",
+    },
+    "heidelberg": {
+        "layer_1_priors": "",
+        "layer_2_context": "",
+    },
+    "moderator": {
+        "layer_1_role": "",
+        "layer_2_attention": "",
+        "layer_3_protocol": "",
+        "required_fields": "",
+        "field_guidance": "",
+        "additional_rules": "",
+    },
+}
+
+
+@lru_cache(maxsize=1)
+def load_prompt_profiles() -> dict:
+    config_path = get_packs_root() / "_shared" / "prompt_profiles.yaml"
+    if not config_path.exists():
+        return DEFAULT_PROMPT_PROFILES
+
+    parsed = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+    if not isinstance(parsed, dict):
+        return DEFAULT_PROMPT_PROFILES
+
+    merged = {
+        **DEFAULT_PROMPT_PROFILES,
+        **parsed,
+    }
+    # Ensure expected nested maps exist.
+    for key in ["cambridge", "heidelberg", "moderator"]:
+        if not isinstance(merged.get(key), dict):
+            merged[key] = DEFAULT_PROMPT_PROFILES[key]
+    return merged
