@@ -178,6 +178,22 @@ class TestWorldviewApi(unittest.TestCase):
         self.assertEqual(mock_run.await_count, 1)
         self.assertEqual(mock_run.await_args.kwargs["mode"], ArenaMode.debate)
 
+    def test_arena_respond_returns_422_when_service_rejects_npc_count(self) -> None:
+        create = self.client.post("/sessions", json={"pack_id": "cambridge"})
+        session_id = create.json()["session_id"]
+
+        with patch(
+            "app.api.worldview.arena_service.run_debate",
+            new=AsyncMock(side_effect=ValueError("Exactly 2 active NPCs are required for this mode; got 1.")),
+        ):
+            response = self.client.post(
+                f"/sessions/{session_id}/arena/respond",
+                json={"artifact_id": "cambridge_built_for_the_few", "user_message": "Debate this artifact"},
+            )
+
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("Exactly 2 active NPCs are required", response.json()["detail"])
+
 
 if __name__ == "__main__":
     unittest.main()

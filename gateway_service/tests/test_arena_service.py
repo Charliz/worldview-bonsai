@@ -316,6 +316,29 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(call_history_inputs[0], "")
         self.assertIn("turn-1", call_history_inputs[1])
 
+    async def test_run_debate_requires_exactly_two_npcs(self) -> None:
+        service = ArenaService()
+        artifact = ArtifactRecord(
+            id="artifact_1",
+            pack_id="cambridge_1820_1914",
+            title="Title",
+            teaser="Teaser",
+            snippet="Snippet",
+            source_id="source_1",
+            source_path="packs/cambridge_1820_1914/sources/file.txt",
+            tags=["tag"],
+        )
+
+        with self.assertRaisesRegex(ValueError, "Exactly 2 active NPCs are required"):
+            await service.run_debate(
+                session_id="s_one_npc",
+                session_pack_id="cambridge",
+                artifact=artifact,
+                user_message="Debate this",
+                mode=ArenaMode.debate,
+                period_hint=None,
+            )
+
     async def test_run_debate_artifact_only_when_no_supporting_chunks(self) -> None:
         service = ArenaService()
         artifact = ArtifactRecord(
@@ -713,6 +736,87 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("Cambridge evidence text", npc_calls[1]["evidence_context"])
         self.assertEqual(_turn(response, "cambridge").evidence[1].pack_id, "cambridge_1820_1914")
         self.assertEqual(_turn(response, "heidelberg").evidence[1].pack_id, "heidelberg_1840_1914")
+
+    async def test_counterfactual_second_npc_sees_first_npc_turn_in_history(self) -> None:
+        service = ArenaService()
+        artifact = ArtifactRecord(
+            id="artifact_1",
+            pack_id="cambridge_1820_1914",
+            title="Title",
+            teaser="Teaser",
+            snippet="Snippet",
+            source_id="source_1",
+            source_path="packs/cambridge_1820_1914/sources/file.txt",
+            tags=["tag"],
+        )
+
+        call_history_inputs: list[str] = []
+
+        async def fake_counterfactual_npc(**kwargs):
+            call_history_inputs.append(kwargs.get("dialogue_history") or "")
+            idx = len(call_history_inputs)
+            return NPCPayload(
+                message_text=f"cf-turn-{idx}",
+                evidence=kwargs["evidence_refs"],
+                assumption="Assume functional adoption.",
+                question_to_opponent=None,
+                question_to_user=None,
+                style_drift=StyleDriftPayload(modern_leak_flags=[], heuristic_score=5, london_judge_score=None),
+            )
+
+        with (
+            patch.object(service, "_retrieve_supporting_chunks", return_value=[]),
+            patch.object(service, "_generate_counterfactual_npc_payload", new=AsyncMock(side_effect=fake_counterfactual_npc)),
+            patch.object(
+                service,
+                "_generate_counterfactual_moderator",
+                new=AsyncMock(
+                    return_value=(
+                        ModeratorPayload(agreement="A", disagreement_axis="method"),
+                        ["f1"],
+                        ["s1"],
+                        "bottleneck",
+                        62,
+                    )
+                ),
+            ),
+        ):
+            response = await service.run_counterfactual(
+                session_id="s_cf_hist",
+                session_pack_id="both",
+                artifact=artifact,
+                user_message="Assume faster postal relays.",
+                mode=ArenaMode.counterfactual,
+                period_hint=None,
+            )
+
+        self.assertFalse(response.needs_clarification)
+        self.assertEqual(len(response.npc_turns), 2)
+        self.assertEqual(call_history_inputs[0], "")
+        self.assertIn("cf-turn-1", call_history_inputs[1])
+
+    async def test_run_counterfactual_requires_exactly_two_npcs(self) -> None:
+        service = ArenaService()
+        artifact = ArtifactRecord(
+            id="artifact_1",
+            pack_id="cambridge_1820_1914",
+            title="Title",
+            teaser="Teaser",
+            snippet="Snippet",
+            source_id="source_1",
+            source_path="packs/cambridge_1820_1914/sources/file.txt",
+            tags=["tag"],
+        )
+
+        with self.assertRaisesRegex(ValueError, "Exactly 2 active NPCs are required"):
+            await service.run_counterfactual(
+                session_id="s_one_npc_cf",
+                session_pack_id="cambridge",
+                artifact=artifact,
+                user_message="Assume faster postal relays.",
+                mode=ArenaMode.counterfactual,
+                period_hint=None,
+            )
 
 
 if __name__ == "__main__":

@@ -102,8 +102,12 @@ def build_counterfactual_npc_prompt(
     prompt_profile_key: str,
     user_message: str,
     evidence_context: str,
+    dialogue_history: str | None = None,
 ) -> str:
     counterfactual_rules = _counterfactual_rules_block()
+    history_block = ""
+    if dialogue_history and dialogue_history.strip():
+        history_block = f"Recent dialogue history:\n{dialogue_history.strip()}\n\n"
     return (
         f"You are {role_name} in a historical counterfactual analysis.\n\n"
         f"{_npc_prompt_head(prompt_profile_key)}\n\n"
@@ -112,6 +116,7 @@ def build_counterfactual_npc_prompt(
         "message_text, assumption, question_to_opponent, question_to_user.\n"
         "message_text must contain explicit counterfactual effects and a challenge to opponent.\n"
         "If modern terms are unfamiliar in your period, do not pretend to understand them.\n"
+        f"{history_block}"
         f"Counterfactual prompt:\n{user_message}\n\n"
         f"Evidence context:\n{evidence_context}\n"
     )

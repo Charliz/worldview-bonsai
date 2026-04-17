@@ -100,7 +100,20 @@ async def arena_respond(session_id: str, payload: ArenaRespondRequest) -> ArenaR
         raise HTTPException(status_code=404, detail="Artifact not found for this session")
 
     if payload.mode == ArenaMode.counterfactual:
-        return await arena_service.run_counterfactual(
+        try:
+            return await arena_service.run_counterfactual(
+                session_id=session_id,
+                session_pack_id=session.pack_id,
+                artifact=artifact,
+                user_message=payload.user_message,
+                mode=payload.mode,
+                period_hint=session.period_hint,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    try:
+        return await arena_service.run_debate(
             session_id=session_id,
             session_pack_id=session.pack_id,
             artifact=artifact,
@@ -108,12 +121,5 @@ async def arena_respond(session_id: str, payload: ArenaRespondRequest) -> ArenaR
             mode=payload.mode,
             period_hint=session.period_hint,
         )
-
-    return await arena_service.run_debate(
-        session_id=session_id,
-        session_pack_id=session.pack_id,
-        artifact=artifact,
-        user_message=payload.user_message,
-        mode=payload.mode,
-        period_hint=session.period_hint,
-    )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc

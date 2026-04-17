@@ -44,6 +44,17 @@ class ArenaService:
         selected = [npc for npc in ordered if npc.pack_id == artifact_pack_id]
         return selected or ordered
 
+    def _select_exactly_two_npc_profiles(self, *, session_pack_id: str, artifact_pack_id: str) -> list[NPCProfile]:
+        selected = self._select_npc_profiles(
+            session_pack_id=session_pack_id,
+            artifact_pack_id=artifact_pack_id,
+        )
+        if len(selected) != 2:
+            raise ValueError(
+                f"Exactly 2 active NPCs are required for this mode; got {len(selected)}."
+            )
+        return selected
+
     @staticmethod
     def _to_turn_payload(npc: NPCProfile, payload: NPCPayload) -> NPCTurnPayload:
         return NPCTurnPayload(
@@ -228,6 +239,7 @@ class ArenaService:
         user_message: str,
         evidence_context: str,
         evidence_refs: list[EvidenceRef],
+        dialogue_history: str | None = None,
     ) -> NPCPayload:
         system_prompt = (
             "You are a friendly historical debate participant analyzing a counterfactual. "
@@ -238,6 +250,7 @@ class ArenaService:
             prompt_profile_key=prompt_profile_key,
             user_message=user_message,
             evidence_context=evidence_context,
+            dialogue_history=dialogue_history,
         )
         raw = await generate_text(system_prompt=system_prompt, user_prompt=prompt)
         parsed = extract_json_object(raw) or {}
@@ -458,7 +471,7 @@ class ArenaService:
         mode,
         period_hint,
     ) -> ArenaRespondResponse:
-        npcs = self._select_npc_profiles(
+        npcs = self._select_exactly_two_npc_profiles(
             session_pack_id=session_pack_id,
             artifact_pack_id=artifact.pack_id,
         )
@@ -528,9 +541,14 @@ class ArenaService:
         mode: ArenaMode,
         period_hint,
     ) -> ArenaRespondResponse:
-        npcs = self._select_npc_profiles(
+        npcs = self._select_exactly_two_npc_profiles(
             session_pack_id=session_pack_id,
             artifact_pack_id=artifact.pack_id,
+        )
+        memory_turns = dialogue_state_store.get_recent_turns(
+            session_id=session_id,
+            artifact_id=artifact.id,
+            limit=self.dialogue_window_turns,
         )
         modern_terms = detect_modern_leaks(user_message)
         needs_clarification = counterfactual_state_store.should_request_clarification(
@@ -542,6 +560,7 @@ class ArenaService:
             base_evidence = self._base_evidence_refs(artifact, chunks=[])
             npc_turns: list[NPCTurnPayload] = []
             for npc in npcs:
+                dialogue_history = self._format_dialogue_history(memory_turns)
                 fallback_message = (
                     "This term is unfamiliar in my period. "
                     "Please describe its practical function."
@@ -567,6 +586,17 @@ class ArenaService:
                         disagreement_axis=None,
                     )
                 npc_turns.append(self._to_turn_payload(npc, payload))
+                new_turn = DialogueTurn(
+                    npc_id=npc.npc_id,
+                    display_name=npc.display_name,
+                    message_text=payload.message_text,
+                )
+                memory_turns.append(new_turn)
+                dialogue_state_store.append_turn(
+                    session_id=session_id,
+                    artifact_id=artifact.id,
+                    turn=new_turn,
+                )
             return self._build_clarification_response(
                 session_id=session_id,
                 artifact=artifact,
@@ -588,6 +618,7 @@ class ArenaService:
 
         npc_turns: list[NPCTurnPayload] = []
         for npc in npcs:
+            dialogue_history = self._format_dialogue_history(memory_turns)
             chunks = self._retrieve_supporting_chunks(
                 artifact,
                 prompt_message,
@@ -601,6 +632,7 @@ class ArenaService:
                 user_message=prompt_message,
                 evidence_context=evidence_context,
                 evidence_refs=evidence_refs,
+                dialogue_history=dialogue_history,
             )
             if any(token in npc.npc_id.lower() for token in ["heidelberg"]):
                 text_lower = payload.message_text.lower()
@@ -611,6 +643,17 @@ class ArenaService:
                     }
                 )
             npc_turns.append(self._to_turn_payload(npc, payload))
+            new_turn = DialogueTurn(
+                npc_id=npc.npc_id,
+                display_name=npc.display_name,
+                message_text=payload.message_text,
+            )
+            memory_turns.append(new_turn)
+            dialogue_state_store.append_turn(
+                session_id=session_id,
+                artifact_id=artifact.id,
+                turn=new_turn,
+            )
 
         moderator, first_order, second_order, failure_point, plausibility_score = (
             await self._generate_counterfactual_moderator(
