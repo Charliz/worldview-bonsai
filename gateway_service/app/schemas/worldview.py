@@ -6,12 +6,6 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
-class PackId(str, Enum):
-    cambridge = "cambridge"
-    heidelberg = "heidelberg"
-    both = "both"
-
-
 class PeriodHint(str, Enum):
     mid_19c = "mid_19c"
     late_19c = "late_19c"
@@ -24,13 +18,13 @@ class ArenaMode(str, Enum):
 
 
 class SessionCreateRequest(BaseModel):
-    pack_id: PackId
+    npc_ids: list[str] | None = None
     period_hint: PeriodHint | None = None
 
 
 class SessionCreateResponse(BaseModel):
     session_id: str
-    pack_id: PackId
+    npc_ids: list[str]
     period_hint: PeriodHint | None = None
 
 

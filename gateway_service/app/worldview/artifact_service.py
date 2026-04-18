@@ -5,6 +5,7 @@ from pathlib import Path
 
 import yaml
 
+from app.worldview.npc_registry import get_npc_registry
 from app.worldview.paths import get_packs_root, resolve_pack_dir
 
 
@@ -20,11 +21,6 @@ class ArtifactRecord:
     tags: list[str]
 
 
-PACK_ALIASES = {
-    "cambridge": "cambridge_1820_1914",
-    "heidelberg": "heidelberg_1840_1914",
-}
-
 REQUIRED_FIELDS = {
     "id": str,
     "title": str,
@@ -38,11 +34,6 @@ REQUIRED_FIELDS = {
 
 class ArtifactValidationError(ValueError):
     pass
-
-
-def _normalize_pack_id(pack_id: str) -> str:
-    return PACK_ALIASES.get(pack_id, pack_id)
-
 
 def _iter_artifact_files(pack_id: str) -> list[Path]:
     pack_dir = resolve_pack_dir(pack_id)
@@ -91,10 +82,9 @@ def _validate_artifact_payload(payload: dict, artifact_file: Path, pack_id: str)
 
 
 def load_artifacts_for_pack(pack_id: str) -> list[ArtifactRecord]:
-    normalized_pack_id = _normalize_pack_id(pack_id)
     artifacts: list[ArtifactRecord] = []
 
-    for artifact_file in _iter_artifact_files(normalized_pack_id):
+    for artifact_file in _iter_artifact_files(pack_id):
         try:
             payload = yaml.safe_load(artifact_file.read_text(encoding="utf-8"))
         except yaml.YAMLError as exc:
@@ -111,36 +101,52 @@ def load_artifacts_for_pack(pack_id: str) -> list[ArtifactRecord]:
             _validate_artifact_payload(
                 payload=payload,
                 artifact_file=artifact_file,
-                pack_id=normalized_pack_id,
+                pack_id=pack_id,
             )
         )
 
     return sorted(artifacts, key=lambda artifact: artifact.id)
 
 
-def load_artifacts_for_session_pack(session_pack_id: str) -> list[ArtifactRecord]:
-    if session_pack_id == "both":
-        return sorted(
-            [
-                *load_artifacts_for_pack("cambridge_1820_1914"),
-                *load_artifacts_for_pack("heidelberg_1840_1914"),
-            ],
-            key=lambda artifact: (artifact.pack_id, artifact.id),
-        )
-    return load_artifacts_for_pack(session_pack_id)
+def _pack_ids_for_npcs(npc_ids: list[str]) -> list[str]:
+    registry = get_npc_registry()
+    pack_ids: list[str] = []
+    seen: set[str] = set()
+    for npc_id in npc_ids:
+        profile = registry.get(npc_id)
+        if profile.pack_id not in seen:
+            seen.add(profile.pack_id)
+            pack_ids.append(profile.pack_id)
+    return pack_ids
 
 
-def get_artifact_for_session_pack(session_pack_id: str, artifact_id: str) -> ArtifactRecord | None:
-    for artifact in load_artifacts_for_session_pack(session_pack_id):
+def load_artifacts_for_npcs(npc_ids: list[str]) -> list[ArtifactRecord]:
+    artifacts: list[ArtifactRecord] = []
+    for pack_id in _pack_ids_for_npcs(npc_ids):
+        artifacts.extend(load_artifacts_for_pack(pack_id))
+    return sorted(artifacts, key=lambda artifact: (artifact.pack_id, artifact.id))
+
+
+def get_artifact_for_npcs(npc_ids: list[str], artifact_id: str) -> ArtifactRecord | None:
+    for artifact in load_artifacts_for_npcs(npc_ids):
         if artifact.id == artifact_id:
             return artifact
     return None
 
 
 def list_supported_packs() -> list[dict[str, str | None]]:
+    registry = get_npc_registry()
     packs_root = get_packs_root()
-    return [
-        {"id": "cambridge", "pack_dir": str((packs_root / "cambridge_1820_1914").name)},
-        {"id": "heidelberg", "pack_dir": str((packs_root / "heidelberg_1840_1914").name)},
-        {"id": "both", "pack_dir": None},
-    ]
+    seen: set[str] = set()
+    rows: list[dict[str, str | None]] = []
+    for profile in registry.list_enabled():
+        if profile.pack_id in seen:
+            continue
+        seen.add(profile.pack_id)
+        rows.append(
+            {
+                "id": profile.pack_id,
+                "pack_dir": str((packs_root / profile.pack_id).name),
+            }
+        )
+    return rows

@@ -14,9 +14,9 @@ from app.schemas.worldview import (
 from app.worldview.arena_service import arena_service
 from app.worldview.artifact_service import (
     ArtifactValidationError,
-    get_artifact_for_session_pack,
+    get_artifact_for_npcs,
     list_supported_packs,
-    load_artifacts_for_session_pack,
+    load_artifacts_for_npcs,
 )
 from app.worldview.session_store import session_store
 from fastapi import APIRouter, Depends, HTTPException
@@ -40,13 +40,13 @@ async def packs() -> PacksResponse:
 @router.post("/sessions", response_model=SessionCreateResponse, dependencies=[Depends(verify_token)])
 async def create_session(payload: SessionCreateRequest) -> SessionCreateResponse:
     try:
-        session = session_store.create(payload.pack_id.value, payload.period_hint.value if payload.period_hint else None)
+        session = session_store.create(payload.npc_ids, payload.period_hint.value if payload.period_hint else None)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     return SessionCreateResponse(
         session_id=session.id,
-        pack_id=payload.pack_id,
+        npc_ids=session.npc_ids,
         period_hint=payload.period_hint,
     )
 
@@ -62,7 +62,7 @@ async def session_artifacts(session_id: str) -> SessionArtifactsResponse:
         raise HTTPException(status_code=404, detail="Session not found")
 
     try:
-        artifacts = load_artifacts_for_session_pack(session.pack_id)
+        artifacts = load_artifacts_for_npcs(session.npc_ids)
     except ArtifactValidationError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
@@ -92,7 +92,7 @@ async def arena_respond(session_id: str, payload: ArenaRespondRequest) -> ArenaR
         raise HTTPException(status_code=404, detail="Session not found")
 
     try:
-        artifact = get_artifact_for_session_pack(session.pack_id, payload.artifact_id)
+        artifact = get_artifact_for_npcs(session.npc_ids, payload.artifact_id)
     except ArtifactValidationError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
@@ -103,7 +103,7 @@ async def arena_respond(session_id: str, payload: ArenaRespondRequest) -> ArenaR
         try:
             return await arena_service.run_counterfactual(
                 session_id=session_id,
-                session_pack_id=session.pack_id,
+                session_npc_ids=session.npc_ids,
                 artifact=artifact,
                 user_message=payload.user_message,
                 mode=payload.mode,
@@ -115,7 +115,7 @@ async def arena_respond(session_id: str, payload: ArenaRespondRequest) -> ArenaR
     try:
         return await arena_service.run_debate(
             session_id=session_id,
-            session_pack_id=session.pack_id,
+            session_npc_ids=session.npc_ids,
             artifact=artifact,
             user_message=payload.user_message,
             mode=payload.mode,

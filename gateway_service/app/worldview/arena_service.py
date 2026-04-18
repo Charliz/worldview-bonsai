@@ -36,19 +36,12 @@ class ArenaService:
         self.dialogue_window_turns = 6
 
     @staticmethod
-    def _select_npc_profiles(*, session_pack_id: str, artifact_pack_id: str) -> list[NPCProfile]:
+    def _select_npc_profiles(*, session_npc_ids: list[str]) -> list[NPCProfile]:
         registry = get_npc_registry()
-        ordered = [registry.get(npc_id) for npc_id in registry.default_order()]
-        if session_pack_id == "both":
-            return ordered
-        selected = [npc for npc in ordered if npc.pack_id == artifact_pack_id]
-        return selected or ordered
+        return [registry.get(npc_id) for npc_id in session_npc_ids]
 
-    def _select_exactly_two_npc_profiles(self, *, session_pack_id: str, artifact_pack_id: str) -> list[NPCProfile]:
-        selected = self._select_npc_profiles(
-            session_pack_id=session_pack_id,
-            artifact_pack_id=artifact_pack_id,
-        )
+    def _select_exactly_two_npc_profiles(self, *, session_npc_ids: list[str]) -> list[NPCProfile]:
+        selected = self._select_npc_profiles(session_npc_ids=session_npc_ids)
         if len(selected) != 2:
             raise ValueError(
                 f"Exactly 2 active NPCs are required for this mode; got {len(selected)}."
@@ -465,15 +458,14 @@ class ArenaService:
         self,
         *,
         session_id: str,
-        session_pack_id: str,
+        session_npc_ids: list[str],
         artifact: ArtifactRecord,
         user_message: str,
         mode,
         period_hint,
     ) -> ArenaRespondResponse:
         npcs = self._select_exactly_two_npc_profiles(
-            session_pack_id=session_pack_id,
-            artifact_pack_id=artifact.pack_id,
+            session_npc_ids=session_npc_ids,
         )
         memory_turns = dialogue_state_store.get_recent_turns(
             session_id=session_id,
@@ -535,15 +527,14 @@ class ArenaService:
         self,
         *,
         session_id: str,
-        session_pack_id: str,
+        session_npc_ids: list[str],
         artifact: ArtifactRecord,
         user_message: str,
         mode: ArenaMode,
         period_hint,
     ) -> ArenaRespondResponse:
         npcs = self._select_exactly_two_npc_profiles(
-            session_pack_id=session_pack_id,
-            artifact_pack_id=artifact.pack_id,
+            session_npc_ids=session_npc_ids,
         )
         memory_turns = dialogue_state_store.get_recent_turns(
             session_id=session_id,

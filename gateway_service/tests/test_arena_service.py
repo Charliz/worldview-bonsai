@@ -240,7 +240,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         ):
             response = await service.run_debate(
                 session_id="s_test",
-                session_pack_id="both",
+                session_npc_ids=["cambridge", "heidelberg"],
                 artifact=artifact,
                 user_message="Debate this",
                 mode=ArenaMode.debate,
@@ -305,7 +305,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         ):
             response = await service.run_debate(
                 session_id="s_hist",
-                session_pack_id="both",
+                session_npc_ids=["cambridge", "heidelberg"],
                 artifact=artifact,
                 user_message="Debate this",
                 mode=ArenaMode.debate,
@@ -332,7 +332,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(ValueError, "Exactly 2 active NPCs are required"):
             await service.run_debate(
                 session_id="s_one_npc",
-                session_pack_id="cambridge",
+                session_npc_ids=["cambridge"],
                 artifact=artifact,
                 user_message="Debate this",
                 mode=ArenaMode.debate,
@@ -373,7 +373,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         ):
             response = await service.run_debate(
                 session_id="s_test",
-                session_pack_id="both",
+                session_npc_ids=["cambridge", "heidelberg"],
                 artifact=artifact,
                 user_message="Debate this",
                 mode=ArenaMode.debate,
@@ -423,7 +423,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         ):
             response = await service.run_counterfactual(
                 session_id="s_test",
-                session_pack_id="both",
+                session_npc_ids=["cambridge", "heidelberg"],
                 artifact=artifact,
                 user_message="What if they had smartphones?",
                 mode=ArenaMode.counterfactual,
@@ -462,7 +462,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         ):
             response = await service.run_counterfactual(
                 session_id="s_test_fallback",
-                session_pack_id="both",
+                session_npc_ids=["cambridge", "heidelberg"],
                 artifact=artifact,
                 user_message="What if they had smartphones?",
                 mode=ArenaMode.counterfactual,
@@ -507,7 +507,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         ):
             response = await service.run_counterfactual(
                 session_id="s_test_backfill_q",
-                session_pack_id="both",
+                session_npc_ids=["cambridge", "heidelberg"],
                 artifact=artifact,
                 user_message="What if they had smartphones?",
                 mode=ArenaMode.counterfactual,
@@ -540,7 +540,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         # First call sets clarification_attempted=True
         await service.run_counterfactual(
             session_id="s_test",
-            session_pack_id="both",
+            session_npc_ids=["cambridge", "heidelberg"],
             artifact=artifact,
             user_message="What if they had smartphones?",
             mode=ArenaMode.counterfactual,
@@ -579,7 +579,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         ):
             response = await service.run_counterfactual(
                 session_id="s_test",
-                session_pack_id="both",
+                session_npc_ids=["cambridge", "heidelberg"],
                 artifact=artifact,
                 user_message="What if they had smartphones?",
                 mode=ArenaMode.counterfactual,
@@ -608,7 +608,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
 
         await service.run_counterfactual(
             session_id="s_test",
-            session_pack_id="both",
+            session_npc_ids=["cambridge", "heidelberg"],
             artifact=artifact,
             user_message="What if they had smartphones?",
             mode=ArenaMode.counterfactual,
@@ -647,7 +647,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         ):
             response = await service.run_counterfactual(
                 session_id="s_test",
-                session_pack_id="both",
+                session_npc_ids=["cambridge", "heidelberg"],
                 artifact=artifact,
                 user_message=(
                     "Assume a fast long-distance written dispatch network available to many households."
@@ -721,7 +721,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         ):
             response = await service.run_counterfactual(
                 session_id="s_test_native",
-                session_pack_id="both",
+                session_npc_ids=["cambridge", "heidelberg"],
                 artifact=artifact,
                 user_message="Assume a courier network in hours instead of days.",
                 mode=ArenaMode.counterfactual,
@@ -783,7 +783,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         ):
             response = await service.run_counterfactual(
                 session_id="s_cf_hist",
-                session_pack_id="both",
+                session_npc_ids=["cambridge", "heidelberg"],
                 artifact=artifact,
                 user_message="Assume faster postal relays.",
                 mode=ArenaMode.counterfactual,
@@ -811,7 +811,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(ValueError, "Exactly 2 active NPCs are required"):
             await service.run_counterfactual(
                 session_id="s_one_npc_cf",
-                session_pack_id="cambridge",
+                session_npc_ids=["cambridge"],
                 artifact=artifact,
                 user_message="Assume faster postal relays.",
                 mode=ArenaMode.counterfactual,

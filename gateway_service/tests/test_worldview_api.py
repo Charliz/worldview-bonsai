@@ -60,33 +60,33 @@ class TestWorldviewApi(unittest.TestCase):
         response = self.client.get("/packs")
         self.assertEqual(response.status_code, 200)
         pack_ids = {item["id"] for item in response.json()["packs"]}
-        self.assertEqual(pack_ids, {"cambridge", "heidelberg", "both"})
+        self.assertEqual(pack_ids, {"cambridge_1820_1914", "heidelberg_1840_1914"})
 
     def test_create_session_returns_session_data(self) -> None:
-        response = self.client.post("/sessions", json={"pack_id": "cambridge", "period_hint": "mid_19c"})
+        response = self.client.post(
+            "/sessions",
+            json={"npc_ids": ["cambridge", "heidelberg"], "period_hint": "mid_19c"},
+        )
         self.assertEqual(response.status_code, 200)
         payload = response.json()
         self.assertTrue(payload["session_id"])
-        self.assertEqual(payload["pack_id"], "cambridge")
+        self.assertEqual(payload["npc_ids"], ["cambridge", "heidelberg"])
         self.assertEqual(payload["period_hint"], "mid_19c")
 
-    def test_get_artifacts_scoped_to_session_pack(self) -> None:
-        create = self.client.post("/sessions", json={"pack_id": "cambridge"})
+    def test_create_session_defaults_to_cambridge_heidelberg(self) -> None:
+        response = self.client.post("/sessions", json={})
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["npc_ids"], ["cambridge", "heidelberg"])
+
+    def test_get_artifacts_scoped_to_session_npcs(self) -> None:
+        create = self.client.post("/sessions", json={"npc_ids": ["cambridge", "heidelberg"]})
         session_id = create.json()["session_id"]
 
         response = self.client.get(f"/sessions/{session_id}/artifacts")
         self.assertEqual(response.status_code, 200)
         artifacts = response.json()["artifacts"]
         self.assertGreaterEqual(len(artifacts), 1)
-        self.assertTrue(all(item["pack_id"] == "cambridge_1820_1914" for item in artifacts))
-
-    def test_get_artifacts_for_both_pack_returns_both_sets(self) -> None:
-        create = self.client.post("/sessions", json={"pack_id": "both"})
-        session_id = create.json()["session_id"]
-
-        response = self.client.get(f"/sessions/{session_id}/artifacts")
-        self.assertEqual(response.status_code, 200)
-        artifacts = response.json()["artifacts"]
         pack_ids = {item["pack_id"] for item in artifacts}
         self.assertIn("cambridge_1820_1914", pack_ids)
         self.assertIn("heidelberg_1840_1914", pack_ids)
@@ -105,7 +105,7 @@ class TestWorldviewApi(unittest.TestCase):
         self.assertEqual(response.json()["detail"], "Session not found")
 
     def test_arena_respond_invalid_artifact_returns_404(self) -> None:
-        create = self.client.post("/sessions", json={"pack_id": "cambridge"})
+        create = self.client.post("/sessions", json={"npc_ids": ["cambridge", "heidelberg"]})
         session_id = create.json()["session_id"]
 
         response = self.client.post(
@@ -116,7 +116,7 @@ class TestWorldviewApi(unittest.TestCase):
         self.assertEqual(response.json()["detail"], "Artifact not found for this session")
 
     def test_arena_respond_defaults_to_debate_and_returns_full_schema(self) -> None:
-        create = self.client.post("/sessions", json={"pack_id": "cambridge"})
+        create = self.client.post("/sessions", json={"npc_ids": ["cambridge", "heidelberg"]})
         session_id = create.json()["session_id"]
 
         mocked_response = ArenaRespondResponse(
@@ -179,7 +179,7 @@ class TestWorldviewApi(unittest.TestCase):
         self.assertEqual(mock_run.await_args.kwargs["mode"], ArenaMode.debate)
 
     def test_arena_respond_returns_422_when_service_rejects_npc_count(self) -> None:
-        create = self.client.post("/sessions", json={"pack_id": "cambridge"})
+        create = self.client.post("/sessions", json={"npc_ids": ["cambridge", "heidelberg"]})
         session_id = create.json()["session_id"]
 
         with patch(
@@ -193,6 +193,11 @@ class TestWorldviewApi(unittest.TestCase):
 
         self.assertEqual(response.status_code, 422)
         self.assertIn("Exactly 2 active NPCs are required", response.json()["detail"])
+
+    def test_create_session_invalid_npc_count_returns_422(self) -> None:
+        response = self.client.post("/sessions", json={"npc_ids": ["cambridge"]})
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("exactly 2 NPC IDs", response.json()["detail"])
 
 
 if __name__ == "__main__":

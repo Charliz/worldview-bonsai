@@ -16,7 +16,7 @@ from app.worldview.artifact_service import (  # noqa: E402
 
 class TestArtifactService(unittest.TestCase):
     def test_load_artifacts_for_real_pack(self) -> None:
-        artifacts = load_artifacts_for_pack("cambridge")
+        artifacts = load_artifacts_for_pack("cambridge_1820_1914")
         self.assertGreaterEqual(len(artifacts), 1)
         self.assertTrue(any(item.id == "cambridge_built_for_the_few" for item in artifacts))
 
