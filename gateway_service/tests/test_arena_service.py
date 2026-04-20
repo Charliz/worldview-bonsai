@@ -36,9 +36,6 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
             return NPCPayload(
                 message_text=f"candidate-{len(calls)}",
                 evidence=kwargs["evidence_refs"],
-                assumption=None,
-                question_to_opponent=None,
-                question_to_user=None,
                 style_drift=StyleDriftPayload(
                     modern_leak_flags=[],
                     heuristic_score=score,
@@ -65,14 +62,9 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(calls), 3)
         self.assertTrue(all(call["evidence_context"] == "ARTIFACT+CHUNKS-CONTEXT" for call in calls))
 
-    async def test_generate_npc_payload_backfills_fields_from_labeled_plain_text(self) -> None:
+    async def test_generate_npc_payload_uses_message_text_from_plain_text_fallback(self) -> None:
         service = ArenaService()
-        raw = (
-            "A substantive debate response in prose.\n\n"
-            "Assumption: Strict discipline favors top performers over average learners.\n\n"
-            "Question to opponent: How do you protect average learners under rigid standards?\n\n"
-            "Question to user: Should universities optimize for excellence or inclusion?"
-        )
+        raw = "A substantive debate response in prose."
 
         with patch("app.worldview.arena_service.generate_text", new=AsyncMock(return_value=raw)):
             payload = await service._generate_npc_payload(
@@ -83,27 +75,11 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
                 evidence_refs=[],
             )
 
-        self.assertEqual(payload.assumption, "Strict discipline favors top performers over average learners.")
-        self.assertEqual(
-            payload.question_to_opponent,
-            "How do you protect average learners under rigid standards?",
-        )
-        self.assertEqual(
-            payload.question_to_user,
-            "Should universities optimize for excellence or inclusion?",
-        )
-        self.assertNotIn("Assumption:", payload.message_text)
-        self.assertNotIn("Question to opponent:", payload.message_text)
-        self.assertNotIn("Question to user:", payload.message_text)
+        self.assertEqual(payload.message_text, raw)
 
-    async def test_generate_counterfactual_npc_payload_backfills_fields_from_labeled_plain_text(self) -> None:
+    async def test_generate_counterfactual_npc_payload_uses_message_text_from_plain_text_fallback(self) -> None:
         service = ArenaService()
-        raw = (
-            "A counterfactual response in prose.\n\n"
-            "Assumption: Institutions adapt slowly to communication shocks.\n\n"
-            "Question to opponent: Why would elite rules not absorb the new medium?\n\n"
-            "Question to user: Should we assume broad or restricted access?"
-        )
+        raw = "A counterfactual response in prose."
 
         with patch("app.worldview.arena_service.generate_text", new=AsyncMock(return_value=raw)):
             payload = await service._generate_counterfactual_npc_payload(
@@ -114,18 +90,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
                 evidence_refs=[],
             )
 
-        self.assertEqual(payload.assumption, "Institutions adapt slowly to communication shocks.")
-        self.assertEqual(
-            payload.question_to_opponent,
-            "Why would elite rules not absorb the new medium?",
-        )
-        self.assertEqual(
-            payload.question_to_user,
-            "Should we assume broad or restricted access?",
-        )
-        self.assertNotIn("Assumption:", payload.message_text)
-        self.assertNotIn("Question to opponent:", payload.message_text)
-        self.assertNotIn("Question to user:", payload.message_text)
+        self.assertEqual(payload.message_text, raw)
 
     def test_base_evidence_refs_include_artifact_even_when_no_chunks(self) -> None:
         artifact = ArtifactRecord(
@@ -216,9 +181,6 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
             return NPCPayload(
                 message_text="Debate message",
                 evidence=kwargs["evidence_refs"],
-                assumption="Assumption",
-                question_to_opponent="Question?",
-                question_to_user=None,
                 style_drift=StyleDriftPayload(modern_leak_flags=[], heuristic_score=4, london_judge_score=None),
             )
 
@@ -288,9 +250,6 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
             return NPCPayload(
                 message_text=f"turn-{idx}",
                 evidence=kwargs["evidence_refs"],
-                assumption=None,
-                question_to_opponent=None,
-                question_to_user=None,
                 style_drift=StyleDriftPayload(modern_leak_flags=[], heuristic_score=2, london_judge_score=None),
             )
 
@@ -356,9 +315,6 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
             return NPCPayload(
                 message_text="Debate message",
                 evidence=kwargs["evidence_refs"],
-                assumption=None,
-                question_to_opponent="Question?",
-                question_to_user=None,
                 style_drift=StyleDriftPayload(modern_leak_flags=[], heuristic_score=4, london_judge_score=None),
             )
 
@@ -406,14 +362,9 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
 
         async def fake_clarification_npc(**kwargs):
             return NPCPayload(
-                message_text=f"Unfamiliar term clarification from {kwargs['role_name']}.",
+                message_text=f"Unfamiliar term clarification from {kwargs['role_name']}. What does it do in practice?",
                 evidence=kwargs["evidence_refs"],
-                assumption=None,
-                question_to_opponent=None,
-                question_to_user="Please explain the function.",
                 style_drift=StyleDriftPayload(modern_leak_flags=[], heuristic_score=7, london_judge_score=None),
-                stance=None,
-                disagreement_axis=None,
             )
 
         with patch.object(
@@ -437,10 +388,8 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(response.plausibility_score)
         cambridge = _turn(response, "cambridge")
         heidelberg = _turn(response, "heidelberg")
-        self.assertIsNone(cambridge.question_to_opponent)
-        self.assertIsNotNone(cambridge.question_to_user)
-        self.assertIsNone(heidelberg.question_to_opponent)
-        self.assertIsNotNone(heidelberg.question_to_user)
+        self.assertIn("?", cambridge.message_text)
+        self.assertIn("?", heidelberg.message_text)
 
     async def test_counterfactual_clarification_fallback_is_used_on_generation_error(self) -> None:
         service = ArenaService()
@@ -475,7 +424,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         self.assertIn("unfamiliar", cambridge.message_text.lower())
         self.assertIn("unfamiliar", heidelberg.message_text.lower())
 
-    async def test_counterfactual_clarification_backfills_empty_question_to_user(self) -> None:
+    async def test_counterfactual_clarification_uses_natural_question_in_message_text(self) -> None:
         service = ArenaService()
         artifact = ArtifactRecord(
             id="artifact_1",
@@ -490,14 +439,9 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
 
         async def fake_clarification_npc(**kwargs):
             return NPCPayload(
-                message_text=f"Clarification message from {kwargs['role_name']}",
+                message_text=f"Clarification message from {kwargs['role_name']}? Tell me more.",
                 evidence=kwargs["evidence_refs"],
-                assumption=None,
-                question_to_opponent=None,
-                question_to_user=None,
                 style_drift=StyleDriftPayload(modern_leak_flags=[], heuristic_score=7, london_judge_score=None),
-                stance=None,
-                disagreement_axis=None,
             )
 
         with patch.object(
@@ -515,14 +459,8 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
             )
 
         self.assertTrue(response.needs_clarification)
-        self.assertEqual(
-            _turn(response, "cambridge").question_to_user,
-            "Could you describe the object by function rather than name?",
-        )
-        self.assertEqual(
-            _turn(response, "heidelberg").question_to_user,
-            "Could you describe the object by function rather than name?",
-        )
+        self.assertIn("Clarification message", _turn(response, "cambridge").message_text)
+        self.assertIn("Clarification message", _turn(response, "heidelberg").message_text)
 
     async def test_counterfactual_second_call_uses_translation_then_analysis(self) -> None:
         service = ArenaService()
@@ -551,9 +489,6 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
             return NPCPayload(
                 message_text="Counterfactual analysis message",
                 evidence=kwargs["evidence_refs"],
-                assumption="Assume functional adoption.",
-                question_to_opponent=None,
-                question_to_user=None,
                 style_drift=StyleDriftPayload(
                     modern_leak_flags=[],
                     heuristic_score=5,
@@ -619,9 +554,6 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
             return NPCPayload(
                 message_text="Counterfactual analysis message",
                 evidence=kwargs["evidence_refs"],
-                assumption="Assume functional adoption.",
-                question_to_opponent=None,
-                question_to_user=None,
                 style_drift=StyleDriftPayload(
                     modern_leak_flags=[],
                     heuristic_score=5,
@@ -696,9 +628,6 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
             return NPCPayload(
                 message_text="Counterfactual analysis message",
                 evidence=kwargs["evidence_refs"],
-                assumption="Assume functional adoption.",
-                question_to_opponent=None,
-                question_to_user=None,
                 style_drift=StyleDriftPayload(modern_leak_flags=[], heuristic_score=5, london_judge_score=None),
             )
 
@@ -758,9 +687,6 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
             return NPCPayload(
                 message_text=f"cf-turn-{idx}",
                 evidence=kwargs["evidence_refs"],
-                assumption="Assume functional adoption.",
-                question_to_opponent=None,
-                question_to_user=None,
                 style_drift=StyleDriftPayload(modern_leak_flags=[], heuristic_score=5, london_judge_score=None),
             )
 

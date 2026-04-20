@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import re
-
 from app.schemas.worldview import (
     ArenaRespondResponse,
     ArenaMode,
@@ -56,12 +54,7 @@ class ArenaService:
             pack_id=npc.pack_id,
             message_text=payload.message_text,
             evidence=payload.evidence,
-            assumption=payload.assumption,
-            question_to_opponent=payload.question_to_opponent,
-            question_to_user=payload.question_to_user,
             style_drift=payload.style_drift,
-            stance=payload.stance,
-            disagreement_axis=payload.disagreement_axis,
         )
 
     @staticmethod
@@ -127,52 +120,6 @@ class ArenaService:
             london_judge_score=drift.london_judge_score,
         )
 
-    @staticmethod
-    def _extract_labeled_field(text: str, label: str, next_labels: list[str]) -> str | None:
-        if next_labels:
-            next_part = "|".join(re.escape(item) for item in next_labels)
-            pattern = (
-                rf"(?ims)^\s*{re.escape(label)}\s*(.+?)\s*"
-                rf"(?=^\s*(?:{next_part})\s*|\Z)"
-            )
-        else:
-            pattern = rf"(?ims)^\s*{re.escape(label)}\s*(.+?)\s*\Z"
-        match = re.search(pattern, text)
-        if not match:
-            return None
-        value = match.group(1).strip()
-        return value or None
-
-    @classmethod
-    def _parse_labeled_npc_fallback(cls, raw_text: str) -> tuple[str, str | None, str | None, str | None]:
-        assumption = cls._extract_labeled_field(
-            raw_text,
-            "Assumption:",
-            ["Question to opponent:", "Question to user:"],
-        )
-        question_to_opponent = cls._extract_labeled_field(
-            raw_text,
-            "Question to opponent:",
-            ["Question to user:"],
-        )
-        question_to_user = cls._extract_labeled_field(
-            raw_text,
-            "Question to user:",
-            [],
-        )
-
-        cut_indexes = []
-        for label in ["Assumption:", "Question to opponent:", "Question to user:"]:
-            match = re.search(rf"(?im)^\s*{re.escape(label)}", raw_text)
-            if match:
-                cut_indexes.append(match.start())
-        if cut_indexes:
-            message_text = raw_text[: min(cut_indexes)].strip()
-        else:
-            message_text = raw_text.strip()
-
-        return message_text, assumption, question_to_opponent, question_to_user
-
     async def _generate_npc_payload(
         self,
         *,
@@ -197,30 +144,11 @@ class ArenaService:
         raw = await generate_text(system_prompt=system_prompt, user_prompt=prompt)
         parsed = extract_json_object(raw) or {}
 
-        fallback_message, fallback_assumption, fallback_q_opp, fallback_q_user = self._parse_labeled_npc_fallback(raw)
-        message_text = str(parsed.get("message_text", "")).strip() or fallback_message or raw[:1200] or "No output generated."
-        assumption = parsed.get("assumption")
-        question_to_opponent = parsed.get("question_to_opponent")
-        question_to_user = parsed.get("question_to_user")
+        message_text = str(parsed.get("message_text", "")).strip() or raw[:1200] or "No output generated."
 
         return NPCPayload(
             message_text=message_text,
             evidence=evidence_refs,
-            assumption=(
-                str(assumption).strip()
-                if isinstance(assumption, str) and assumption.strip()
-                else fallback_assumption
-            ),
-            question_to_opponent=(
-                str(question_to_opponent).strip()
-                if isinstance(question_to_opponent, str) and question_to_opponent.strip()
-                else fallback_q_opp
-            ),
-            question_to_user=(
-                str(question_to_user).strip()
-                if isinstance(question_to_user, str) and question_to_user.strip()
-                else fallback_q_user
-            ),
             style_drift=self._style_payload(message_text),
         )
 
@@ -248,30 +176,11 @@ class ArenaService:
         raw = await generate_text(system_prompt=system_prompt, user_prompt=prompt)
         parsed = extract_json_object(raw) or {}
 
-        fallback_message, fallback_assumption, fallback_q_opp, fallback_q_user = self._parse_labeled_npc_fallback(raw)
-        message_text = str(parsed.get("message_text", "")).strip() or fallback_message or raw[:1200] or "No output generated."
-        assumption = parsed.get("assumption")
-        question_to_opponent = parsed.get("question_to_opponent")
-        question_to_user = parsed.get("question_to_user")
+        message_text = str(parsed.get("message_text", "")).strip() or raw[:1200] or "No output generated."
 
         return NPCPayload(
             message_text=message_text,
             evidence=evidence_refs,
-            assumption=(
-                str(assumption).strip()
-                if isinstance(assumption, str) and assumption.strip()
-                else fallback_assumption
-            ),
-            question_to_opponent=(
-                str(question_to_opponent).strip()
-                if isinstance(question_to_opponent, str) and question_to_opponent.strip()
-                else fallback_q_opp
-            ),
-            question_to_user=(
-                str(question_to_user).strip()
-                if isinstance(question_to_user, str) and question_to_user.strip()
-                else fallback_q_user
-            ),
             style_drift=self._style_payload(message_text),
         )
 
@@ -296,21 +205,10 @@ class ArenaService:
         parsed = extract_json_object(raw) or {}
 
         message_text = str(parsed.get("message_text", "")).strip() or raw[:1200] or "No output generated."
-        question_to_user = parsed.get("question_to_user")
-
         return NPCPayload(
             message_text=message_text,
             evidence=evidence_refs,
-            assumption=None,
-            question_to_opponent=None,
-            question_to_user=(
-                str(question_to_user).strip()
-                if isinstance(question_to_user, str) and question_to_user.strip()
-                else None
-            ),
             style_drift=self._style_payload(message_text),
-            stance=None,
-            disagreement_axis=None,
         )
 
     async def _generate_npc_best_of_k(
@@ -336,12 +234,7 @@ class ArenaService:
             candidates.append(candidate)
 
         candidates.sort(key=lambda item: (item.style_drift.heuristic_score, item.message_text))
-        payload = candidates[0]
-        if any(token in npc.npc_id.lower() for token in ["heidelberg"]):
-            text_lower = payload.message_text.lower()
-            stance = "disagree" if "disagree" in text_lower else "agree"
-            payload = payload.model_copy(update={"stance": stance, "disagreement_axis": "method"})
-        return payload
+        return candidates[0]
 
     async def _generate_moderator(
         self,
@@ -359,9 +252,9 @@ class ArenaService:
         parsed = extract_json_object(raw) or {}
 
         npc_assumptions = {
-            turn.npc_id: turn.assumption
-            for turn in npc_turns
-            if isinstance(turn.assumption, str) and turn.assumption.strip()
+            key: value
+            for key, value in (parsed.get("npc_assumptions") or {}).items()
+            if isinstance(key, str) and key.strip() and isinstance(value, str) and value.strip()
         }
 
         return ModeratorPayload(
@@ -401,9 +294,9 @@ class ArenaService:
         second_order_clean = [str(item).strip() for item in second_order if isinstance(item, str) and str(item).strip()]
 
         npc_assumptions = {
-            turn.npc_id: turn.assumption
-            for turn in npc_turns
-            if isinstance(turn.assumption, str) and turn.assumption.strip()
+            key: value
+            for key, value in (parsed.get("npc_assumptions") or {}).items()
+            if isinstance(key, str) and key.strip() and isinstance(value, str) and value.strip()
         }
 
         moderator = ModeratorPayload(
@@ -447,12 +340,6 @@ class ArenaService:
             failure_point=None,
             plausibility_score=None,
         )
-
-    @staticmethod
-    def _ensure_clarification_question(payload: NPCPayload, fallback_question: str) -> NPCPayload:
-        if payload.question_to_user and payload.question_to_user.strip():
-            return payload
-        return payload.model_copy(update={"question_to_user": fallback_question})
 
     async def run_debate(
         self,
@@ -564,17 +451,11 @@ class ArenaService:
                         modern_terms=modern_terms,
                         evidence_refs=base_evidence,
                     )
-                    payload = self._ensure_clarification_question(payload, fallback_question)
                 except Exception:
                     payload = NPCPayload(
                         message_text=fallback_message,
                         evidence=base_evidence,
-                        assumption=None,
-                        question_to_opponent=None,
-                        question_to_user=fallback_question,
                         style_drift=self._style_payload(fallback_message),
-                        stance=None,
-                        disagreement_axis=None,
                     )
                 npc_turns.append(self._to_turn_payload(npc, payload))
                 new_turn = DialogueTurn(
@@ -625,14 +506,6 @@ class ArenaService:
                 evidence_refs=evidence_refs,
                 dialogue_history=dialogue_history,
             )
-            if any(token in npc.npc_id.lower() for token in ["heidelberg"]):
-                text_lower = payload.message_text.lower()
-                payload = payload.model_copy(
-                    update={
-                        "stance": "disagree" if "disagree" in text_lower else "agree",
-                        "disagreement_axis": "method",
-                    }
-                )
             npc_turns.append(self._to_turn_payload(npc, payload))
             new_turn = DialogueTurn(
                 npc_id=npc.npc_id,

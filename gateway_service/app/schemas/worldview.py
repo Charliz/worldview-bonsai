@@ -58,12 +58,7 @@ class StyleDriftPayload(BaseModel):
 class NPCPayload(BaseModel):
     message_text: str
     evidence: list[EvidenceRef] = Field(default_factory=list)
-    assumption: str | None = None
-    question_to_opponent: str | None = None
-    question_to_user: str | None = None
     style_drift: StyleDriftPayload
-    stance: str | None = None
-    disagreement_axis: str | None = None
 
 
 class NPCTurnPayload(NPCPayload):

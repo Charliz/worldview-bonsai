@@ -39,9 +39,6 @@ def _npc_payload(message: str) -> NPCPayload:
     return NPCPayload(
         message_text=message,
         evidence=[EvidenceRef(artifact_id="cambridge_built_for_the_few", source_id="src", kind="artifact")],
-        assumption="Assumption",
-        question_to_opponent="Question to opponent?",
-        question_to_user=None,
         style_drift=StyleDriftPayload(modern_leak_flags=[], heuristic_score=1, london_judge_score=None),
     )
 
