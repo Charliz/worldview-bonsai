@@ -63,106 +63,110 @@ def _moderator_prompt_head() -> str:
     return "\n\n".join(str(part).strip() for part in parts if str(part).strip())
 
 
+def _turn_role_block(turn_role: str) -> str:
+    if turn_role == "opening_first":
+        return (
+            "TURN ROLE: opening_first\n"
+            "- You are opening a fresh debate round from the user's question.\n"
+            "- Address the user's question directly in the first sentence.\n"
+            "- Do not refer to any prior opponent claim, prior question, or prior rebuttal.\n"
+            "- Do not open with formulas such as 'I challenge your assessment' or equivalent language.\n"
+        )
+    if turn_role == "continuing_first":
+        return (
+            "TURN ROLE: continuing_first\n"
+            "- You are continuing the debate.\n"
+            "- In the first sentence, respond directly to the opponent's most recent turn.\n"
+            "- Treat the user's latest prompt as the topic pressure, but answer the opponent first.\n"
+        )
+    if turn_role == "reply":
+        return (
+            "TURN ROLE: reply\n"
+            "- You are the replying speaker in this round.\n"
+            "- In the first sentence, answer or challenge the immediately preceding turn.\n"
+        )
+    if turn_role == "clarification":
+        return (
+            "TURN ROLE: clarification\n"
+            "- State clearly that the term is unfamiliar to you.\n"
+            "- Ask functional clarification questions only.\n"
+            "- Do not define, translate, or paraphrase the modern object.\n"
+        )
+    return ""
+
+
 def build_npc_prompt(
     role_name: str,
     prompt_profile_key: str,
     user_message: str,
     evidence_context: str,
+    *,
+    turn_role: str,
     dialogue_history: str | None = None,
+    reply_target: str | None = None,
+    counterfactual: bool = False,
 ) -> str:
     history_block = ""
     if dialogue_history and dialogue_history.strip():
         history_block = f"Recent dialogue history:\n{dialogue_history.strip()}\n\n"
+
     reply_target_block = ""
-    if dialogue_history and dialogue_history.strip():
-        last_turn = dialogue_history.strip().split("\n\n")[-1]
-        reply_target_block = (
-            "Previous turn to answer or challenge first:\n"
-            f"{last_turn}\n\n"
-        )
+    if reply_target and reply_target.strip():
+        reply_target_block = f"Immediate turn to answer or challenge:\n{reply_target.strip()}\n\n"
+
+    counterfactual_block = ""
+    if counterfactual:
+        counterfactual_block = f"{_counterfactual_rules_block()}\n\n"
+
     return (
         f"You are {role_name} in a friendly historical academic debate.\n\n"
         f"{_npc_prompt_head(prompt_profile_key)}\n\n"
+        f"{_turn_role_block(turn_role)}\n\n"
+        f"{counterfactual_block}"
         "Return strictly valid JSON with key: message_text.\n"
+        "Respond in English only.\n"
         f"{history_block}"
         f"{reply_target_block}"
-        f"User message:\n{user_message}\n\n"
+        f"User prompt:\n{user_message}\n\n"
         f"Evidence context:\n{evidence_context}\n"
     )
 
 
-def build_moderator_prompt(npc_turns: list[tuple[str, str]], user_message: str) -> str:
+def build_moderator_prompt(npc_turns: list[tuple[str, str]], user_message: str, *, counterfactual: bool = False) -> str:
     turns_block = "\n\n".join(f"{name}:\n{text}" for name, text in npc_turns)
+    if counterfactual:
+        required = (
+            "Return strictly valid JSON with keys: "
+            "agreement, disagreement_axis, npc_assumptions, next_question_to_user, suggested_counterfactual_prompt, "
+            "first_order_effects, second_order_effects, failure_point, plausibility_score.\n"
+            "Use disagreement_axis from: values, method, institutions, evidence, emphasis.\n"
+            "first_order_effects and second_order_effects must be arrays of short strings.\n"
+            "plausibility_score must be an integer between 0 and 100.\n"
+        )
+        heading = "You are the moderator summarizing a counterfactual debate."
+    else:
+        required = (
+            "Return strictly valid JSON with keys: "
+            "agreement, disagreement_axis, npc_assumptions, next_question_to_user, suggested_counterfactual_prompt.\n"
+            "Use disagreement_axis from: values, method, institutions, evidence, emphasis.\n"
+        )
+        heading = "You are the moderator summarizing a debate between historical student participants."
     return (
-        "You are the moderator summarizing a debate between historical student participants.\n\n"
+        f"{heading}\n\n"
         f"{_moderator_prompt_head()}\n\n"
-        "Return strictly valid JSON with keys: "
-        "agreement, disagreement_axis, npc_assumptions, next_question_to_user, suggested_counterfactual_prompt.\n"
-        "Use disagreement_axis from: values, method, institutions, evidence, emphasis.\n"
+        f"{required}"
         f"User message:\n{user_message}\n\n"
         f"Participants:\n{turns_block}\n"
-    )
-
-
-def build_counterfactual_npc_prompt(
-    role_name: str,
-    prompt_profile_key: str,
-    user_message: str,
-    evidence_context: str,
-    dialogue_history: str | None = None,
-) -> str:
-    counterfactual_rules = _counterfactual_rules_block()
-    history_block = ""
-    if dialogue_history and dialogue_history.strip():
-        history_block = f"Recent dialogue history:\n{dialogue_history.strip()}\n\n"
-    reply_target_block = ""
-    if dialogue_history and dialogue_history.strip():
-        last_turn = dialogue_history.strip().split("\n\n")[-1]
-        reply_target_block = (
-            "Previous turn to answer or challenge first:\n"
-            f"{last_turn}\n\n"
-        )
-    return (
-        f"You are {role_name} in a historical counterfactual analysis.\n\n"
-        f"{_npc_prompt_head(prompt_profile_key)}\n\n"
-        f"{counterfactual_rules}\n\n"
-        "Return strictly valid JSON with key: message_text.\n"
-        "message_text must contain explicit counterfactual effects and a direct reply to the opponent when prior turns exist.\n"
-        "If modern terms are unfamiliar in your period, do not pretend to understand them.\n"
-        f"{history_block}"
-        f"{reply_target_block}"
-        f"Counterfactual prompt:\n{user_message}\n\n"
-        f"Evidence context:\n{evidence_context}\n"
     )
 
 
 def build_clarification_npc_prompt(role_name: str, prompt_profile_key: str, modern_terms: list[str]) -> str:
     terms = ", ".join(modern_terms) if modern_terms else "the unfamiliar terms"
     return (
-        f"You are {role_name} in a historical debate.\n"
-        f"{_npc_prompt_head(prompt_profile_key)}\n"
+        f"You are {role_name} in a historical debate.\n\n"
+        f"{_npc_prompt_head(prompt_profile_key)}\n\n"
+        f"{_turn_role_block('clarification')}\n\n"
         "Return strictly valid JSON with key: message_text.\n"
-        "State clearly that the term is unfamiliar to you.\n"
-        "Ask 1-2 functional clarification questions in message_text (for example about medium, speed, access, scale, legal constraints).\n"
-        "Do not define, translate, or paraphrase the modern object.\n"
+        "message_text must include at least one direct functional clarification question.\n"
         f"Unfamiliar terms:\n{terms}\n"
-    )
-
-
-def build_counterfactual_moderator_prompt(
-    npc_turns: list[tuple[str, str]],
-    user_message: str,
-) -> str:
-    turns_block = "\n\n".join(f"{name}:\n{text}" for name, text in npc_turns)
-    return (
-        "You are the moderator summarizing a counterfactual debate.\n\n"
-        f"{_moderator_prompt_head()}\n\n"
-        "Return strictly valid JSON with keys: "
-        "agreement, disagreement_axis, npc_assumptions, next_question_to_user, suggested_counterfactual_prompt, "
-        "first_order_effects, second_order_effects, failure_point, plausibility_score.\n"
-        "Use disagreement_axis from: values, method, institutions, evidence, emphasis.\n"
-        "first_order_effects and second_order_effects must be arrays of short strings.\n"
-        "plausibility_score must be an integer between 0 and 100.\n"
-        f"Counterfactual prompt:\n{user_message}\n\n"
-        f"Participants:\n{turns_block}\n"
     )

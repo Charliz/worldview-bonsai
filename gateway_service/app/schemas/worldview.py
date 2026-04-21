@@ -3,7 +3,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class PeriodHint(str, Enum):
@@ -12,9 +12,19 @@ class PeriodHint(str, Enum):
     early_20c = "early_20c"
 
 
-class ArenaMode(str, Enum):
-    debate = "debate"
+class ArenaAction(str, Enum):
+    start = "start"
+    continue_round = "continue"
     counterfactual = "counterfactual"
+    reset = "reset"
+
+
+class ThreadStatus(str, Enum):
+    ready = "ready"
+    awaiting_user = "awaiting_user"
+    awaiting_clarification = "awaiting_clarification"
+    completed = "completed"
+    reset = "reset"
 
 
 class SessionCreateRequest(BaseModel):
@@ -77,26 +87,40 @@ class ModeratorPayload(BaseModel):
 
 class ArenaRespondRequest(BaseModel):
     artifact_id: str
-    user_message: str
-    mode: ArenaMode = ArenaMode.debate
+    action: ArenaAction
+    user_message: str | None = None
+
+    @model_validator(mode="after")
+    def validate_action_inputs(self) -> "ArenaRespondRequest":
+        has_message = bool(self.user_message and self.user_message.strip())
+        if self.action in {ArenaAction.start, ArenaAction.counterfactual} and not has_message:
+            raise ValueError(f"user_message is required for action '{self.action.value}'")
+        if self.action in {ArenaAction.continue_round, ArenaAction.reset} and has_message:
+            raise ValueError(f"user_message must be omitted for action '{self.action.value}'")
+        return self
 
 
 class ArenaRespondResponse(BaseModel):
     session_id: str
     artifact_id: str
-    mode: ArenaMode
-    period_hint: PeriodHint | None = None
+    action: ArenaAction
+    status: ThreadStatus
+    round_index: int
+    max_rounds: int
+    counterfactuals_used: int
+    max_counterfactuals: int
+    remaining_rounds: int
+    remaining_counterfactuals: int
     needs_clarification: bool
     moderator_translation: str | None = None
     translated_counterfactual: str | None = None
-
     npc_turns: list[NPCTurnPayload] = Field(default_factory=list)
     moderator: ModeratorPayload
-
     first_order_effects: list[str] | None = None
     second_order_effects: list[str] | None = None
     failure_point: str | None = None
     plausibility_score: int | None = None
+    reset_applied: bool = False
 
 
 class HealthResponse(BaseModel):

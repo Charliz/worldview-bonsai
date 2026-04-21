@@ -31,6 +31,9 @@ class DialogueStateStore:
         if len(history) > self.max_turns_per_thread:
             del history[:-self.max_turns_per_thread]
 
+    def reset_thread(self, session_id: str, artifact_id: str) -> None:
+        self.turns.pop((session_id, artifact_id), None)
+
     def reset_session(self, session_id: str) -> None:
         stale_keys = [key for key in self.turns if key[0] == session_id]
         for key in stale_keys:

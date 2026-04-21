@@ -29,6 +29,11 @@ class CounterfactualStateStore:
             return True
         return False
 
+    def reset_thread(self, session_id: str, artifact_id: str) -> None:
+        self.clarification_attempted.pop((session_id, artifact_id), None)
+        if self.last_artifact_id.get(session_id) == artifact_id:
+            self.last_artifact_id.pop(session_id, None)
+
     def reset_session(self, session_id: str) -> None:
         self.last_artifact_id.pop(session_id, None)
         stale_keys = [key for key in self.clarification_attempted if key[0] == session_id]

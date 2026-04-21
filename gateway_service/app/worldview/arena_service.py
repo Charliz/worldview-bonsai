@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 from app.schemas.worldview import (
+    ArenaAction,
     ArenaRespondResponse,
-    ArenaMode,
     EvidenceRef,
     ModeratorPayload,
     NPCTurnPayload,
     NPCPayload,
     StyleDriftPayload,
+    ThreadStatus,
 )
 from app.worldview.artifact_service import ArtifactRecord
 from app.worldview.config_loader import load_retrieval_config
@@ -15,8 +16,6 @@ from app.worldview.llm_client import extract_json_object, generate_text
 from app.worldview.npc_registry import NPCProfile, get_npc_registry
 from app.worldview.prompt_builder import (
     build_clarification_npc_prompt,
-    build_counterfactual_moderator_prompt,
-    build_counterfactual_npc_prompt,
     build_evidence_context,
     build_moderator_prompt,
     build_npc_prompt,
@@ -24,6 +23,7 @@ from app.worldview.prompt_builder import (
 from app.worldview.retrieval.keyword_store import KeywordRetrievalStore
 from app.worldview.state.counterfactual_state import counterfactual_state_store
 from app.worldview.state.dialogue_state import DialogueTurn, dialogue_state_store
+from app.worldview.state.thread_state import DebateThreadState, thread_state_store
 from app.worldview.style_drift import compute_style_drift, detect_modern_leaks
 from app.worldview.types import RetrievedChunk
 
@@ -41,9 +41,7 @@ class ArenaService:
     def _select_exactly_two_npc_profiles(self, *, session_npc_ids: list[str]) -> list[NPCProfile]:
         selected = self._select_npc_profiles(session_npc_ids=session_npc_ids)
         if len(selected) != 2:
-            raise ValueError(
-                f"Exactly 2 active NPCs are required for this mode; got {len(selected)}."
-            )
+            raise ValueError("Exactly 2 active NPCs are required.")
         return selected
 
     @staticmethod
@@ -58,14 +56,13 @@ class ArenaService:
         )
 
     @staticmethod
-    def _format_dialogue_history(turns: list[DialogueTurn]) -> str:
+    def _format_turn(turn: DialogueTurn) -> str:
+        return f"{turn.display_name} ({turn.npc_id}):\n{turn.message_text}"
+
+    def _format_dialogue_history(self, turns: list[DialogueTurn]) -> str:
         if not turns:
             return ""
-        return "\n\n".join(
-            f"{turn.display_name} ({turn.npc_id}):\n{turn.message_text}"
-            for turn in turns
-            if turn.message_text.strip()
-        )
+        return "\n\n".join(self._format_turn(turn) for turn in turns if turn.message_text.strip())
 
     @staticmethod
     def _build_retrieval_query(artifact: ArtifactRecord, user_message: str) -> str:
@@ -81,11 +78,9 @@ class ArenaService:
         config = load_retrieval_config()
         query = self._build_retrieval_query(artifact, user_message)
         pack_id = target_pack_id or artifact.pack_id
-
         try:
             return self.retrieval_store.retrieve(pack_id, query, k=max(2, min(4, config.top_k)))
         except FileNotFoundError:
-            # Graceful degradation: artifact-only evidence if index is missing.
             return []
 
     @staticmethod
@@ -128,7 +123,10 @@ class ArenaService:
         user_message: str,
         evidence_context: str,
         evidence_refs: list[EvidenceRef],
+        turn_role: str,
         dialogue_history: str | None = None,
+        reply_target: str | None = None,
+        counterfactual: bool = False,
     ) -> NPCPayload:
         system_prompt = (
             "You are a friendly historical debate participant. "
@@ -139,45 +137,14 @@ class ArenaService:
             prompt_profile_key=prompt_profile_key,
             user_message=user_message,
             evidence_context=evidence_context,
+            turn_role=turn_role,
             dialogue_history=dialogue_history,
+            reply_target=reply_target,
+            counterfactual=counterfactual,
         )
         raw = await generate_text(system_prompt=system_prompt, user_prompt=prompt)
         parsed = extract_json_object(raw) or {}
-
         message_text = str(parsed.get("message_text", "")).strip() or raw[:1200] or "No output generated."
-
-        return NPCPayload(
-            message_text=message_text,
-            evidence=evidence_refs,
-            style_drift=self._style_payload(message_text),
-        )
-
-    async def _generate_counterfactual_npc_payload(
-        self,
-        *,
-        role_name: str,
-        prompt_profile_key: str,
-        user_message: str,
-        evidence_context: str,
-        evidence_refs: list[EvidenceRef],
-        dialogue_history: str | None = None,
-    ) -> NPCPayload:
-        system_prompt = (
-            "You are a friendly historical debate participant analyzing a counterfactual. "
-            "Write concise but vivid academic prose in natural English."
-        )
-        prompt = build_counterfactual_npc_prompt(
-            role_name=role_name,
-            prompt_profile_key=prompt_profile_key,
-            user_message=user_message,
-            evidence_context=evidence_context,
-            dialogue_history=dialogue_history,
-        )
-        raw = await generate_text(system_prompt=system_prompt, user_prompt=prompt)
-        parsed = extract_json_object(raw) or {}
-
-        message_text = str(parsed.get("message_text", "")).strip() or raw[:1200] or "No output generated."
-
         return NPCPayload(
             message_text=message_text,
             evidence=evidence_refs,
@@ -192,10 +159,7 @@ class ArenaService:
         modern_terms: list[str],
         evidence_refs: list[EvidenceRef],
     ) -> NPCPayload:
-        system_prompt = (
-            "You are a historical participant handling clarification. "
-            "Return strict JSON only."
-        )
+        system_prompt = "You are a historical participant handling clarification. Return strict JSON only."
         prompt = build_clarification_npc_prompt(
             role_name=role_name,
             prompt_profile_key=prompt_profile_key,
@@ -203,7 +167,6 @@ class ArenaService:
         )
         raw = await generate_text(system_prompt=system_prompt, user_prompt=prompt)
         parsed = extract_json_object(raw) or {}
-
         message_text = str(parsed.get("message_text", "")).strip() or raw[:1200] or "No output generated."
         return NPCPayload(
             message_text=message_text,
@@ -211,17 +174,19 @@ class ArenaService:
             style_drift=self._style_payload(message_text),
         )
 
-    async def _generate_npc_best_of_k(
+    async def _generate_best_of_k(
         self,
         *,
         npc: NPCProfile,
         user_message: str,
         evidence_context: str,
         evidence_refs: list[EvidenceRef],
+        turn_role: str,
         dialogue_history: str | None = None,
+        reply_target: str | None = None,
+        counterfactual: bool = False,
     ) -> NPCPayload:
-        # All candidates intentionally use the same artifact + retrieved evidence context.
-        candidates = []
+        candidates: list[NPCPayload] = []
         for _ in range(max(1, npc.candidate_count)):
             candidate = await self._generate_npc_payload(
                 role_name=npc.display_name,
@@ -229,10 +194,12 @@ class ArenaService:
                 user_message=user_message,
                 evidence_context=evidence_context,
                 evidence_refs=evidence_refs,
+                turn_role=turn_role,
                 dialogue_history=dialogue_history,
+                reply_target=reply_target,
+                counterfactual=counterfactual,
             )
             candidates.append(candidate)
-
         candidates.sort(key=lambda item: (item.style_drift.heuristic_score, item.message_text))
         return candidates[0]
 
@@ -241,64 +208,22 @@ class ArenaService:
         *,
         npc_turns: list[NPCTurnPayload],
         user_message: str,
-    ) -> ModeratorPayload:
+        counterfactual: bool,
+    ) -> tuple[ModeratorPayload, list[str] | None, list[str] | None, str | None, int | None]:
         system_prompt = "You are a concise moderator returning strict JSON only."
         prompt_turns = [(turn.display_name or turn.npc_id, turn.message_text) for turn in npc_turns]
         prompt = build_moderator_prompt(
             npc_turns=prompt_turns,
             user_message=user_message,
+            counterfactual=counterfactual,
         )
         raw = await generate_text(system_prompt=system_prompt, user_prompt=prompt)
         parsed = extract_json_object(raw) or {}
-
         npc_assumptions = {
             key: value
             for key, value in (parsed.get("npc_assumptions") or {}).items()
             if isinstance(key, str) and key.strip() and isinstance(value, str) and value.strip()
         }
-
-        return ModeratorPayload(
-            agreement=_clean_opt(parsed.get("agreement")),
-            disagreement_axis=_clean_opt(parsed.get("disagreement_axis")),
-            npc_assumptions=npc_assumptions,
-            next_question_to_user=_clean_opt(parsed.get("next_question_to_user")),
-            suggested_counterfactual_prompt=_clean_opt(parsed.get("suggested_counterfactual_prompt")),
-        )
-
-    async def _generate_counterfactual_moderator(
-        self,
-        *,
-        npc_turns: list[NPCTurnPayload],
-        user_message: str,
-    ) -> tuple[ModeratorPayload, list[str], list[str], str | None, int | None]:
-        system_prompt = "You are a concise moderator returning strict JSON only."
-        prompt_turns = [(turn.display_name or turn.npc_id, turn.message_text) for turn in npc_turns]
-        prompt = build_counterfactual_moderator_prompt(
-            npc_turns=prompt_turns,
-            user_message=user_message,
-        )
-        raw = await generate_text(system_prompt=system_prompt, user_prompt=prompt)
-        parsed = extract_json_object(raw) or {}
-
-        first_order = parsed.get("first_order_effects")
-        second_order = parsed.get("second_order_effects")
-        failure_point = _clean_opt(parsed.get("failure_point"))
-        plausibility_score = _to_int_range(parsed.get("plausibility_score"), min_value=0, max_value=100)
-
-        if not isinstance(first_order, list):
-            first_order = []
-        if not isinstance(second_order, list):
-            second_order = []
-
-        first_order_clean = [str(item).strip() for item in first_order if isinstance(item, str) and str(item).strip()]
-        second_order_clean = [str(item).strip() for item in second_order if isinstance(item, str) and str(item).strip()]
-
-        npc_assumptions = {
-            key: value
-            for key, value in (parsed.get("npc_assumptions") or {}).items()
-            if isinstance(key, str) and key.strip() and isinstance(value, str) and value.strip()
-        }
-
         moderator = ModeratorPayload(
             agreement=_clean_opt(parsed.get("agreement")),
             disagreement_axis=_clean_opt(parsed.get("disagreement_axis")),
@@ -306,17 +231,129 @@ class ArenaService:
             next_question_to_user=_clean_opt(parsed.get("next_question_to_user")),
             suggested_counterfactual_prompt=_clean_opt(parsed.get("suggested_counterfactual_prompt")),
         )
-        return moderator, first_order_clean, second_order_clean, failure_point, plausibility_score
+        if not counterfactual:
+            return moderator, None, None, None, None
+        first_order = parsed.get("first_order_effects")
+        second_order = parsed.get("second_order_effects")
+        if not isinstance(first_order, list):
+            first_order = []
+        if not isinstance(second_order, list):
+            second_order = []
+        return (
+            moderator,
+            [str(item).strip() for item in first_order if isinstance(item, str) and str(item).strip()],
+            [str(item).strip() for item in second_order if isinstance(item, str) and str(item).strip()],
+            _clean_opt(parsed.get("failure_point")),
+            _to_int_range(parsed.get("plausibility_score"), min_value=0, max_value=100),
+        )
 
-    def _build_clarification_response(
+    def _remaining_rounds(self, state: DebateThreadState) -> int:
+        return max(0, state.max_rounds - state.round_index)
+
+    def _remaining_counterfactuals(self, state: DebateThreadState) -> int:
+        return max(0, state.max_counterfactuals - state.counterfactuals_used)
+
+    def _build_response(
         self,
         *,
         session_id: str,
         artifact: ArtifactRecord,
-        mode: ArenaMode,
-        period_hint,
+        action: ArenaAction,
+        state: DebateThreadState,
+        needs_clarification: bool,
         npc_turns: list[NPCTurnPayload],
+        moderator: ModeratorPayload,
+        moderator_translation: str | None = None,
+        translated_counterfactual: str | None = None,
+        first_order_effects: list[str] | None = None,
+        second_order_effects: list[str] | None = None,
+        failure_point: str | None = None,
+        plausibility_score: int | None = None,
+        reset_applied: bool = False,
     ) -> ArenaRespondResponse:
+        return ArenaRespondResponse(
+            session_id=session_id,
+            artifact_id=artifact.id,
+            action=action,
+            status=state.status,
+            round_index=state.round_index,
+            max_rounds=state.max_rounds,
+            counterfactuals_used=state.counterfactuals_used,
+            max_counterfactuals=state.max_counterfactuals,
+            remaining_rounds=self._remaining_rounds(state),
+            remaining_counterfactuals=self._remaining_counterfactuals(state),
+            needs_clarification=needs_clarification,
+            moderator_translation=moderator_translation,
+            translated_counterfactual=translated_counterfactual,
+            npc_turns=npc_turns,
+            moderator=moderator,
+            first_order_effects=first_order_effects,
+            second_order_effects=second_order_effects,
+            failure_point=failure_point,
+            plausibility_score=plausibility_score,
+            reset_applied=reset_applied,
+        )
+
+    def _append_history_turn(self, *, session_id: str, artifact_id: str, npc: NPCProfile, payload: NPCPayload) -> DialogueTurn:
+        turn = DialogueTurn(
+            npc_id=npc.npc_id,
+            display_name=npc.display_name,
+            message_text=payload.message_text,
+        )
+        dialogue_state_store.append_turn(session_id=session_id, artifact_id=artifact_id, turn=turn)
+        return turn
+
+    def _validate_action(self, *, state: DebateThreadState, action: ArenaAction) -> None:
+        if action == ArenaAction.start:
+            if state.round_index > 0 and state.status != ThreadStatus.reset:
+                raise ValueError("start is only valid for a fresh artifact thread or after reset.")
+            return
+        if action == ArenaAction.continue_round:
+            if state.status != ThreadStatus.awaiting_user:
+                raise ValueError("continue is only valid when the debate is awaiting the user.")
+            if state.round_index >= state.max_rounds:
+                raise ValueError("This debate has reached its round limit.")
+            return
+        if action == ArenaAction.counterfactual:
+            if state.status not in {ThreadStatus.awaiting_user, ThreadStatus.awaiting_clarification}:
+                raise ValueError("counterfactual is only valid after the debate has started.")
+            if state.status != ThreadStatus.awaiting_clarification and state.counterfactuals_used >= state.max_counterfactuals:
+                raise ValueError("No counterfactual interventions remain for this thread.")
+            if state.round_index >= state.max_rounds:
+                raise ValueError("This debate has reached its round limit.")
+            return
+
+    async def _run_clarification_round(
+        self,
+        *,
+        session_id: str,
+        artifact: ArtifactRecord,
+        npcs: list[NPCProfile],
+        state: DebateThreadState,
+        action: ArenaAction,
+        modern_terms: list[str],
+    ) -> ArenaRespondResponse:
+        base_evidence = self._base_evidence_refs(artifact, chunks=[])
+        npc_turns: list[NPCTurnPayload] = []
+        for npc in npcs:
+            fallback_message = "This term is unfamiliar in my period. Please describe its practical function."
+            try:
+                payload = await self._generate_clarification_npc_payload(
+                    role_name=npc.display_name,
+                    prompt_profile_key=npc.prompt_profile_key,
+                    modern_terms=modern_terms,
+                    evidence_refs=base_evidence,
+                )
+            except Exception:
+                payload = NPCPayload(
+                    message_text=fallback_message,
+                    evidence=base_evidence,
+                    style_drift=self._style_payload(fallback_message),
+                )
+            npc_turns.append(self._to_turn_payload(npc, payload))
+            self._append_history_turn(session_id=session_id, artifact_id=artifact.id, npc=npc, payload=payload)
+
+        thread_state_store.set_status(state=state, status=ThreadStatus.awaiting_clarification)
         moderator = ModeratorPayload(
             agreement=None,
             disagreement_axis=None,
@@ -324,216 +361,88 @@ class ArenaService:
             next_question_to_user="Clarification is required before counterfactual analysis.",
             suggested_counterfactual_prompt=None,
         )
-
-        return ArenaRespondResponse(
+        return self._build_response(
             session_id=session_id,
-            artifact_id=artifact.id,
-            mode=mode,
-            period_hint=period_hint,
+            artifact=artifact,
+            action=action,
+            state=state,
             needs_clarification=True,
-            moderator_translation=None,
-            translated_counterfactual=None,
             npc_turns=npc_turns,
             moderator=moderator,
-            first_order_effects=None,
-            second_order_effects=None,
-            failure_point=None,
-            plausibility_score=None,
         )
 
-    async def run_debate(
+    async def _run_round(
         self,
         *,
         session_id: str,
-        session_npc_ids: list[str],
         artifact: ArtifactRecord,
-        user_message: str,
-        mode,
-        period_hint,
+        npcs: list[NPCProfile],
+        state: DebateThreadState,
+        action: ArenaAction,
+        prompt_message: str,
+        counterfactual: bool,
     ) -> ArenaRespondResponse:
-        npcs = self._select_exactly_two_npc_profiles(
-            session_npc_ids=session_npc_ids,
-        )
         memory_turns = dialogue_state_store.get_recent_turns(
             session_id=session_id,
             artifact_id=artifact.id,
             limit=self.dialogue_window_turns,
         )
+        speaker_a, speaker_b = npcs
         npc_turns: list[NPCTurnPayload] = []
-        for npc in npcs:
-            dialogue_history = self._format_dialogue_history(memory_turns)
-            chunks = self._retrieve_supporting_chunks(
-                artifact,
-                user_message,
-                target_pack_id=npc.pack_id,
-            )
-            evidence_context = build_evidence_context(artifact, chunks)
-            evidence_refs = self._base_evidence_refs(artifact, chunks)
-            payload = await self._generate_npc_best_of_k(
-                npc=npc,
-                user_message=user_message,
-                evidence_context=evidence_context,
-                evidence_refs=evidence_refs,
-                dialogue_history=dialogue_history,
-            )
-            turn_payload = self._to_turn_payload(npc, payload)
-            npc_turns.append(turn_payload)
-            new_turn = DialogueTurn(
-                npc_id=npc.npc_id,
-                display_name=npc.display_name,
-                message_text=payload.message_text,
-            )
-            memory_turns.append(new_turn)
-            dialogue_state_store.append_turn(
-                session_id=session_id,
-                artifact_id=artifact.id,
-                turn=new_turn,
-            )
-        moderator = await self._generate_moderator(
-            npc_turns=npc_turns,
-            user_message=user_message,
-        )
 
-        return ArenaRespondResponse(
-            session_id=session_id,
-            artifact_id=artifact.id,
-            mode=mode,
-            period_hint=period_hint,
-            needs_clarification=False,
-            moderator_translation=None,
-            translated_counterfactual=None,
-            npc_turns=npc_turns,
-            moderator=moderator,
-            first_order_effects=None,
-            second_order_effects=None,
-            failure_point=None,
-            plausibility_score=None,
+        a_turn_role = "opening_first" if not memory_turns else "continuing_first"
+        a_reply_target = self._format_turn(memory_turns[-1]) if memory_turns and a_turn_role == "continuing_first" else None
+        a_history = "" if a_turn_role == "opening_first" else self._format_dialogue_history(memory_turns)
+        a_chunks = self._retrieve_supporting_chunks(artifact, prompt_message, target_pack_id=speaker_a.pack_id)
+        a_context = build_evidence_context(artifact, a_chunks)
+        a_refs = self._base_evidence_refs(artifact, a_chunks)
+        a_payload = await self._generate_best_of_k(
+            npc=speaker_a,
+            user_message=prompt_message,
+            evidence_context=a_context,
+            evidence_refs=a_refs,
+            turn_role=a_turn_role,
+            dialogue_history=a_history,
+            reply_target=a_reply_target,
+            counterfactual=counterfactual,
         )
+        npc_turns.append(self._to_turn_payload(speaker_a, a_payload))
+        a_turn = self._append_history_turn(session_id=session_id, artifact_id=artifact.id, npc=speaker_a, payload=a_payload)
 
-    async def run_counterfactual(
-        self,
-        *,
-        session_id: str,
-        session_npc_ids: list[str],
-        artifact: ArtifactRecord,
-        user_message: str,
-        mode: ArenaMode,
-        period_hint,
-    ) -> ArenaRespondResponse:
-        npcs = self._select_exactly_two_npc_profiles(
-            session_npc_ids=session_npc_ids,
-        )
-        memory_turns = dialogue_state_store.get_recent_turns(
+        updated_history = dialogue_state_store.get_recent_turns(
             session_id=session_id,
             artifact_id=artifact.id,
             limit=self.dialogue_window_turns,
         )
-        modern_terms = detect_modern_leaks(user_message)
-        needs_clarification = counterfactual_state_store.should_request_clarification(
-            session_id=session_id,
-            artifact_id=artifact.id,
-            modern_terms_detected=bool(modern_terms),
+        b_chunks = self._retrieve_supporting_chunks(artifact, prompt_message, target_pack_id=speaker_b.pack_id)
+        b_context = build_evidence_context(artifact, b_chunks)
+        b_refs = self._base_evidence_refs(artifact, b_chunks)
+        b_payload = await self._generate_best_of_k(
+            npc=speaker_b,
+            user_message=prompt_message,
+            evidence_context=b_context,
+            evidence_refs=b_refs,
+            turn_role="reply",
+            dialogue_history=self._format_dialogue_history(updated_history[:-1]),
+            reply_target=self._format_turn(a_turn),
+            counterfactual=counterfactual,
         )
-        if needs_clarification:
-            base_evidence = self._base_evidence_refs(artifact, chunks=[])
-            npc_turns: list[NPCTurnPayload] = []
-            for npc in npcs:
-                dialogue_history = self._format_dialogue_history(memory_turns)
-                fallback_message = (
-                    "This term is unfamiliar in my period. "
-                    "Please describe its practical function."
-                )
-                fallback_question = "Could you describe the object by function rather than name?"
-                try:
-                    payload = await self._generate_clarification_npc_payload(
-                        role_name=npc.display_name,
-                        prompt_profile_key=npc.prompt_profile_key,
-                        modern_terms=modern_terms,
-                        evidence_refs=base_evidence,
-                    )
-                except Exception:
-                    payload = NPCPayload(
-                        message_text=fallback_message,
-                        evidence=base_evidence,
-                        style_drift=self._style_payload(fallback_message),
-                    )
-                npc_turns.append(self._to_turn_payload(npc, payload))
-                new_turn = DialogueTurn(
-                    npc_id=npc.npc_id,
-                    display_name=npc.display_name,
-                    message_text=payload.message_text,
-                )
-                memory_turns.append(new_turn)
-                dialogue_state_store.append_turn(
-                    session_id=session_id,
-                    artifact_id=artifact.id,
-                    turn=new_turn,
-                )
-            return self._build_clarification_response(
-                session_id=session_id,
-                artifact=artifact,
-                mode=mode,
-                period_hint=period_hint,
-                npc_turns=npc_turns,
-            )
+        npc_turns.append(self._to_turn_payload(speaker_b, b_payload))
+        self._append_history_turn(session_id=session_id, artifact_id=artifact.id, npc=speaker_b, payload=b_payload)
 
-        translated_counterfactual = None
-        prompt_message = user_message
-        moderator_translation = None
-        if modern_terms:
-            translation = "; ".join(
-                [f"{term}=a functional technology or institution with analogous social effects" for term in modern_terms]
-            )
-            moderator_translation = f"Interpretation: treat {translation}."
-            translated_counterfactual = moderator_translation
-            prompt_message = f"{user_message}\n\n{moderator_translation}"
-
-        npc_turns: list[NPCTurnPayload] = []
-        for npc in npcs:
-            dialogue_history = self._format_dialogue_history(memory_turns)
-            chunks = self._retrieve_supporting_chunks(
-                artifact,
-                prompt_message,
-                target_pack_id=npc.pack_id,
-            )
-            evidence_context = build_evidence_context(artifact, chunks)
-            evidence_refs = self._base_evidence_refs(artifact, chunks)
-            payload = await self._generate_counterfactual_npc_payload(
-                role_name=npc.display_name,
-                prompt_profile_key=npc.prompt_profile_key,
-                user_message=prompt_message,
-                evidence_context=evidence_context,
-                evidence_refs=evidence_refs,
-                dialogue_history=dialogue_history,
-            )
-            npc_turns.append(self._to_turn_payload(npc, payload))
-            new_turn = DialogueTurn(
-                npc_id=npc.npc_id,
-                display_name=npc.display_name,
-                message_text=payload.message_text,
-            )
-            memory_turns.append(new_turn)
-            dialogue_state_store.append_turn(
-                session_id=session_id,
-                artifact_id=artifact.id,
-                turn=new_turn,
-            )
-
-        moderator, first_order, second_order, failure_point, plausibility_score = (
-            await self._generate_counterfactual_moderator(
-                npc_turns=npc_turns,
-                user_message=prompt_message,
-            )
+        moderator, first_order, second_order, failure_point, plausibility_score = await self._generate_moderator(
+            npc_turns=npc_turns,
+            user_message=prompt_message,
+            counterfactual=counterfactual,
         )
 
-        return ArenaRespondResponse(
+        thread_state_store.complete_round(state=state)
+        return self._build_response(
             session_id=session_id,
-            artifact_id=artifact.id,
-            mode=mode,
-            period_hint=period_hint,
+            artifact=artifact,
+            action=action,
+            state=state,
             needs_clarification=False,
-            moderator_translation=moderator_translation,
-            translated_counterfactual=translated_counterfactual,
             npc_turns=npc_turns,
             moderator=moderator,
             first_order_effects=first_order,
@@ -541,6 +450,120 @@ class ArenaService:
             failure_point=failure_point,
             plausibility_score=plausibility_score,
         )
+
+    async def respond(
+        self,
+        *,
+        session_id: str,
+        session_npc_ids: list[str],
+        artifact: ArtifactRecord,
+        action: ArenaAction,
+        user_message: str | None,
+    ) -> ArenaRespondResponse:
+        npcs = self._select_exactly_two_npc_profiles(session_npc_ids=session_npc_ids)
+        state = thread_state_store.get_or_create(
+            session_id=session_id,
+            artifact_id=artifact.id,
+            speaker_order=[npc.npc_id for npc in npcs],
+        )
+
+        if action == ArenaAction.reset:
+            dialogue_state_store.reset_thread(session_id, artifact.id)
+            counterfactual_state_store.reset_thread(session_id, artifact.id)
+            state = thread_state_store.reset_thread(
+                session_id=session_id,
+                artifact_id=artifact.id,
+                speaker_order=[npc.npc_id for npc in npcs],
+            )
+            return self._build_response(
+                session_id=session_id,
+                artifact=artifact,
+                action=action,
+                state=state,
+                needs_clarification=False,
+                npc_turns=[],
+                moderator=ModeratorPayload(
+                    agreement=None,
+                    disagreement_axis=None,
+                    npc_assumptions={},
+                    next_question_to_user="The debate has been reset. Start a new round with a fresh opening question.",
+                    suggested_counterfactual_prompt=None,
+                ),
+                reset_applied=True,
+            )
+
+        self._validate_action(state=state, action=action)
+
+        if action == ArenaAction.start:
+            cleaned = (user_message or "").strip()
+            thread_state_store.set_status(state=state, status=ThreadStatus.ready)
+            thread_state_store.mark_started(state=state, prompt_kind="opening", user_prompt=cleaned)
+            return await self._run_round(
+                session_id=session_id,
+                artifact=artifact,
+                npcs=npcs,
+                state=state,
+                action=action,
+                prompt_message=cleaned,
+                counterfactual=False,
+            )
+
+        if action == ArenaAction.continue_round:
+            prompt_message = state.last_user_prompt or f"Continue debating the artifact '{artifact.title}'."
+            return await self._run_round(
+                session_id=session_id,
+                artifact=artifact,
+                npcs=npcs,
+                state=state,
+                action=action,
+                prompt_message=prompt_message,
+                counterfactual=False,
+            )
+
+        cleaned = (user_message or "").strip()
+        if state.status != ThreadStatus.awaiting_clarification:
+            thread_state_store.consume_counterfactual(state=state, user_prompt=cleaned)
+
+        modern_terms = detect_modern_leaks(cleaned)
+        needs_clarification = counterfactual_state_store.should_request_clarification(
+            session_id=session_id,
+            artifact_id=artifact.id,
+            modern_terms_detected=bool(modern_terms),
+        )
+        if needs_clarification:
+            return await self._run_clarification_round(
+                session_id=session_id,
+                artifact=artifact,
+                npcs=npcs,
+                state=state,
+                action=action,
+                modern_terms=modern_terms,
+            )
+
+        moderator_translation = None
+        translated_counterfactual = None
+        prompt_message = cleaned
+        if modern_terms:
+            translation = "; ".join(
+                f"{term}=a functional technology or institution with analogous social effects"
+                for term in modern_terms
+            )
+            moderator_translation = f"Interpretation: treat {translation}."
+            translated_counterfactual = moderator_translation
+            prompt_message = f"{cleaned}\n\n{moderator_translation}"
+
+        response = await self._run_round(
+            session_id=session_id,
+            artifact=artifact,
+            npcs=npcs,
+            state=state,
+            action=action,
+            prompt_message=prompt_message,
+            counterfactual=True,
+        )
+        response.moderator_translation = moderator_translation
+        response.translated_counterfactual = translated_counterfactual
+        return response
 
 
 def _clean_opt(value) -> str | None:
