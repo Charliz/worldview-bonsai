@@ -38,6 +38,8 @@ async def generate_text(system_prompt: str, user_prompt: str, model: str | None 
             )
         except httpx.ConnectError as exc:
             raise HTTPException(status_code=502, detail="Failed to connect to inference service") from exc
+        except httpx.ReadTimeout as exc:
+            raise HTTPException(status_code=504, detail="Inference service timeout") from exc
 
     if response.status_code != 200:
         raise HTTPException(status_code=502, detail="Inference service error")
