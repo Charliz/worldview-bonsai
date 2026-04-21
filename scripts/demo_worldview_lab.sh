@@ -23,11 +23,11 @@ echo "==> Packs"
 curl -sS "${BASE_URL}/packs"
 echo -e "\n"
 
-echo "==> Create session (cambridge)"
+echo "==> Create session"
 SESSION_JSON=$(curl -sS -X POST "${BASE_URL}/sessions" \
   -H "Authorization: ${ADMIN_KEY_VALUE}" \
   -H "Content-Type: application/json" \
-  -d '{"pack_id":"cambridge"}')
+  -d '{"npc_ids":["cambridge","heidelberg"]}')
 
 echo "${SESSION_JSON}"
 SESSION_ID=$(echo "${SESSION_JSON}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["session_id"])')
@@ -51,14 +51,24 @@ fi
 echo "==> Artifact ID: ${ARTIFACT_ID}"
 echo
 
-echo "==> Debate"
+echo "==> Start debate round"
 curl -sS -X POST "${BASE_URL}/sessions/${SESSION_ID}/arena/respond" \
   -H "Authorization: ${ADMIN_KEY_VALUE}" \
   -H "Content-Type: application/json" \
   -d '{
     "artifact_id":"'"${ARTIFACT_ID}"'",
-    "user_message":"Debate whether strict discipline improves education.",
-    "mode":"debate"
+    "action":"start",
+    "user_message":"Debate whether strict discipline improves education."
+  }'
+echo -e "\n"
+
+echo "==> Continue the debate"
+curl -sS -X POST "${BASE_URL}/sessions/${SESSION_ID}/arena/respond" \
+  -H "Authorization: ${ADMIN_KEY_VALUE}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "artifact_id":"'"${ARTIFACT_ID}"'",
+    "action":"continue"
   }'
 echo -e "\n"
 
@@ -68,8 +78,8 @@ curl -sS -X POST "${BASE_URL}/sessions/${SESSION_ID}/arena/respond" \
   -H "Content-Type: application/json" \
   -d '{
     "artifact_id":"'"${ARTIFACT_ID}"'",
-    "user_message":"What if students had smartphones?",
-    "mode":"counterfactual"
+    "action":"counterfactual",
+    "user_message":"What if students had smartphones?"
   }'
 echo -e "\n"
 
@@ -79,7 +89,17 @@ curl -sS -X POST "${BASE_URL}/sessions/${SESSION_ID}/arena/respond" \
   -H "Content-Type: application/json" \
   -d '{
     "artifact_id":"'"${ARTIFACT_ID}"'",
-    "user_message":"Assume a fast written long-distance communication network available to many households.",
-    "mode":"counterfactual"
+    "action":"counterfactual",
+    "user_message":"Assume a fast written long-distance communication network available to many households."
+  }'
+echo -e "\n"
+
+echo "==> Reset the artifact thread"
+curl -sS -X POST "${BASE_URL}/sessions/${SESSION_ID}/arena/respond" \
+  -H "Authorization: ${ADMIN_KEY_VALUE}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "artifact_id":"'"${ARTIFACT_ID}"'",
+    "action":"reset"
   }'
 echo -e "\n"

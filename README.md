@@ -2,7 +2,7 @@
 
 Worldview Lab is a local-first MVP for **historically grounded debate** between two period-locked NPCs.
 
-The user selects a curated historical artifact and asks a question about it. The system then retrieves supporting evidence from each NPC’s own source pack, allowing the two NPCs to debate the same artifact from different historical perspectives.
+The user selects a curated historical artifact, starts a debate thread, and then advances the discussion in explicit two-NPC rounds. The system retrieves supporting evidence from each NPC’s own source pack, allowing them to debate the same artifact from different historical perspectives.
 It also supports clarification-aware counterfactuals, so users can test how each worldview responds to a hypothetical change without breaking historical immersion.
 
 Worldview Lab builds on the **Nebius NPC Factory template (GPLv3)** and adds the core product and engineering layers: artifact-centered debate, retrieval-backed evidence flow, style-drift scoring, and session-based orchestration.
@@ -37,12 +37,14 @@ Each interaction begins from a curated historical artifact that serves as the ce
 Both NPCs discuss the same artifact, but each is grounded in supporting evidence retrieved from its own source pack.
 - **Multi-agent historical interpretation**  
 Participating NPCs can reach different conclusions from the same artifact by reasoning from different institutional and cultural priors.
+- **Round-based debate engine**  
+Debates run in explicit two-turn rounds: the first NPC speaks, the second replies, and the user then chooses whether to continue, inject a counterfactual, or reset the artifact thread.
 - **Style-drift controls with quality scoring**  
 The system detects modern-term leakage and stylistic drift on generated outputs. Candidate reranking can be applied per NPC based on configured generation strategy.
 - **Moderator synthesis and steering**  
 A moderator summarizes points of agreement, disagreement, and underlying assumptions, then proposes the next user-facing question/counterfactual direction.
 - **Clarification-aware counterfactuals**  
-When a user introduces a modern concept, the system enforces a clarification step before analysis; if unresolved on follow-up, it applies one neutral functional translation and proceeds.
+Counterfactuals are user interventions inside the same debate thread. When a modern concept appears, the system pauses for clarification before running the next counterfactual round.
 
 ---
 
@@ -51,7 +53,7 @@ When a user introduces a modern concept, the system enforces a clarification ste
 ### Main components
 
 - **gateway_service**  
-FastAPI application that owns the public API, session handling, artifact loading, retrieval orchestration, prompt assembly, and response shaping. Sessions are NPC-first, require exactly 2 NPCs, defaulting to Cambridge + Heidelberg when not specified.
+FastAPI application that owns the public API, session handling, artifact loading, retrieval orchestration, prompt assembly, response shaping, and artifact-scoped debate thread state. Sessions require exactly 2 NPCs, and default to Cambridge + Heidelberg when not specified.
 - **inference_service**  
 FastAPI service responsible for model-facing generation requests.
 - **packs/**  
@@ -63,25 +65,26 @@ Pack-based content layer containing:
   - prebuilt retrieval indexes
 - shared NPC/prompt config files in `packs/_shared/`
 - **postgres + redis**  
-Included in the local stack. The current MVP uses in-memory state for session and counterfactual flow; Redis remains the intended path for durable state later.
+Included in the local stack. The current MVP uses in-memory state for debate threads and clarification flow; Redis remains the intended path for durable state later.
 
 ---
 
 ### High-level request flow
 
-1. Client calls `POST /sessions/{id}/arena/respond` on `gateway_service`
-2. Gateway resolves the current session (two selected NPCs) and artifact
-3. Gateway builds a retrieval query from artifact metadata and the user message, and retrieves supporting chunks separately for each NPC through `RetrievalStore`.
-4. Gateway assembles separate prompt contexts for each NPC:
-  - a shared artifact as primary evidence
+1. Client calls `POST /sessions/{id}/arena/respond` with an `action`
+2. Gateway resolves the current session, selected NPCs, artifact, and artifact-scoped thread state
+3. Gateway validates the requested action (`start`, `continue`, `counterfactual`, `reset`) against thread status and limits
+4. For `start`, `continue`, and completed `counterfactual`, gateway builds separate evidence bundles for each NPC:
+  - the shared artifact as primary evidence
   - pack-specific supporting chunks as native context
-5. Gateway calls `inference_service` to generate NPC outputs
-6. Gateway computes style drift and builds the structured response
+5. Gateway calls `inference_service` to generate exactly two NPC turns in fixed order for the round
+6. Gateway computes style drift, runs moderator synthesis, and updates thread state
 7. Client receives:
-  - natural debate text
+  - the two new NPC turns
   - evidence references
-  - disagreement structure
-  - clarification or counterfactual analysis fields
+  - moderator output
+  - clarification or counterfactual analysis fields when relevant
+  - updated thread status and remaining budgets
 
 ---
 
@@ -102,16 +105,38 @@ Example request:
 ```json
 {
   "artifact_id": "cambridge_built_for_the_few",
-  "user_message": "Debate whether strict discipline improves education.",
-  "mode": "debate"
+  "action": "start",
+  "user_message": "Debate whether strict discipline improves education."
 }
 ```
 
-- mode is optional and defaults to "debate"; supported values are "debate" and "counterfactual"
+Arena actions:
 
-Responses return `npc_turns` (ordered turns from the two NPCs) plus `moderator`.
+- `start`  
+Begin a fresh debate on the selected artifact. Requires `user_message`.
+- `continue`  
+Advance the debate by one more round. Does not accept `user_message`.
+- `counterfactual`  
+Inject a hypothetical change into the current debate thread. Requires `user_message`.
+- `reset`  
+Clear artifact-scoped thread state. Does not accept `user_message`.
 
-For a full walkthrough, see docs/demo.md
+Responses return:
+
+- `npc_turns`  
+Exactly two new NPC turns for `start`, `continue`, and completed `counterfactual` rounds.
+- `moderator`  
+A lightweight synthesis plus a suggested next move.
+- thread state fields such as:
+  - `status`
+  - `round_index`
+  - `max_rounds`
+  - `counterfactuals_used`
+  - `max_counterfactuals`
+  - `remaining_rounds`
+  - `remaining_counterfactuals`
+
+For a full walkthrough, see `docs/demo.md`.
 
 ---
 
@@ -154,6 +179,8 @@ cp .env.example .env
 python3 scripts/rebuild_indexes.py
 ```
 
+The runtime debate engine is action-based; no special setup is needed beyond indexes, env, and the minimal compose stack.
+
 1. Start minimal stack:
 
 ```bash
@@ -170,6 +197,7 @@ docker compose --env-file .env -f docker-compose.minimal.yaml ps
 
 - Retrieval is keyword BM25 over prebuilt chunk caches, not semantic/hierarchical RAG yet.
 - Counterfactual clarification state is in-memory (not persisted across process restarts).
+- Debate/thread state is in-memory, so active rounds reset on process restart.
 - London judge score is optional and can be `null`.
 - Inference model selection is container-level via env (`MODEL_NAME`), not per-request.
 
@@ -185,4 +213,3 @@ docker compose --env-file .env -f docker-compose.minimal.yaml ps
 This project is built on top of the Nebius NPC Factory template and remains under GPLv3.
 
 - License: see [LICENSE](LICENSE)
-
