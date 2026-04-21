@@ -46,6 +46,16 @@ class TestDialogueStateStore(unittest.TestCase):
         self.assertEqual(store.get_recent_turns("s1", "a2", limit=10), [])
         self.assertEqual([turn.message_text for turn in store.get_recent_turns("s2", "a1", limit=10)], ["m3"])
 
+    def test_reset_thread_clears_only_one_artifact_thread(self) -> None:
+        store = DialogueStateStore(max_turns_per_thread=5)
+        store.append_turn("s1", "a1", DialogueTurn(npc_id="n1", display_name="N1", message_text="m1"))
+        store.append_turn("s1", "a2", DialogueTurn(npc_id="n2", display_name="N2", message_text="m2"))
+
+        store.reset_thread("s1", "a1")
+
+        self.assertEqual(store.get_recent_turns("s1", "a1", limit=10), [])
+        self.assertEqual([turn.message_text for turn in store.get_recent_turns("s1", "a2", limit=10)], ["m2"])
+
 
 if __name__ == "__main__":
     unittest.main()
