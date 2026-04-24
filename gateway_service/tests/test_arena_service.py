@@ -67,6 +67,7 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
                 evidence_context="ARTIFACT+CHUNKS-CONTEXT",
                 evidence_refs=[],
                 turn_role="reply",
+                round_index=1,
                 reply_target="Opponent:\nPoint",
             )
 

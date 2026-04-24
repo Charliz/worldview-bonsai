@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 from app.schemas.worldview import (
     ArenaAction,
     ArenaRespondResponse,
@@ -26,6 +28,8 @@ from app.worldview.state.dialogue_state import DialogueTurn, dialogue_state_stor
 from app.worldview.state.thread_state import DebateThreadState, thread_state_store
 from app.worldview.style_drift import compute_style_drift, detect_modern_leaks
 from app.worldview.types import RetrievedChunk
+
+logger = logging.getLogger(__name__)
 
 
 class ArenaService:
@@ -138,13 +142,13 @@ class ArenaService:
             user_message=user_message,
             evidence_context=evidence_context,
             turn_role=turn_role,
+            round_index=round_index,
             dialogue_history=dialogue_history,
             reply_target=reply_target,
             counterfactual=counterfactual,
         )
         raw = await generate_text(system_prompt=system_prompt, user_prompt=prompt)
-        parsed = extract_json_object(raw) or {}
-        message_text = str(parsed.get("message_text", "")).strip() or raw[:1200] or "No output generated."
+        message_text = self._extract_message_text(raw, log_label=f"npc:{role_name}")
         return NPCPayload(
             message_text=message_text,
             evidence=evidence_refs,
@@ -166,8 +170,7 @@ class ArenaService:
             modern_terms=modern_terms,
         )
         raw = await generate_text(system_prompt=system_prompt, user_prompt=prompt)
-        parsed = extract_json_object(raw) or {}
-        message_text = str(parsed.get("message_text", "")).strip() or raw[:1200] or "No output generated."
+        message_text = self._extract_message_text(raw, log_label=f"clarification:{role_name}")
         return NPCPayload(
             message_text=message_text,
             evidence=evidence_refs,
@@ -182,6 +185,7 @@ class ArenaService:
         evidence_context: str,
         evidence_refs: list[EvidenceRef],
         turn_role: str,
+        round_index: int,
         dialogue_history: str | None = None,
         reply_target: str | None = None,
         counterfactual: bool = False,
@@ -195,6 +199,7 @@ class ArenaService:
                 evidence_context=evidence_context,
                 evidence_refs=evidence_refs,
                 turn_role=turn_role,
+                round_index=round_index,
                 dialogue_history=dialogue_history,
                 reply_target=reply_target,
                 counterfactual=counterfactual,
@@ -211,7 +216,7 @@ class ArenaService:
         counterfactual: bool,
     ) -> tuple[ModeratorPayload, list[str] | None, list[str] | None, str | None, int | None]:
         system_prompt = "You are a concise moderator returning strict JSON only."
-        prompt_turns = [(turn.display_name or turn.npc_id, turn.message_text) for turn in npc_turns]
+        prompt_turns = [(turn.npc_id, turn.display_name or turn.npc_id, turn.message_text) for turn in npc_turns]
         prompt = build_moderator_prompt(
             npc_turns=prompt_turns,
             user_message=user_message,
@@ -223,6 +228,12 @@ class ArenaService:
             key: value
             for key, value in (parsed.get("npc_assumptions") or {}).items()
             if isinstance(key, str) and key.strip() and isinstance(value, str) and value.strip()
+        }
+        valid_ids = {turn.npc_id for turn in npc_turns}
+        npc_assumptions = {
+            key: value
+            for key, value in npc_assumptions.items()
+            if key in valid_ids
         }
         moderator = ModeratorPayload(
             agreement=_clean_opt(parsed.get("agreement")),
@@ -252,6 +263,22 @@ class ArenaService:
 
     def _remaining_counterfactuals(self, state: DebateThreadState) -> int:
         return max(0, state.max_counterfactuals - state.counterfactuals_used)
+
+    @staticmethod
+    def _extract_message_text(raw: str, *, log_label: str) -> str:
+        parsed = extract_json_object(raw) or {}
+        parsed_message = str(parsed.get("message_text", "")).strip()
+        if parsed_message:
+            logger.info("worldview_extract_message_text parsed_json label=%s raw_len=%s", log_label, len(raw))
+            return parsed_message
+        fallback = raw[:1200] or "No output generated."
+        logger.warning(
+            "worldview_extract_message_text fallback_raw label=%s raw_len=%s fallback_len=%s",
+            log_label,
+            len(raw),
+            len(fallback),
+        )
+        return fallback
 
     def _build_response(
         self,
@@ -402,6 +429,7 @@ class ArenaService:
             evidence_context=a_context,
             evidence_refs=a_refs,
             turn_role=a_turn_role,
+            round_index=state.round_index + 1,
             dialogue_history=a_history,
             reply_target=a_reply_target,
             counterfactual=counterfactual,
@@ -423,6 +451,7 @@ class ArenaService:
             evidence_context=b_context,
             evidence_refs=b_refs,
             turn_role="reply",
+            round_index=state.round_index + 1,
             dialogue_history=self._format_dialogue_history(updated_history[:-1]),
             reply_target=self._format_turn(a_turn),
             counterfactual=counterfactual,

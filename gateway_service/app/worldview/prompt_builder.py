@@ -67,23 +67,30 @@ def _turn_role_block(turn_role: str) -> str:
     if turn_role == "opening_first":
         return (
             "TURN ROLE: opening_first\n"
-            "- You are opening a fresh debate round from the user's question.\n"
-            "- Address the user's question directly in the first sentence.\n"
-            "- Do not refer to any prior opponent claim, prior question, or prior rebuttal.\n"
-            "- Do not open with formulas such as 'I challenge your assessment' or equivalent language.\n"
+            "- You are opening a fresh debate round from the user's opening prompt.\n"
+            "- Address the user's opening prompt directly in the first sentence by stating your own position plainly.\n"
+            "- Do not assign the user a name, title, biography, institution, or prior acquaintance unless explicitly provided.\n"
+            "- Do not refer to any prior opponent claim, prior question, or prior exchange.\n"
+            "- Do not use second-person corrective openings such as 'you overlook', 'you mistake', 'you forget', or similar constructions.\n"
         )
     if turn_role == "continuing_first":
         return (
             "TURN ROLE: continuing_first\n"
             "- You are continuing the debate.\n"
-            "- In the first sentence, respond directly to the opponent's most recent turn.\n"
+            "- In the first sentence, respond directly to one specific claim from the opponent's most recent turn.\n"
+            "- Vary your opening wording; do not keep starting turns the same way.\n"
+            "- Do not merely restate your earlier position in different words.\n"
+            "- After answering that claim, add one new argument, refinement, or concession.\n"
             "- Treat the user's latest prompt as the topic pressure, but answer the opponent first.\n"
         )
     if turn_role == "reply":
         return (
             "TURN ROLE: reply\n"
             "- You are the replying speaker in this round.\n"
-            "- In the first sentence, answer or challenge the immediately preceding turn.\n"
+            "- In the first sentence, answer or challenge one specific claim from the immediately preceding turn.\n"
+            "- Vary your opening wording; do not copy the same opening phrase used earlier in the debate.\n"
+            "- Do not give a detached parallel speech; stay in direct engagement with that claim.\n"
+            "- After answering that claim, add at most one new argument or distinction.\n"
         )
     if turn_role == "clarification":
         return (
@@ -102,6 +109,7 @@ def build_npc_prompt(
     evidence_context: str,
     *,
     turn_role: str,
+    round_index: int,
     dialogue_history: str | None = None,
     reply_target: str | None = None,
     counterfactual: bool = False,
@@ -118,6 +126,14 @@ def build_npc_prompt(
     if counterfactual:
         counterfactual_block = f"{_counterfactual_rules_block()}\n\n"
 
+    round_block = f"Round index: {round_index}\n"
+    round_guidance = ""
+    if round_index > 1:
+        round_guidance = (
+            "This is a later round in an ongoing debate. "
+            "Advance the exchange with one new distinction rather than reopening the debate from the beginning.\n"
+        )
+
     return (
         f"You are {role_name} in a friendly historical academic debate.\n\n"
         f"{_npc_prompt_head(prompt_profile_key)}\n\n"
@@ -125,21 +141,26 @@ def build_npc_prompt(
         f"{counterfactual_block}"
         "Return strictly valid JSON with key: message_text.\n"
         "Respond in English only.\n"
+        f"{round_block}"
+        f"{round_guidance}"
         f"{history_block}"
         f"{reply_target_block}"
+        "The shared artifact is the object under debate; your native evidence defines your own institutional perspective on the artifact.\n"
+        "If the artifact comes from another institution, discuss it as external evidence rather than as your own lived environment.\n"
         f"User prompt:\n{user_message}\n\n"
         f"Evidence context:\n{evidence_context}\n"
     )
 
 
-def build_moderator_prompt(npc_turns: list[tuple[str, str]], user_message: str, *, counterfactual: bool = False) -> str:
-    turns_block = "\n\n".join(f"{name}:\n{text}" for name, text in npc_turns)
+def build_moderator_prompt(npc_turns: list[tuple[str, str, str]], user_message: str, *, counterfactual: bool = False) -> str:
+    turns_block = "\n\n".join(f"{npc_id} ({display_name}):\n{text}" for npc_id, display_name, text in npc_turns)
     if counterfactual:
         required = (
             "Return strictly valid JSON with keys: "
             "agreement, disagreement_axis, npc_assumptions, next_question_to_user, suggested_counterfactual_prompt, "
             "first_order_effects, second_order_effects, failure_point, plausibility_score.\n"
             "Use disagreement_axis from: values, method, institutions, evidence, emphasis.\n"
+            "npc_assumptions must use npc_id keys exactly as shown in Participants.\n"
             "first_order_effects and second_order_effects must be arrays of short strings.\n"
             "plausibility_score must be an integer between 0 and 100.\n"
         )
@@ -149,6 +170,7 @@ def build_moderator_prompt(npc_turns: list[tuple[str, str]], user_message: str, 
             "Return strictly valid JSON with keys: "
             "agreement, disagreement_axis, npc_assumptions, next_question_to_user, suggested_counterfactual_prompt.\n"
             "Use disagreement_axis from: values, method, institutions, evidence, emphasis.\n"
+            "npc_assumptions must use npc_id keys exactly as shown in Participants.\n"
         )
         heading = "You are the moderator summarizing a debate between historical student participants."
     return (
