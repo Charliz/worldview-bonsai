@@ -3,7 +3,7 @@ npcs:
     display_name: Cambridge Student
     pack_id: cambridge_1820_1914
     prompt_profile_key: cambridge
-    candidate_count: 3
+    candidate_count: 1
     enabled: true
 
   - npc_id: heidelberg

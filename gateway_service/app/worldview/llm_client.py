@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-import re
+from typing import Any
 
 import httpx
 from app.core.config import (
@@ -22,19 +22,31 @@ def get_inference_service_url(model: str) -> str:
     return f"http://{service_name}:8000"
 
 
-async def generate_text(system_prompt: str, user_prompt: str, model: str | None = None) -> str:
+async def generate_text(
+    system_prompt: str,
+    user_prompt: str,
+    model: str | None = None,
+    *,
+    response_format: dict[str, Any] | None = None,
+    max_tokens: int | None = None,
+) -> str:
     inference_service_url = get_inference_service_url(model or WORLDVIEW_MODEL)
 
     async with httpx.AsyncClient(timeout=httpx.Timeout(WORLDVIEW_HTTP_TIMEOUT_SECONDS)) as client:
         try:
+            payload: dict[str, Any] = {
+                "message": user_prompt,
+                "chat_history": [
+                    {"role": "system", "text": system_prompt},
+                ],
+            }
+            if response_format is not None:
+                payload["response_format"] = response_format
+            if max_tokens is not None:
+                payload["max_tokens"] = max_tokens
             response = await client.post(
                 f"{inference_service_url}/chat/",
-                json={
-                    "message": user_prompt,
-                    "chat_history": [
-                        {"role": "system", "text": system_prompt},
-                    ],
-                },
+                json=payload,
             )
         except httpx.ConnectError as exc:
             raise HTTPException(status_code=502, detail="Failed to connect to inference service") from exc
@@ -54,16 +66,6 @@ def extract_json_object(text: str) -> dict | None:
 
     try:
         parsed = json.loads(text)
-        return parsed if isinstance(parsed, dict) else None
-    except json.JSONDecodeError:
-        pass
-
-    match = re.search(r"\{.*\}", text, flags=re.DOTALL)
-    if not match:
-        return None
-
-    try:
-        parsed = json.loads(match.group(0))
         return parsed if isinstance(parsed, dict) else None
     except json.JSONDecodeError:
         return None

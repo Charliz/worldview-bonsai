@@ -139,7 +139,7 @@ def build_npc_prompt(
         f"{_npc_prompt_head(prompt_profile_key)}\n\n"
         f"{_turn_role_block(turn_role)}\n\n"
         f"{counterfactual_block}"
-        "Return strictly valid JSON with key: message_text.\n"
+        "Return valid JSON matching the requested schema.\n"
         "Respond in English only.\n"
         f"{round_block}"
         f"{round_guidance}"
@@ -156,9 +156,7 @@ def build_moderator_prompt(npc_turns: list[tuple[str, str, str]], user_message: 
     turns_block = "\n\n".join(f"{npc_id} ({display_name}):\n{text}" for npc_id, display_name, text in npc_turns)
     if counterfactual:
         required = (
-            "Return strictly valid JSON with keys: "
-            "agreement, disagreement_axis, npc_assumptions, next_question_to_user, suggested_counterfactual_prompt, "
-            "first_order_effects, second_order_effects, failure_point, plausibility_score.\n"
+            "Return valid JSON matching the requested schema.\n"
             "Use disagreement_axis from: values, method, institutions, evidence, emphasis.\n"
             "npc_assumptions must use npc_id keys exactly as shown in Participants.\n"
             "first_order_effects and second_order_effects must be arrays of short strings.\n"
@@ -167,8 +165,7 @@ def build_moderator_prompt(npc_turns: list[tuple[str, str, str]], user_message: 
         heading = "You are the moderator summarizing a counterfactual debate."
     else:
         required = (
-            "Return strictly valid JSON with keys: "
-            "agreement, disagreement_axis, npc_assumptions, next_question_to_user, suggested_counterfactual_prompt.\n"
+            "Return valid JSON matching the requested schema.\n"
             "Use disagreement_axis from: values, method, institutions, evidence, emphasis.\n"
             "npc_assumptions must use npc_id keys exactly as shown in Participants.\n"
         )
@@ -188,7 +185,7 @@ def build_clarification_npc_prompt(role_name: str, prompt_profile_key: str, mode
         f"You are {role_name} in a historical debate.\n\n"
         f"{_npc_prompt_head(prompt_profile_key)}\n\n"
         f"{_turn_role_block('clarification')}\n\n"
-        "Return strictly valid JSON with key: message_text.\n"
-        "message_text must include at least one direct functional clarification question.\n"
+        "Return valid JSON matching the requested schema.\n"
+        "Include at least one direct functional clarification question in your turn.\n"
         f"Unfamiliar terms:\n{terms}\n"
     )

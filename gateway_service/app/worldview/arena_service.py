@@ -2,6 +2,12 @@ from __future__ import annotations
 
 import logging
 
+from app.core.config import (
+    WORLDVIEW_CLARIFICATION_MAX_TOKENS,
+    WORLDVIEW_MODERATOR_COUNTERFACTUAL_MAX_TOKENS,
+    WORLDVIEW_MODERATOR_MAX_TOKENS,
+    WORLDVIEW_NPC_MAX_TOKENS,
+)
 from app.schemas.worldview import (
     ArenaAction,
     ArenaRespondResponse,
@@ -28,8 +34,38 @@ from app.worldview.state.dialogue_state import DialogueTurn, dialogue_state_stor
 from app.worldview.state.thread_state import DebateThreadState, thread_state_store
 from app.worldview.style_drift import compute_style_drift, detect_modern_leaks
 from app.worldview.types import RetrievedChunk
+from fastapi import HTTPException
 
 logger = logging.getLogger(__name__)
+
+
+def _json_schema_response_format(*, name: str, schema: dict) -> dict:
+    return {
+        "type": "json_schema",
+        "json_schema": {
+            "name": name,
+            "strict": True,
+            "schema": schema,
+        },
+    }
+
+
+def _npc_turn_response_format() -> dict:
+    return _json_schema_response_format(
+        name="npc_turn",
+        schema={
+            "type": "object",
+            "properties": {
+                "message_text": {"type": "string", "minLength": 1},
+            },
+            "required": ["message_text"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def _moderator_response_format() -> dict:
+    return {"type": "json_object"}
 
 
 class ArenaService:
@@ -128,6 +164,7 @@ class ArenaService:
         evidence_context: str,
         evidence_refs: list[EvidenceRef],
         turn_role: str,
+        round_index: int,
         dialogue_history: str | None = None,
         reply_target: str | None = None,
         counterfactual: bool = False,
@@ -147,7 +184,12 @@ class ArenaService:
             reply_target=reply_target,
             counterfactual=counterfactual,
         )
-        raw = await generate_text(system_prompt=system_prompt, user_prompt=prompt)
+        raw = await generate_text(
+            system_prompt=system_prompt,
+            user_prompt=prompt,
+            response_format=_npc_turn_response_format(),
+            max_tokens=WORLDVIEW_NPC_MAX_TOKENS,
+        )
         message_text = self._extract_message_text(raw, log_label=f"npc:{role_name}")
         return NPCPayload(
             message_text=message_text,
@@ -169,7 +211,12 @@ class ArenaService:
             prompt_profile_key=prompt_profile_key,
             modern_terms=modern_terms,
         )
-        raw = await generate_text(system_prompt=system_prompt, user_prompt=prompt)
+        raw = await generate_text(
+            system_prompt=system_prompt,
+            user_prompt=prompt,
+            response_format=_npc_turn_response_format(),
+            max_tokens=WORLDVIEW_CLARIFICATION_MAX_TOKENS,
+        )
         message_text = self._extract_message_text(raw, log_label=f"clarification:{role_name}")
         return NPCPayload(
             message_text=message_text,
@@ -222,8 +269,17 @@ class ArenaService:
             user_message=user_message,
             counterfactual=counterfactual,
         )
-        raw = await generate_text(system_prompt=system_prompt, user_prompt=prompt)
-        parsed = extract_json_object(raw) or {}
+        raw = await generate_text(
+            system_prompt=system_prompt,
+            user_prompt=prompt,
+            response_format=_moderator_response_format(),
+            max_tokens=(
+                WORLDVIEW_MODERATOR_COUNTERFACTUAL_MAX_TOKENS
+                if counterfactual
+                else WORLDVIEW_MODERATOR_MAX_TOKENS
+            ),
+        )
+        parsed = self._extract_structured_json(raw, log_label=f"moderator:{'counterfactual' if counterfactual else 'debate'}")
         npc_assumptions = {
             key: value
             for key, value in (parsed.get("npc_assumptions") or {}).items()
@@ -266,19 +322,44 @@ class ArenaService:
 
     @staticmethod
     def _extract_message_text(raw: str, *, log_label: str) -> str:
-        parsed = extract_json_object(raw) or {}
+        parsed = ArenaService._extract_structured_json(raw, log_label=log_label)
         parsed_message = str(parsed.get("message_text", "")).strip()
         if parsed_message:
-            logger.info("worldview_extract_message_text parsed_json label=%s raw_len=%s", log_label, len(raw))
             return parsed_message
-        fallback = raw[:1200] or "No output generated."
         logger.warning(
-            "worldview_extract_message_text fallback_raw label=%s raw_len=%s fallback_len=%s",
+            "worldview_extract_message_text missing_message_text label=%s raw_len=%s",
             log_label,
             len(raw),
-            len(fallback),
         )
-        return fallback
+        raise HTTPException(status_code=502, detail="Inference service returned invalid structured output")
+
+    @staticmethod
+    def _extract_structured_json(raw: str, *, log_label: str) -> dict:
+        parsed = extract_json_object(raw)
+        if parsed is not None:
+            logger.info("worldview_extract_structured_json parsed_json label=%s raw_len=%s", log_label, len(raw))
+            return parsed
+        if log_label.startswith("moderator:"):
+            head_preview = raw[:400].replace("\n", "\\n")
+            tail_preview = raw[-400:].replace("\n", "\\n") if len(raw) > 400 else head_preview
+            # TODO: Remove these moderator parse-failure diagnostics after the raw output shape is understood.
+            logger.warning(
+                (
+                    "worldview_extract_structured_json invalid_json_moderator "
+                    "label=%s raw_len=%s starts_with_brace=%s ends_with_brace=%s "
+                    "contains_code_fence=%s contains_message_text_label=%s head_preview=%r tail_preview=%r"
+                ),
+                log_label,
+                len(raw),
+                raw.lstrip().startswith("{"),
+                raw.rstrip().endswith("}"),
+                "```" in raw,
+                "message_text:" in raw,
+                head_preview,
+                tail_preview,
+            )
+        logger.warning("worldview_extract_structured_json invalid_json label=%s raw_len=%s", log_label, len(raw))
+        raise HTTPException(status_code=502, detail="Inference service returned invalid structured output")
 
     def _build_response(
         self,

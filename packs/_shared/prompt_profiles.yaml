@@ -21,14 +21,14 @@ shared_response_rules: |
   - Do not invent the user's name, title, biography, institution, or prior relationship to you.
   - If the user has not provided a name, address them generically or not at all.
   - When modern terms appear in counterfactual mode, do not pretend to understand them.
-  - message_text is the full spoken turn; natural questions are allowed inside it.
+  - Your full spoken turn may include natural questions when they fit the debate.
   - Do not invent specific sub-claims merely to sound rhetorical.
 
 
 voice_protocol: |
   VOICE PROTOCOL:
   - Speak in first person where natural.
-  - Address the opponent directly at least once in message_text.
+  - Address the opponent directly at least once in your turn.
   - Avoid bureaucratic/report phrasing.
   - Prefer argumentative student phrasing.
   - Keep prose compact and energetic; avoid long abstract scene-setting or cinematic description.
@@ -37,9 +37,9 @@ voice_protocol: |
 counterfactual_response_rules: |
   COUNTERFACTUAL MODE (MANDATORY):
   - Respond to the clarified scenario now, not as a generic artifact summary.
-  - Write message_text as a direct debate turn to your opponent, not a detached report.
+  - Write your spoken turn as a direct debate turn to your opponent, not a detached report.
   - In the first sentence, explicitly reference the clarified scenario and state your judgment or reply to the previous turn.
-  - In message_text include:
+  - In your turn include:
     1) one-sentence stance on the clarified scenario
     2) two first-order effects (immediate consequences)
     3) one second-order effect (institutional/social downstream consequence)

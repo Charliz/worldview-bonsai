@@ -3,6 +3,8 @@ from pathlib import Path
 import sys
 from unittest.mock import AsyncMock, patch
 
+from fastapi import HTTPException
+
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -357,6 +359,12 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
                 action=ArenaAction.continue_round,
                 user_message=None,
             )
+
+    def test_extract_message_text_raises_on_invalid_structured_output(self) -> None:
+        service = ArenaService()
+        with self.assertRaises(HTTPException) as ctx:
+            service._extract_message_text("message_text: not json", log_label="npc:test")
+        self.assertEqual(ctx.exception.status_code, 502)
 
 
 if __name__ == "__main__":

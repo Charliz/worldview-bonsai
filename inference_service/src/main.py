@@ -1,5 +1,6 @@
 import logging
 import os
+from typing import Any
 
 import openai
 from fastapi import FastAPI, HTTPException
@@ -37,6 +38,8 @@ class Message(BaseModel):
 class ChatRequest(BaseModel):
     message: str
     chat_history: list[Message]
+    response_format: dict[str, Any] | None = None
+    max_tokens: int | None = None
 
 
 class ChatResponse(BaseModel):
@@ -46,9 +49,9 @@ class ChatResponse(BaseModel):
 @app.post("/chat/")
 async def chat_gpt(chat_request: ChatRequest) -> ChatResponse:
     try:
-        response = client.chat.completions.create(
-            model=model_name,
-            messages=[
+        request_kwargs: dict[str, Any] = {
+            "model": model_name,
+            "messages": [
                 {"role": "system", "content": "You are a helpful assistant."},
                 *[
                     {"role": msg.role, "content": msg.text}
@@ -56,6 +59,14 @@ async def chat_gpt(chat_request: ChatRequest) -> ChatResponse:
                 ],
                 {"role": "user", "content": chat_request.message},
             ],
+        }
+        if chat_request.response_format is not None:
+            request_kwargs["response_format"] = chat_request.response_format
+        if chat_request.max_tokens is not None:
+            request_kwargs["max_tokens"] = chat_request.max_tokens
+
+        response = client.chat.completions.create(
+            **request_kwargs,
         )
         return ChatResponse(response=response.choices[0].message.content)
     except openai.OpenAIError as e:
