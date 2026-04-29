@@ -96,16 +96,20 @@ def _turn_role_block(turn_role: str) -> str:
         return (
             "TURN ROLE: counterfactual_first\n"
             "- You are opening a counterfactual round from the user's hypothetical.\n"
-            "- In the first sentence, answer the user's counterfactual directly from your own institutional worldview.\n"
+            "- Open by giving your judgment on the hypothetical from your own institutional worldview.\n"
+            "- Vary your opening wording. Do not mirror the previous speaker’s opening structure or mechanically restate the user’s prompt.\n"
             "- Do not answer the previous opponent turn before answering the counterfactual.\n"
+            "- Keep the turn to: direct judgment, one immediate consequence, one deeper institutional implication.\n"
             "- Use prior debate history only after your direct answer, to sharpen contrast when useful.\n"
         )
     if turn_role == "counterfactual_reply":
         return (
             "TURN ROLE: counterfactual_reply\n"
             "- You are replying in a counterfactual round.\n"
-            "- In the first sentence, answer the user's counterfactual directly from your own institutional worldview.\n"
-            "- Then engage the immediately preceding speaker's interpretation of the counterfactual.\n"
+            "- Open by answering the user's counterfactual directly from your own institutional worldview.\n"
+            "- Vary your opening wording. Do not mirror the previous speaker’s opening structure or mechanically restate the user’s prompt.\n"
+            "- Then engage one concrete claim from the immediately preceding speaker's interpretation of the counterfactual.\n"
+            "- Keep the turn to: direct judgment, one response to the previous speaker, one consequence.\n"
             "- Do not let the older debate topic displace the user's hypothetical.\n"
         )
     if turn_role == "clarification":
@@ -132,7 +136,11 @@ def build_npc_prompt(
 ) -> str:
     history_block = ""
     if dialogue_history and dialogue_history.strip():
-        history_block = f"Recent dialogue history:\n{dialogue_history.strip()}\n\n"
+        history_block = (
+            "Recent dialogue history for continuity and variation:\n"
+            f"{dialogue_history.strip()}\n"
+            "Use this history to stay responsive, but do not repeat your own recent wording or symbolic cluster unless adding a new angle.\n\n"
+        )
 
     reply_target_block = ""
     if reply_target and reply_target.strip():
@@ -175,8 +183,12 @@ def build_moderator_prompt(npc_turns: list[tuple[str, str, str]], user_message: 
             "Return valid JSON matching the requested schema.\n"
             "Use disagreement_axis from: values, method, institutions, evidence, emphasis.\n"
             "npc_assumptions must use npc_id keys exactly as shown in Participants.\n"
-            "first_order_effects and second_order_effects must be arrays of short strings.\n"
+            "agreement must be one short sentence, or exactly \"No substantive agreement.\".\n"
+            "first_order_effects must be exactly 2 short strings.\n"
+            "second_order_effects must be exactly 1 short string.\n"
+            "failure_point must be one short string.\n"
             "plausibility_score must be an integer between 0 and 100.\n"
+            "For completed counterfactual rounds, do not return null or empty arrays for agreement, first_order_effects, second_order_effects, failure_point, or plausibility_score.\n"
         )
         heading = "You are the moderator summarizing a counterfactual debate."
     else:

@@ -89,6 +89,59 @@ def _moderator_response_format() -> dict:
     return {"type": "json_object"}
 
 
+def _moderator_counterfactual_response_format(npc_ids: list[str]) -> dict:
+    return _json_schema_response_format(
+        name="counterfactual_moderator",
+        schema={
+            "type": "object",
+            "properties": {
+                "agreement": {"type": "string", "minLength": 1},
+                "disagreement_axis": {
+                    "type": "string",
+                    "enum": ["values", "method", "institutions", "evidence", "emphasis"],
+                },
+                "npc_assumptions": {
+                    "type": "object",
+                    "properties": {
+                        npc_id: {"type": "string", "minLength": 1}
+                        for npc_id in npc_ids
+                    },
+                    "required": npc_ids,
+                    "additionalProperties": False,
+                },
+                "next_question_to_user": {"type": "string", "minLength": 1},
+                "suggested_counterfactual_prompt": {"type": "string", "minLength": 1},
+                "first_order_effects": {
+                    "type": "array",
+                    "items": {"type": "string", "minLength": 1},
+                    "minItems": 2,
+                    "maxItems": 2,
+                },
+                "second_order_effects": {
+                    "type": "array",
+                    "items": {"type": "string", "minLength": 1},
+                    "minItems": 1,
+                    "maxItems": 1,
+                },
+                "failure_point": {"type": "string", "minLength": 1},
+                "plausibility_score": {"type": "integer", "minimum": 0, "maximum": 100},
+            },
+            "required": [
+                "agreement",
+                "disagreement_axis",
+                "npc_assumptions",
+                "next_question_to_user",
+                "suggested_counterfactual_prompt",
+                "first_order_effects",
+                "second_order_effects",
+                "failure_point",
+                "plausibility_score",
+            ],
+            "additionalProperties": False,
+        },
+    )
+
+
 class ArenaService:
     def __init__(self) -> None:
         self.retrieval_store = KeywordRetrievalStore()
@@ -360,9 +413,18 @@ class ArenaService:
         raw = await generate_text(
             system_prompt=system_prompt,
             user_prompt=prompt,
-            response_format=_moderator_response_format(),
+            response_format=(
+                _moderator_counterfactual_response_format([turn.npc_id for turn in npc_turns])
+                if counterfactual
+                else _moderator_response_format()
+            ),
         )
         parsed = self._extract_structured_json(raw, log_label=f"moderator:{'counterfactual' if counterfactual else 'debate'}")
+        if counterfactual:
+            self._validate_counterfactual_moderator_payload(
+                parsed,
+                expected_npc_ids=[turn.npc_id for turn in npc_turns],
+            )
         npc_assumptions = {
             key: value
             for key, value in (parsed.get("npc_assumptions") or {}).items()
@@ -396,6 +458,33 @@ class ArenaService:
             _clean_opt(parsed.get("failure_point")),
             _to_int_range(parsed.get("plausibility_score"), min_value=0, max_value=100),
         )
+
+    @staticmethod
+    def _validate_counterfactual_moderator_payload(parsed: dict, *, expected_npc_ids: list[str]) -> None:
+        first_order = parsed.get("first_order_effects")
+        second_order = parsed.get("second_order_effects")
+        assumptions = parsed.get("npc_assumptions")
+        required_strings = [
+            "agreement",
+            "failure_point",
+            "next_question_to_user",
+            "suggested_counterfactual_prompt",
+        ]
+        missing_string = any(not isinstance(parsed.get(key), str) or not parsed[key].strip() for key in required_strings)
+        valid_effects = (
+            isinstance(first_order, list)
+            and len([item for item in first_order if isinstance(item, str) and item.strip()]) == 2
+            and isinstance(second_order, list)
+            and len([item for item in second_order if isinstance(item, str) and item.strip()]) == 1
+        )
+        valid_score = isinstance(parsed.get("plausibility_score"), int) and 0 <= parsed["plausibility_score"] <= 100
+        valid_assumptions = (
+            isinstance(assumptions, dict)
+            and all(isinstance(assumptions.get(npc_id), str) and assumptions[npc_id].strip() for npc_id in expected_npc_ids)
+        )
+        if missing_string or not valid_effects or not valid_score or not valid_assumptions:
+            logger.warning("worldview_counterfactual_moderator invalid_structured_payload")
+            raise HTTPException(status_code=502, detail="Inference service returned invalid structured output")
 
     def _remaining_rounds(self, state: DebateThreadState) -> int:
         return max(0, state.max_rounds - state.round_index)

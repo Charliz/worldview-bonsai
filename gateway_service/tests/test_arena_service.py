@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.schemas.worldview import ArenaAction, ModeratorPayload, NPCPayload, StyleDriftPayload, ThreadStatus
+from app.schemas.worldview import ArenaAction, ModeratorPayload, NPCPayload, NPCTurnPayload, StyleDriftPayload, ThreadStatus
 from app.worldview.arena_service import ArenaService
 from app.worldview.artifact_service import ArtifactRecord
 from app.worldview.npc_registry import NPCProfile
@@ -21,6 +21,17 @@ from app.worldview.types import RetrievedChunk
 
 def _turn(response, npc_id: str):
     return next(turn for turn in response.npc_turns if turn.npc_id == npc_id)
+
+
+def _npc_turn_payload(npc_id: str, message: str) -> NPCTurnPayload:
+    return NPCTurnPayload(
+        npc_id=npc_id,
+        display_name=f"{npc_id.title()} Student",
+        pack_id=f"{npc_id}_pack",
+        message_text=message,
+        evidence=[],
+        style_drift=StyleDriftPayload(modern_leak_flags=[], heuristic_score=1, london_judge_score=None),
+    )
 
 
 class TestArenaService(unittest.IsolatedAsyncioTestCase):
@@ -477,6 +488,58 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         service = ArenaService()
         with self.assertRaises(HTTPException) as ctx:
             service._extract_message_text("message_text: not json", log_label="npc:test")
+        self.assertEqual(ctx.exception.status_code, 502)
+
+    async def test_moderator_response_format_is_strict_only_for_counterfactual(self) -> None:
+        service = ArenaService()
+        turns = [
+            _npc_turn_payload("cambridge", "Cambridge turn"),
+            _npc_turn_payload("heidelberg", "Heidelberg turn"),
+        ]
+        debate_raw = (
+            '{"agreement":"A","disagreement_axis":"values",'
+            '"npc_assumptions":{"cambridge":"A","heidelberg":"B"},'
+            '"next_question_to_user":"Q?","suggested_counterfactual_prompt":"What if?"}'
+        )
+        counterfactual_raw = (
+            '{"agreement":"A","disagreement_axis":"values",'
+            '"npc_assumptions":{"cambridge":"A","heidelberg":"B"},'
+            '"next_question_to_user":"Q?","suggested_counterfactual_prompt":"What if?",'
+            '"first_order_effects":["f1","f2"],"second_order_effects":["s1"],'
+            '"failure_point":"bottleneck","plausibility_score":55}'
+        )
+
+        with patch("app.worldview.arena_service.generate_text", new=AsyncMock(side_effect=[debate_raw, counterfactual_raw])) as mock_generate:
+            await service._generate_moderator(npc_turns=turns, user_message="Debate this", counterfactual=False)
+            await service._generate_moderator(npc_turns=turns, user_message="What if?", counterfactual=True)
+
+        debate_format = mock_generate.await_args_list[0].kwargs["response_format"]
+        counterfactual_format = mock_generate.await_args_list[1].kwargs["response_format"]
+        self.assertEqual(debate_format, {"type": "json_object"})
+        self.assertEqual(counterfactual_format["type"], "json_schema")
+        schema = counterfactual_format["json_schema"]["schema"]
+        self.assertEqual(schema["properties"]["first_order_effects"]["minItems"], 2)
+        self.assertEqual(schema["properties"]["second_order_effects"]["minItems"], 1)
+        self.assertEqual(schema["properties"]["npc_assumptions"]["required"], ["cambridge", "heidelberg"])
+
+    async def test_counterfactual_moderator_rejects_missing_analysis_fields(self) -> None:
+        service = ArenaService()
+        turns = [
+            _npc_turn_payload("cambridge", "Cambridge turn"),
+            _npc_turn_payload("heidelberg", "Heidelberg turn"),
+        ]
+        raw = (
+            '{"agreement":"A","disagreement_axis":"values",'
+            '"npc_assumptions":{"cambridge":"A","heidelberg":"B"},'
+            '"next_question_to_user":"Q?","suggested_counterfactual_prompt":"What if?",'
+            '"first_order_effects":[],"second_order_effects":[],'
+            '"failure_point":null,"plausibility_score":null}'
+        )
+
+        with patch("app.worldview.arena_service.generate_text", new=AsyncMock(return_value=raw)):
+            with self.assertRaises(HTTPException) as ctx:
+                await service._generate_moderator(npc_turns=turns, user_message="What if?", counterfactual=True)
+
         self.assertEqual(ctx.exception.status_code, 502)
 
 
