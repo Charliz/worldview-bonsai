@@ -309,6 +309,119 @@ class TestArenaService(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.plausibility_score, 62)
         self.assertIsNotNone(response.moderator_translation)
 
+    async def test_counterfactual_round_uses_pivot_roles_and_targets(self) -> None:
+        service = ArenaService()
+        artifact = self._artifact()
+        calls = []
+
+        async def fake_best_of_k(**kwargs):
+            calls.append(kwargs)
+            return NPCPayload(
+                message_text=f"turn-{len(calls)}",
+                evidence=kwargs["evidence_refs"],
+                style_drift=StyleDriftPayload(modern_leak_flags=[], heuristic_score=2, london_judge_score=None),
+            )
+
+        with (
+            patch.object(service, "_retrieve_supporting_chunks", return_value=[]),
+            patch.object(service, "_generate_best_of_k", new=AsyncMock(side_effect=fake_best_of_k)),
+            patch.object(
+                service,
+                "_generate_moderator",
+                new=AsyncMock(return_value=(ModeratorPayload(agreement="A", disagreement_axis="method"), ["f1"], ["s1"], "bottleneck", 62)),
+            ),
+        ):
+            await service.respond(
+                session_id="s_cf",
+                session_npc_ids=["cambridge", "heidelberg"],
+                artifact=artifact,
+                action=ArenaAction.start,
+                user_message="Debate this artifact",
+            )
+            calls.clear()
+            await service.respond(
+                session_id="s_cf",
+                session_npc_ids=["cambridge", "heidelberg"],
+                artifact=artifact,
+                action=ArenaAction.counterfactual,
+                user_message="What if women could attend universities on an equal basis with men?",
+            )
+
+        self.assertEqual(calls[0]["turn_role"], "counterfactual_first")
+        self.assertIsNone(calls[0]["reply_target"])
+        self.assertEqual(calls[1]["turn_role"], "counterfactual_reply")
+        self.assertEqual(calls[1]["reply_target"], "Cambridge Student (cambridge):\nturn-1")
+
+    async def test_continue_after_counterfactual_keeps_counterfactual_prompt(self) -> None:
+        service = ArenaService()
+        artifact = self._artifact()
+        calls = []
+
+        async def fake_best_of_k(**kwargs):
+            calls.append(kwargs)
+            return NPCPayload(
+                message_text=f"turn-{len(calls)}",
+                evidence=kwargs["evidence_refs"],
+                style_drift=StyleDriftPayload(modern_leak_flags=[], heuristic_score=2, london_judge_score=None),
+            )
+
+        with (
+            patch.object(service, "_retrieve_supporting_chunks", return_value=[]),
+            patch.object(service, "_generate_best_of_k", new=AsyncMock(side_effect=fake_best_of_k)),
+            patch.object(
+                service,
+                "_generate_moderator",
+                new=AsyncMock(return_value=(ModeratorPayload(agreement="A", disagreement_axis="method"), ["f1"], ["s1"], "bottleneck", 62)),
+            ),
+        ):
+            await service.respond(
+                session_id="s_cf",
+                session_npc_ids=["cambridge", "heidelberg"],
+                artifact=artifact,
+                action=ArenaAction.start,
+                user_message="Debate this artifact",
+            )
+            await service.respond(
+                session_id="s_cf",
+                session_npc_ids=["cambridge", "heidelberg"],
+                artifact=artifact,
+                action=ArenaAction.counterfactual,
+                user_message="What if women could attend universities on an equal basis with men?",
+            )
+            calls.clear()
+            await service.respond(
+                session_id="s_cf",
+                session_npc_ids=["cambridge", "heidelberg"],
+                artifact=artifact,
+                action=ArenaAction.continue_round,
+                user_message=None,
+            )
+
+        self.assertEqual(calls[0]["turn_role"], "continuing_first")
+        self.assertEqual(calls[1]["turn_role"], "reply")
+        self.assertTrue(all("women could attend universities" in call["user_message"] for call in calls))
+
+    def test_counterfactual_retrieval_query_prioritizes_user_counterfactual(self) -> None:
+        service = ArenaService()
+        artifact = self._artifact()
+        user_message = "What if women could attend universities on an equal basis with men?"
+        npc = NPCProfile(
+            npc_id="cambridge",
+            display_name="Cambridge Student",
+            pack_id="cambridge_1820_1914",
+            prompt_profile_key="cambridge",
+            candidate_count=1,
+            enabled=True,
+        )
+
+        query = service._build_counterfactual_retrieval_intent(artifact, user_message, npc=npc).query
+
+        self.assertTrue(query.startswith(user_message))
+        self.assertIn("Title", query)
+        self.assertIn("women", query)
+        self.assertIn("universities", query)
+        self.assertIn("cambridge", query)
+
     async def test_reset_clears_artifact_thread_and_requires_new_start(self) -> None:
         service = ArenaService()
         artifact = self._artifact()

@@ -51,6 +51,13 @@ class SessionArtifactsResponse(BaseModel):
     artifacts: list[ArtifactSummary]
 
 
+class UserArtifactInput(BaseModel):
+    title: str | None = None
+    text: str
+    tags: list[str] = Field(default_factory=list)
+    source_label: str | None = None
+
+
 class EvidenceRef(BaseModel):
     artifact_id: str | None = None
     chunk_id: str | None = None
@@ -86,9 +93,10 @@ class ModeratorPayload(BaseModel):
 
 
 class ArenaRespondRequest(BaseModel):
-    artifact_id: str
+    artifact_id: str | None = None
     action: ArenaAction
     user_message: str | None = None
+    user_artifact: UserArtifactInput | None = None
 
     @model_validator(mode="after")
     def validate_action_inputs(self) -> "ArenaRespondRequest":
@@ -97,6 +105,12 @@ class ArenaRespondRequest(BaseModel):
             raise ValueError(f"user_message is required for action '{self.action.value}'")
         if self.action in {ArenaAction.continue_round, ArenaAction.reset} and has_message:
             raise ValueError(f"user_message must be omitted for action '{self.action.value}'")
+        if self.action != ArenaAction.start and self.user_artifact is not None:
+            raise ValueError("user_artifact is only valid for action 'start'")
+        if self.action != ArenaAction.start and not self.artifact_id:
+            raise ValueError(f"artifact_id is required for action '{self.action.value}'")
+        if self.action == ArenaAction.start and self.artifact_id and self.user_artifact is not None:
+            raise ValueError("Provide either artifact_id or user_artifact for action 'start', not both")
         return self
 
 

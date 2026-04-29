@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from app.core.security import verify_token
 from app.schemas.worldview import (
+    ArenaAction,
     ArenaRespondRequest,
     ArenaRespondResponse,
     HealthResponse,
@@ -12,10 +13,12 @@ from app.schemas.worldview import (
 )
 from app.worldview.arena_service import arena_service
 from app.worldview.artifact_service import (
+    ArtifactRecord,
     ArtifactValidationError,
     get_artifact_for_npcs,
     list_supported_packs,
     load_artifacts_for_npcs,
+    session_artifact_store,
 )
 from app.worldview.session_store import session_store
 from fastapi import APIRouter, Depends, HTTPException
@@ -75,9 +78,39 @@ async def session_artifacts(session_id: str) -> SessionArtifactsResponse:
                 "teaser": artifact.teaser,
                 "tags": artifact.tags,
             }
-            for artifact in artifacts
+            for artifact in [*artifacts, *session_artifact_store.list_for_session(session_id)]
         ],
     )
+
+
+def _resolve_arena_artifact(session_id: str, npc_ids: list[str], payload: ArenaRespondRequest) -> ArtifactRecord:
+    if payload.action == ArenaAction.start and payload.user_artifact is not None:
+        if not payload.user_artifact.text.strip():
+            raise HTTPException(status_code=422, detail="user_artifact.text cannot be empty")
+        return session_artifact_store.create_user_artifact(
+            session_id=session_id,
+            title=payload.user_artifact.title,
+            text=payload.user_artifact.text,
+            tags=payload.user_artifact.tags,
+            source_label=payload.user_artifact.source_label,
+        )
+
+    if payload.action == ArenaAction.start and not payload.artifact_id:
+        return session_artifact_store.create_topic_artifact(
+            session_id=session_id,
+            user_message=payload.user_message or "",
+        )
+
+    if payload.artifact_id:
+        session_artifact = session_artifact_store.get(session_id=session_id, artifact_id=payload.artifact_id)
+        if session_artifact is not None:
+            return session_artifact
+
+        curated_artifact = get_artifact_for_npcs(npc_ids, payload.artifact_id)
+        if curated_artifact is not None:
+            return curated_artifact
+
+    raise HTTPException(status_code=404, detail="Artifact not found for this session")
 
 
 @router.post(
@@ -91,12 +124,9 @@ async def arena_respond(session_id: str, payload: ArenaRespondRequest) -> ArenaR
         raise HTTPException(status_code=404, detail="Session not found")
 
     try:
-        artifact = get_artifact_for_npcs(session.npc_ids, payload.artifact_id)
+        artifact = _resolve_arena_artifact(session_id, session.npc_ids, payload)
     except ArtifactValidationError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
-
-    if artifact is None:
-        raise HTTPException(status_code=404, detail="Artifact not found for this session")
 
     try:
         return await arena_service.respond(

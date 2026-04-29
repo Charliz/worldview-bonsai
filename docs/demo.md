@@ -10,6 +10,7 @@
 - NPC/prompt configs live in `packs/_shared/npc_profiles.yaml` and `packs/_shared/prompt_profiles.yaml`
 - Gateway is reachable at `http://localhost:8001`.
 - The arena API is action-driven: `start`, `continue`, `counterfactual`, `reset`.
+- A debate can start from a curated artifact, a user-provided source passage, or just a topic; the response returns the `artifact_id` to reuse for later actions.
 
 Set admin header value from `.env`:
 
@@ -18,6 +19,7 @@ ADMIN_KEY_VALUE=$(grep '^ADMIN_KEY=' .env | cut -d= -f2-)
 ```
 
 Think of `/arena/respond` as a round controller:
+
 - `start` opens the debate thread
 - `continue` advances it by one round
 - `counterfactual` redirects it with a hypothetical scenario
@@ -54,7 +56,7 @@ Expected result:
 - Response includes a non-empty `session_id` and `npc_ids`
 - The session is now locked to exactly two NPCs
 
-### 3) List artifacts
+### 3) Optional: list curated artifacts
 
 ```bash
 ARTIFACTS_JSON=$(curl -sS -X GET "http://localhost:8001/sessions/${SESSION_ID}/artifacts" \
@@ -82,15 +84,67 @@ ARTIFACT_ID="cambridge_built_for_the_few"
 
 ### 4) Start debate round
 
+`start` can use one of three inputs:
+
+- curated `artifact_id`
+- `user_artifact`
+- no artifact, in which case the system creates a virtual topic artifact from `user_message`
+
+Always store the returned `artifact_id`; use it for `continue`, `counterfactual`, and `reset`.
+
+Simplest path: start from a topic only.
+
 ```bash
-curl -sS -X POST "http://localhost:8001/sessions/${SESSION_ID}/arena/respond" \
+START_JSON=$(curl -sS -X POST "http://localhost:8001/sessions/${SESSION_ID}/arena/respond" \
+  -H "Authorization: ${ADMIN_KEY_VALUE}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "action":"start",
+    "user_message":"Debate whether strict discipline improves education."
+  }')
+
+ARTIFACT_ID=$(echo "$START_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin)["artifact_id"])')
+echo "$ARTIFACT_ID"
+echo "$START_JSON"
+```
+
+Optional path: start from a user-provided source passage.
+
+```bash
+START_JSON=$(curl -sS -X POST "http://localhost:8001/sessions/${SESSION_ID}/arena/respond" \
+  -H "Authorization: ${ADMIN_KEY_VALUE}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "action":"start",
+    "user_message":"Debate this passage as evidence about university discipline.",
+    "user_artifact":{
+      "title":"User source passage",
+      "text":"Paste a short source passage here.",
+      "tags":["education"],
+      "source_label":"user note"
+    }
+  }')
+
+ARTIFACT_ID=$(echo "$START_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin)["artifact_id"])')
+echo "$ARTIFACT_ID"
+echo "$START_JSON"
+```
+
+Curated artifact path:
+
+```bash
+START_JSON=$(curl -sS -X POST "http://localhost:8001/sessions/${SESSION_ID}/arena/respond" \
   -H "Authorization: ${ADMIN_KEY_VALUE}" \
   -H "Content-Type: application/json" \
   -d "{
     \"artifact_id\":\"${ARTIFACT_ID}\",
     \"action\":\"start\",
     \"user_message\":\"Debate whether strict discipline improves education.\"
-  }"
+  }")
+
+ARTIFACT_ID=$(echo "$START_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin)["artifact_id"])')
+echo "$ARTIFACT_ID"
+echo "$START_JSON"
 ```
 
 Expected result:
@@ -103,6 +157,8 @@ Expected result:
 - `needs_clarification` is `false`
 
 ### 5) Continue the debate
+
+Use the `ARTIFACT_ID` returned by `start`.
 
 ```bash
 curl -sS -X POST "http://localhost:8001/sessions/${SESSION_ID}/arena/respond" \
@@ -122,6 +178,10 @@ Expected result:
 - The first NPC answers the previous round’s second NPC, then the second NPC replies
 
 ### 6) Counterfactual intervention (same session/artifact)
+
+Use the `ARTIFACT_ID` returned by `start`.
+
+Counterfactual retrieval is handled internally. The user only provides the hypothetical; the backend builds the retrieval query from the counterfactual, active artifact/topic, and NPC profile context.
 
 First turn: user asks a counterfactual with a modern term. Clarification is expected.
 
@@ -176,6 +236,8 @@ Fallback behavior:
 
 ### 7) Reset the artifact thread
 
+Use the `ARTIFACT_ID` returned by `start`.
+
 ```bash
 curl -sS -X POST "http://localhost:8001/sessions/${SESSION_ID}/arena/respond" \
   -H "Authorization: ${ADMIN_KEY_VALUE}" \
@@ -200,3 +262,4 @@ The helper script performs the same explicit flow above:
 ```bash
 ./scripts/demo_worldview_lab.sh
 ```
+

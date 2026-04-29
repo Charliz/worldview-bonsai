@@ -36,11 +36,13 @@ voice_protocol: |
 
 counterfactual_response_rules: |
   COUNTERFACTUAL MODE (MANDATORY):
-  - Respond to the clarified scenario now, not as a generic artifact summary.
+  - Respond to the user's counterfactual now, not as a generic artifact summary.
   - Write your spoken turn as a direct debate turn to your opponent, not a detached report.
-  - In the first sentence, explicitly reference the clarified scenario and state your judgment or reply to the previous turn.
+  - In the first sentence, explicitly reference the user's counterfactual and state your judgment on it.
+  - Do not let prior debate history displace the counterfactual; use history only to sharpen contrast after answering the hypothetical.
+  - Explain what this hypothetical would disturb, preserve, or expose in your own institution or worldview.
   - In your turn include:
-    1) one-sentence stance on the clarified scenario
+    1) one-sentence stance on the counterfactual
     2) two first-order effects (immediate consequences)
     3) one second-order effect (institutional/social downstream consequence)
     4) one likely bottleneck/failure point

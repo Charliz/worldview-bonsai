@@ -92,6 +92,22 @@ def _turn_role_block(turn_role: str) -> str:
             "- Do not give a detached parallel speech; stay in direct engagement with that claim.\n"
             "- After answering that claim, add at most one new argument or distinction.\n"
         )
+    if turn_role == "counterfactual_first":
+        return (
+            "TURN ROLE: counterfactual_first\n"
+            "- You are opening a counterfactual round from the user's hypothetical.\n"
+            "- In the first sentence, answer the user's counterfactual directly from your own institutional worldview.\n"
+            "- Do not answer the previous opponent turn before answering the counterfactual.\n"
+            "- Use prior debate history only after your direct answer, to sharpen contrast when useful.\n"
+        )
+    if turn_role == "counterfactual_reply":
+        return (
+            "TURN ROLE: counterfactual_reply\n"
+            "- You are replying in a counterfactual round.\n"
+            "- In the first sentence, answer the user's counterfactual directly from your own institutional worldview.\n"
+            "- Then engage the immediately preceding speaker's interpretation of the counterfactual.\n"
+            "- Do not let the older debate topic displace the user's hypothetical.\n"
+        )
     if turn_role == "clarification":
         return (
             "TURN ROLE: clarification\n"

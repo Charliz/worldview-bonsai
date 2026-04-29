@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+from uuid import uuid4
 
 import yaml
 
@@ -34,6 +35,7 @@ REQUIRED_FIELDS = {
 
 class ArtifactValidationError(ValueError):
     pass
+
 
 def _iter_artifact_files(pack_id: str) -> list[Path]:
     pack_dir = resolve_pack_dir(pack_id)
@@ -134,6 +136,63 @@ def get_artifact_for_npcs(npc_ids: list[str], artifact_id: str) -> ArtifactRecor
     return None
 
 
+@dataclass
+class SessionArtifactStore:
+    artifacts: dict[tuple[str, str], ArtifactRecord] = field(default_factory=dict)
+
+    def create_user_artifact(
+        self,
+        *,
+        session_id: str,
+        title: str | None,
+        text: str,
+        tags: list[str],
+        source_label: str | None,
+    ) -> ArtifactRecord:
+        clean_text = text.strip()
+        if not clean_text:
+            raise ArtifactValidationError("user_artifact.text cannot be empty")
+        artifact_id = f"user_artifact_{uuid4().hex}"
+        artifact = ArtifactRecord(
+            id=artifact_id,
+            pack_id="user",
+            title=(title or "User-provided artifact").strip() or "User-provided artifact",
+            teaser=clean_text[:180],
+            snippet=clean_text,
+            source_id=(source_label or "user_artifact").strip() or "user_artifact",
+            source_path=f"user://{artifact_id}",
+            tags=[tag.strip() for tag in tags if tag.strip()],
+        )
+        self.artifacts[(session_id, artifact.id)] = artifact
+        return artifact
+
+    def create_topic_artifact(self, *, session_id: str, user_message: str) -> ArtifactRecord:
+        clean_message = user_message.strip()
+        artifact_id = f"user_topic_{uuid4().hex}"
+        title = clean_message[:80] or "User debate topic"
+        artifact = ArtifactRecord(
+            id=artifact_id,
+            pack_id="user",
+            title=title,
+            teaser=clean_message[:180],
+            snippet=clean_message,
+            source_id="user_topic",
+            source_path=f"user://{artifact_id}",
+            tags=["user_topic"],
+        )
+        self.artifacts[(session_id, artifact.id)] = artifact
+        return artifact
+
+    def get(self, *, session_id: str, artifact_id: str) -> ArtifactRecord | None:
+        return self.artifacts.get((session_id, artifact_id))
+
+    def list_for_session(self, session_id: str) -> list[ArtifactRecord]:
+        return sorted(
+            [artifact for (stored_session_id, _), artifact in self.artifacts.items() if stored_session_id == session_id],
+            key=lambda artifact: artifact.id,
+        )
+
+
 def list_supported_packs() -> list[dict[str, str | None]]:
     registry = get_npc_registry()
     packs_root = get_packs_root()
@@ -150,3 +209,6 @@ def list_supported_packs() -> list[dict[str, str | None]]:
             }
         )
     return rows
+
+
+session_artifact_store = SessionArtifactStore()

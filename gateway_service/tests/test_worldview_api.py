@@ -23,6 +23,7 @@ from app.schemas.worldview import (
     ThreadStatus,
 )
 from app.worldview.session_store import session_store
+from app.worldview.artifact_service import session_artifact_store
 
 
 def _test_app() -> FastAPI:
@@ -47,6 +48,7 @@ def _npc_payload(message: str) -> NPCPayload:
 class TestWorldviewApi(unittest.TestCase):
     def setUp(self) -> None:
         session_store._sessions.clear()
+        session_artifact_store.artifacts.clear()
         self.client = TestClient(_test_app())
 
     def test_health_returns_200(self) -> None:
@@ -146,6 +148,156 @@ class TestWorldviewApi(unittest.TestCase):
         self.assertIn("npc_turns", payload)
         self.assertEqual(mock_run.await_count, 1)
         self.assertEqual(mock_run.await_args.kwargs["action"], ArenaAction.start)
+
+    def test_arena_respond_start_accepts_user_artifact(self) -> None:
+        session_id = self.client.post("/sessions", json={"npc_ids": ["cambridge", "heidelberg"]}).json()["session_id"]
+
+        async def fake_respond(**kwargs):
+            artifact = kwargs["artifact"]
+            return ArenaRespondResponse(
+                session_id=kwargs["session_id"],
+                artifact_id=artifact.id,
+                action=kwargs["action"],
+                status=ThreadStatus.awaiting_user,
+                round_index=1,
+                max_rounds=4,
+                counterfactuals_used=0,
+                max_counterfactuals=2,
+                remaining_rounds=3,
+                remaining_counterfactuals=2,
+                needs_clarification=False,
+                moderator_translation=None,
+                translated_counterfactual=None,
+                npc_turns=[],
+                moderator=ModeratorPayload(),
+                first_order_effects=None,
+                second_order_effects=None,
+                failure_point=None,
+                plausibility_score=None,
+                reset_applied=False,
+            )
+
+        with patch("app.api.worldview.arena_service.respond", new=AsyncMock(side_effect=fake_respond)) as mock_run:
+            response = self.client.post(
+                f"/sessions/{session_id}/arena/respond",
+                json={
+                    "action": "start",
+                    "user_message": "Debate this document",
+                    "user_artifact": {
+                        "title": "My source",
+                        "text": "A short source passage about education.",
+                        "tags": ["education"],
+                        "source_label": "user note",
+                    },
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        artifact = mock_run.await_args.kwargs["artifact"]
+        self.assertTrue(response.json()["artifact_id"].startswith("user_artifact_"))
+        self.assertEqual(artifact.pack_id, "user")
+        self.assertEqual(artifact.title, "My source")
+        self.assertIn("education", artifact.snippet)
+
+    def test_arena_respond_start_without_artifact_creates_virtual_topic(self) -> None:
+        session_id = self.client.post("/sessions", json={"npc_ids": ["cambridge", "heidelberg"]}).json()["session_id"]
+        user_message = "Debate whether universities should admit women equally."
+
+        async def fake_respond(**kwargs):
+            artifact = kwargs["artifact"]
+            return ArenaRespondResponse(
+                session_id=kwargs["session_id"],
+                artifact_id=artifact.id,
+                action=kwargs["action"],
+                status=ThreadStatus.awaiting_user,
+                round_index=1,
+                max_rounds=4,
+                counterfactuals_used=0,
+                max_counterfactuals=2,
+                remaining_rounds=3,
+                remaining_counterfactuals=2,
+                needs_clarification=False,
+                moderator_translation=None,
+                translated_counterfactual=None,
+                npc_turns=[],
+                moderator=ModeratorPayload(),
+                first_order_effects=None,
+                second_order_effects=None,
+                failure_point=None,
+                plausibility_score=None,
+                reset_applied=False,
+            )
+
+        with patch("app.api.worldview.arena_service.respond", new=AsyncMock(side_effect=fake_respond)) as mock_run:
+            response = self.client.post(
+                f"/sessions/{session_id}/arena/respond",
+                json={"action": "start", "user_message": user_message},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        artifact = mock_run.await_args.kwargs["artifact"]
+        self.assertTrue(response.json()["artifact_id"].startswith("user_topic_"))
+        self.assertEqual(artifact.pack_id, "user")
+        self.assertEqual(artifact.snippet, user_message)
+
+    def test_arena_respond_reuses_generated_artifact_id(self) -> None:
+        session_id = self.client.post("/sessions", json={"npc_ids": ["cambridge", "heidelberg"]}).json()["session_id"]
+
+        async def fake_respond(**kwargs):
+            artifact = kwargs["artifact"]
+            return ArenaRespondResponse(
+                session_id=kwargs["session_id"],
+                artifact_id=artifact.id,
+                action=kwargs["action"],
+                status=ThreadStatus.awaiting_user,
+                round_index=1,
+                max_rounds=4,
+                counterfactuals_used=0,
+                max_counterfactuals=2,
+                remaining_rounds=3,
+                remaining_counterfactuals=2,
+                needs_clarification=False,
+                moderator_translation=None,
+                translated_counterfactual=None,
+                npc_turns=[],
+                moderator=ModeratorPayload(),
+                first_order_effects=None,
+                second_order_effects=None,
+                failure_point=None,
+                plausibility_score=None,
+                reset_applied=False,
+            )
+
+        with patch("app.api.worldview.arena_service.respond", new=AsyncMock(side_effect=fake_respond)) as mock_run:
+            start_response = self.client.post(
+                f"/sessions/{session_id}/arena/respond",
+                json={
+                    "action": "start",
+                    "user_message": "Debate this document",
+                    "user_artifact": {"text": "A source passage."},
+                },
+            )
+            generated_artifact_id = start_response.json()["artifact_id"]
+            continue_response = self.client.post(
+                f"/sessions/{session_id}/arena/respond",
+                json={"artifact_id": generated_artifact_id, "action": "continue"},
+            )
+
+        self.assertEqual(continue_response.status_code, 200)
+        self.assertEqual(mock_run.await_count, 2)
+        self.assertEqual(mock_run.await_args.kwargs["artifact"].id, generated_artifact_id)
+
+    def test_arena_respond_rejects_user_artifact_for_continue(self) -> None:
+        session_id = self.client.post("/sessions", json={"npc_ids": ["cambridge", "heidelberg"]}).json()["session_id"]
+        response = self.client.post(
+            f"/sessions/{session_id}/arena/respond",
+            json={
+                "artifact_id": "cambridge_built_for_the_few",
+                "action": "continue",
+                "user_artifact": {"text": "Not allowed here."},
+            },
+        )
+        self.assertEqual(response.status_code, 422)
 
     def test_arena_respond_validation_rejects_continue_with_user_message(self) -> None:
         session_id = self.client.post("/sessions", json={"npc_ids": ["cambridge", "heidelberg"]}).json()["session_id"]

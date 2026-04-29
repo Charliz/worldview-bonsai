@@ -1,13 +1,9 @@
 from __future__ import annotations
 
 import logging
+import re
+from dataclasses import dataclass
 
-from app.core.config import (
-    WORLDVIEW_CLARIFICATION_MAX_TOKENS,
-    WORLDVIEW_MODERATOR_COUNTERFACTUAL_MAX_TOKENS,
-    WORLDVIEW_MODERATOR_MAX_TOKENS,
-    WORLDVIEW_NPC_MAX_TOKENS,
-)
 from app.schemas.worldview import (
     ArenaAction,
     ArenaRespondResponse,
@@ -19,7 +15,7 @@ from app.schemas.worldview import (
     ThreadStatus,
 )
 from app.worldview.artifact_service import ArtifactRecord
-from app.worldview.config_loader import load_retrieval_config
+from app.worldview.config_loader import load_prompt_profiles, load_retrieval_config
 from app.worldview.llm_client import extract_json_object, generate_text
 from app.worldview.npc_registry import NPCProfile, get_npc_registry
 from app.worldview.prompt_builder import (
@@ -37,6 +33,31 @@ from app.worldview.types import RetrievedChunk
 from fastapi import HTTPException
 
 logger = logging.getLogger(__name__)
+
+_RETRIEVAL_STOPWORDS = {
+    "about",
+    "after",
+    "basis",
+    "before",
+    "could",
+    "from",
+    "have",
+    "into",
+    "that",
+    "their",
+    "there",
+    "this",
+    "what",
+    "when",
+    "where",
+    "with",
+    "would",
+}
+
+
+@dataclass(frozen=True)
+class RetrievalIntent:
+    query: str
 
 
 def _json_schema_response_format(*, name: str, schema: dict) -> dict:
@@ -108,15 +129,84 @@ class ArenaService:
     def _build_retrieval_query(artifact: ArtifactRecord, user_message: str) -> str:
         return " ".join([artifact.title, artifact.teaser, " ".join(artifact.tags), user_message]).strip()
 
+    @staticmethod
+    def _meaningful_terms(text: str, *, limit: int = 16) -> list[str]:
+        seen: set[str] = set()
+        terms: list[str] = []
+        for raw in re.findall(r"[A-Za-z][A-Za-z']{3,}", text.lower()):
+            word = raw.strip("'")
+            if word in _RETRIEVAL_STOPWORDS or word in seen:
+                continue
+            seen.add(word)
+            terms.append(word)
+            if len(terms) >= limit:
+                break
+        return terms
+
+    @staticmethod
+    def _npc_profile_retrieval_text(npc: NPCProfile) -> str:
+        profile = load_prompt_profiles().get(npc.prompt_profile_key, {})
+        if not isinstance(profile, dict):
+            return ""
+        return " ".join(
+            str(profile.get(key, ""))
+            for key in ["layer_1_priors", "layer_2_context"]
+            if str(profile.get(key, "")).strip()
+        )
+
+    def _build_counterfactual_retrieval_intent(
+        self,
+        artifact: ArtifactRecord,
+        user_message: str,
+        *,
+        npc: NPCProfile,
+    ) -> RetrievalIntent:
+        profile_terms = self._meaningful_terms(self._npc_profile_retrieval_text(npc), limit=12)
+        prompt_terms = self._meaningful_terms(user_message, limit=12)
+        query = " ".join(
+            [
+                user_message,
+                artifact.title,
+                artifact.teaser,
+                " ".join(artifact.tags),
+                " ".join(prompt_terms),
+                " ".join(profile_terms),
+            ]
+        ).strip()
+        return RetrievalIntent(query=query)
+
+    def _build_retrieval_intent(
+        self,
+        artifact: ArtifactRecord,
+        user_message: str,
+        *,
+        npc: NPCProfile | None = None,
+        counterfactual: bool = False,
+    ) -> RetrievalIntent:
+        if counterfactual and npc is not None:
+            return self._build_counterfactual_retrieval_intent(
+                artifact,
+                user_message,
+                npc=npc,
+            )
+        return RetrievalIntent(query=self._build_retrieval_query(artifact, user_message))
+
     def _retrieve_supporting_chunks(
         self,
         artifact: ArtifactRecord,
         user_message: str,
         *,
         target_pack_id: str | None = None,
+        target_npc: NPCProfile | None = None,
+        counterfactual: bool = False,
     ) -> list[RetrievedChunk]:
         config = load_retrieval_config()
-        query = self._build_retrieval_query(artifact, user_message)
+        query = self._build_retrieval_intent(
+            artifact,
+            user_message,
+            npc=target_npc,
+            counterfactual=counterfactual,
+        ).query
         pack_id = target_pack_id or artifact.pack_id
         try:
             return self.retrieval_store.retrieve(pack_id, query, k=max(2, min(4, config.top_k)))
@@ -188,7 +278,6 @@ class ArenaService:
             system_prompt=system_prompt,
             user_prompt=prompt,
             response_format=_npc_turn_response_format(),
-            max_tokens=WORLDVIEW_NPC_MAX_TOKENS,
         )
         message_text = self._extract_message_text(raw, log_label=f"npc:{role_name}")
         return NPCPayload(
@@ -215,7 +304,6 @@ class ArenaService:
             system_prompt=system_prompt,
             user_prompt=prompt,
             response_format=_npc_turn_response_format(),
-            max_tokens=WORLDVIEW_CLARIFICATION_MAX_TOKENS,
         )
         message_text = self._extract_message_text(raw, log_label=f"clarification:{role_name}")
         return NPCPayload(
@@ -273,11 +361,6 @@ class ArenaService:
             system_prompt=system_prompt,
             user_prompt=prompt,
             response_format=_moderator_response_format(),
-            max_tokens=(
-                WORLDVIEW_MODERATOR_COUNTERFACTUAL_MAX_TOKENS
-                if counterfactual
-                else WORLDVIEW_MODERATOR_MAX_TOKENS
-            ),
         )
         parsed = self._extract_structured_json(raw, log_label=f"moderator:{'counterfactual' if counterfactual else 'debate'}")
         npc_assumptions = {
@@ -498,10 +581,20 @@ class ArenaService:
         speaker_a, speaker_b = npcs
         npc_turns: list[NPCTurnPayload] = []
 
-        a_turn_role = "opening_first" if not memory_turns else "continuing_first"
-        a_reply_target = self._format_turn(memory_turns[-1]) if memory_turns and a_turn_role == "continuing_first" else None
+        a_turn_role = "counterfactual_first" if counterfactual else ("opening_first" if not memory_turns else "continuing_first")
+        a_reply_target = (
+            self._format_turn(memory_turns[-1])
+            if memory_turns and a_turn_role == "continuing_first"
+            else None
+        )
         a_history = "" if a_turn_role == "opening_first" else self._format_dialogue_history(memory_turns)
-        a_chunks = self._retrieve_supporting_chunks(artifact, prompt_message, target_pack_id=speaker_a.pack_id)
+        a_chunks = self._retrieve_supporting_chunks(
+            artifact,
+            prompt_message,
+            target_pack_id=speaker_a.pack_id,
+            target_npc=speaker_a,
+            counterfactual=counterfactual,
+        )
         a_context = build_evidence_context(artifact, a_chunks)
         a_refs = self._base_evidence_refs(artifact, a_chunks)
         a_payload = await self._generate_best_of_k(
@@ -523,7 +616,13 @@ class ArenaService:
             artifact_id=artifact.id,
             limit=self.dialogue_window_turns,
         )
-        b_chunks = self._retrieve_supporting_chunks(artifact, prompt_message, target_pack_id=speaker_b.pack_id)
+        b_chunks = self._retrieve_supporting_chunks(
+            artifact,
+            prompt_message,
+            target_pack_id=speaker_b.pack_id,
+            target_npc=speaker_b,
+            counterfactual=counterfactual,
+        )
         b_context = build_evidence_context(artifact, b_chunks)
         b_refs = self._base_evidence_refs(artifact, b_chunks)
         b_payload = await self._generate_best_of_k(
@@ -531,7 +630,7 @@ class ArenaService:
             user_message=prompt_message,
             evidence_context=b_context,
             evidence_refs=b_refs,
-            turn_role="reply",
+            turn_role="counterfactual_reply" if counterfactual else "reply",
             round_index=state.round_index + 1,
             dialogue_history=self._format_dialogue_history(updated_history[:-1]),
             reply_target=self._format_turn(a_turn),
