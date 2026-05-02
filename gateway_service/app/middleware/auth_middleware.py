@@ -31,6 +31,9 @@ class AuthMiddleware(BaseHTTPMiddleware):
         :rtype: Response
         """
         normalized_path = request.url.path.rstrip("/")
+        if request.method == "OPTIONS":
+            return await call_next(request)
+
         if normalized_path in ["/docs", "/openapi.json", "/signup", "/health", "/packs"]:
             return await call_next(request)
 
