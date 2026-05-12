@@ -144,24 +144,22 @@ class SessionArtifactStore:
         self,
         *,
         session_id: str,
-        title: str | None,
         text: str,
-        tags: list[str],
-        source_label: str | None,
     ) -> ArtifactRecord:
         clean_text = text.strip()
         if not clean_text:
             raise ArtifactValidationError("user_artifact.text cannot be empty")
         artifact_id = f"user_artifact_{uuid4().hex}"
+        title = next((line.strip() for line in clean_text.splitlines() if line.strip()), "")
         artifact = ArtifactRecord(
             id=artifact_id,
             pack_id="user",
-            title=(title or "User-provided artifact").strip() or "User-provided artifact",
+            title=title[:80] or "User-provided evidence",
             teaser=clean_text[:180],
             snippet=clean_text,
-            source_id=(source_label or "user_artifact").strip() or "user_artifact",
+            source_id="user_artifact",
             source_path=f"user://{artifact_id}",
-            tags=[tag.strip() for tag in tags if tag.strip()],
+            tags=[],
         )
         self.artifacts[(session_id, artifact.id)] = artifact
         return artifact

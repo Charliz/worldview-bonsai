@@ -3,13 +3,13 @@ import type { NpcTurnPayload } from "@/lib/types";
 
 function formatEvidenceKind(kind: string): string {
   if (kind === "artifact") {
-    return "Artifact evidence";
+    return "Shared evidence";
   }
   if (kind === "native_chunk") {
-    return "Native source";
+    return "NPC source";
   }
   if (kind === "comparative_chunk") {
-    return "Comparative source";
+    return "Comparative evidence";
   }
   return kind.replace("_", " ");
 }

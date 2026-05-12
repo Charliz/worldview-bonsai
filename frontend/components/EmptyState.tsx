@@ -2,8 +2,8 @@ export function EmptyState() {
   return (
     <section className="mt-8 grid gap-4 md:grid-cols-3">
       <div className="rounded-3xl border border-black/10 bg-white/65 p-5">
-        <h2 className="font-semibold text-ink">One topic</h2>
-        <p className="mt-2 text-sm leading-6 text-ink/65">Start from natural language. No raw API fields required.</p>
+        <h2 className="font-semibold text-ink">One focus</h2>
+        <p className="mt-2 text-sm leading-6 text-ink/65">Start from a prompt, your evidence, or a library source.</p>
       </div>
       <div className="rounded-3xl border border-black/10 bg-white/65 p-5">
         <h2 className="font-semibold text-ink">Two voices</h2>

@@ -3,7 +3,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class PeriodHint(str, Enum):
@@ -52,10 +52,9 @@ class SessionArtifactsResponse(BaseModel):
 
 
 class UserArtifactInput(BaseModel):
-    title: str | None = None
+    model_config = ConfigDict(extra="forbid")
+
     text: str
-    tags: list[str] = Field(default_factory=list)
-    source_label: str | None = None
 
 
 class EvidenceRef(BaseModel):

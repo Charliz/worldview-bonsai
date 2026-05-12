@@ -89,10 +89,7 @@ def _resolve_arena_artifact(session_id: str, npc_ids: list[str], payload: ArenaR
             raise HTTPException(status_code=422, detail="user_artifact.text cannot be empty")
         return session_artifact_store.create_user_artifact(
             session_id=session_id,
-            title=payload.user_artifact.title,
             text=payload.user_artifact.text,
-            tags=payload.user_artifact.tags,
-            source_label=payload.user_artifact.source_label,
         )
 
     if payload.action == ArenaAction.start and not payload.artifact_id:

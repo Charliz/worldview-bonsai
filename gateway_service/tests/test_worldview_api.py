@@ -183,12 +183,7 @@ class TestWorldviewApi(unittest.TestCase):
                 json={
                     "action": "start",
                     "user_message": "Debate this document",
-                    "user_artifact": {
-                        "title": "My source",
-                        "text": "A short source passage about education.",
-                        "tags": ["education"],
-                        "source_label": "user note",
-                    },
+                    "user_artifact": {"text": "A short source passage about education."},
                 },
             )
 
@@ -196,8 +191,27 @@ class TestWorldviewApi(unittest.TestCase):
         artifact = mock_run.await_args.kwargs["artifact"]
         self.assertTrue(response.json()["artifact_id"].startswith("user_artifact_"))
         self.assertEqual(artifact.pack_id, "user")
-        self.assertEqual(artifact.title, "My source")
+        self.assertEqual(artifact.title, "A short source passage about education.")
+        self.assertEqual(artifact.source_id, "user_artifact")
+        self.assertEqual(artifact.tags, [])
         self.assertIn("education", artifact.snippet)
+
+    def test_arena_respond_start_rejects_user_artifact_metadata(self) -> None:
+        session_id = self.client.post("/sessions", json={"npc_ids": ["cambridge", "heidelberg"]}).json()["session_id"]
+
+        response = self.client.post(
+            f"/sessions/{session_id}/arena/respond",
+            json={
+                "action": "start",
+                "user_message": "Debate this document",
+                "user_artifact": {
+                    "text": "A short source passage.",
+                    "title": "Metadata should not be accepted",
+                },
+            },
+        )
+
+        self.assertEqual(response.status_code, 422)
 
     def test_arena_respond_start_without_artifact_creates_virtual_topic(self) -> None:
         session_id = self.client.post("/sessions", json={"npc_ids": ["cambridge", "heidelberg"]}).json()["session_id"]

@@ -38,5 +38,5 @@ export function getActionHint(round: ArenaRespondResponse | null): string {
   if (round.remaining_counterfactuals <= 0) {
     return "Continue the debate, or reset to begin a new thread. No what-if questions remain.";
   }
-  return "Continue advances the debate. Ask a what-if to redirect it. Reset clears this artifact thread.";
+  return "Continue advances the debate. Ask a what-if to redirect it. Reset clears this debate thread.";
 }

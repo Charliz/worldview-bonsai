@@ -11,7 +11,7 @@ import { DebateRound } from "./DebateRound";
 import { getLatestRound } from "./debateUi";
 import { EmptyState } from "./EmptyState";
 import { LoadingRoundSkeleton } from "./LoadingRoundSkeleton";
-import { StartPanel } from "./StartPanel";
+import { StartPanel, type StartMode, type UserArtifactDraft } from "./StartPanel";
 
 type DebateState = {
   sessionId: string | null;
@@ -25,6 +25,10 @@ const initialState: DebateState = {
   sessionId: null,
   artifactId: null,
   rounds: [],
+};
+
+const initialUserArtifact: UserArtifactDraft = {
+  text: "",
 };
 
 function formatError(error: unknown): string {
@@ -43,6 +47,9 @@ function formatError(error: unknown): string {
 export function DebateApp() {
   const [topic, setTopic] = useState("");
   const [activeTopic, setActiveTopic] = useState("");
+  const [startMode, setStartMode] = useState<StartMode>("topic");
+  const [curatedArtifactId, setCuratedArtifactId] = useState("");
+  const [userArtifact, setUserArtifact] = useState<UserArtifactDraft>(initialUserArtifact);
   const [counterfactualText, setCounterfactualText] = useState("");
   const [isCounterfactualOpen, setIsCounterfactualOpen] = useState(false);
   const [state, setState] = useState<DebateState>(initialState);
@@ -76,7 +83,18 @@ export function DebateApp() {
     event.preventDefault();
     const trimmedTopic = topic.trim();
     if (!trimmedTopic) {
-      setError("Enter a debate topic first.");
+      setError("Enter a debate prompt first.");
+      return;
+    }
+
+    const trimmedCuratedArtifactId = curatedArtifactId.trim();
+    const trimmedUserArtifactText = userArtifact.text.trim();
+    if (startMode === "curated_artifact" && !trimmedCuratedArtifactId) {
+      setError("Enter a library source name first.");
+      return;
+    }
+    if (startMode === "user_artifact" && !trimmedUserArtifactText) {
+      setError("Paste an evidence snippet first.");
       return;
     }
 
@@ -86,16 +104,26 @@ export function DebateApp() {
     setError(null);
     try {
       const sessionId = state.sessionId ?? (await createSession()).session_id;
+      const userArtifactPayload =
+        startMode === "user_artifact"
+          ? {
+              text: trimmedUserArtifactText,
+            }
+          : undefined;
       const round = await arenaRespond(sessionId, {
         action: "start",
         user_message: trimmedTopic,
+        artifact_id: startMode === "curated_artifact" ? trimmedCuratedArtifactId : undefined,
+        user_artifact: userArtifactPayload,
       });
       setState({
         sessionId,
         artifactId: round.artifact_id,
         rounds: [round],
       });
-      setActiveTopic(trimmedTopic);
+      setActiveTopic(
+        startMode === "curated_artifact" ? `${trimmedTopic} · ${trimmedCuratedArtifactId}` : trimmedTopic,
+      );
       setCounterfactualText("");
       setIsCounterfactualOpen(false);
     } catch (nextError) {
@@ -202,21 +230,52 @@ export function DebateApp() {
 
   return (
     <main className="mx-auto min-h-screen max-w-6xl px-5 py-8 md:px-8 md:py-12">
-      <section className="rounded-[2rem] border border-black/10 bg-white/70 p-6 shadow-2xl shadow-black/10 backdrop-blur md:p-10">
-        <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-end">
-          <div>
-            <p className="mb-4 text-sm font-semibold uppercase tracking-[0.3em] text-clay">Worldview Lab</p>
-            <h1 className="font-display text-5xl leading-tight text-ink md:text-7xl">Same artifact. Two historical minds.</h1>
-            <p className="mt-5 max-w-2xl text-lg leading-8 text-ink/75">
-              Start with a topic. Worldview Lab creates a focused debate and returns one round with exactly two NPC turns.
-            </p>
+      {state.rounds.length === 0 ? (
+        <section className="rounded-[2rem] border border-black/10 bg-white/70 p-6 shadow-2xl shadow-black/10 backdrop-blur md:p-10">
+          <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
+            <div>
+              <p className="mb-4 text-sm font-semibold uppercase tracking-[0.3em] text-clay">Worldview Lab</p>
+              <h1 className="font-display text-5xl leading-tight text-ink md:text-7xl">
+                One debate focus.
+                <br />
+                Two historical minds.
+              </h1>
+              <p className="mt-5 max-w-2xl text-lg leading-8 text-ink/75">
+                Start with a topic or source. Worldview Lab creates a focused debate and returns one turn from each NPC.
+              </p>
+            </div>
+
+            <StartPanel
+              topic={topic}
+              startMode={startMode}
+              curatedArtifactId={curatedArtifactId}
+              userArtifact={userArtifact}
+              hasRounds={state.rounds.length > 0}
+              isLoading={isLoading}
+              onTopicChange={setTopic}
+              onStartModeChange={setStartMode}
+              onCuratedArtifactIdChange={setCuratedArtifactId}
+              onUserArtifactChange={setUserArtifact}
+              onSubmit={handleStart}
+            />
           </div>
-
-          <StartPanel topic={topic} hasRounds={state.rounds.length > 0} isLoading={isLoading} onTopicChange={setTopic} onSubmit={handleStart} />
-        </div>
-
-        <DebateFocusCard topic={activeTopic} latestRound={latestRound} />
-      </section>
+        </section>
+      ) : (
+        <>
+          <header className="mb-6 flex flex-col gap-3 rounded-[1.75rem] border border-black/10 bg-white/60 px-5 py-4 shadow-sm shadow-black/5 backdrop-blur md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-[0.3em] text-clay">Worldview Lab</p>
+              <p className="mt-1 text-sm text-ink/60">Two historical NPCs debating the same focus.</p>
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs font-medium text-ink/65">
+              <span className="rounded-full bg-parchment px-3 py-1">2 NPCs</span>
+              <span className="rounded-full bg-parchment px-3 py-1">4 rounds</span>
+              <span className="rounded-full bg-parchment px-3 py-1">2 what-ifs</span>
+            </div>
+          </header>
+          <DebateFocusCard topic={activeTopic} latestRound={latestRound} />
+        </>
+      )}
 
       {error ? <div className="mt-6 rounded-3xl border border-clay/30 bg-clay/10 p-4 text-sm leading-6 text-ink">{error}</div> : null}
 
