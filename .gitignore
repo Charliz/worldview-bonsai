@@ -165,6 +165,9 @@ cython_debug/
 **/.idea/
 gateway_service/poetry.toml
 
+# Local planning notes
+bonsai_pivot.md
+
 # Frontend
 frontend/node_modules/
 frontend/.next/
