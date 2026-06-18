@@ -1,0 +1,64 @@
+from __future__ import annotations
+
+from app.core.security import verify_token
+from app.schemas.bonsai import BonsaiGrowResponse, BonsaiTree, BonsaiTreeCreateRequest
+from app.worldview.bonsai_engine import bonsai_engine
+from app.worldview.bonsai_state import bonsai_state_store
+from app.worldview.session_store import session_store
+from fastapi import APIRouter, Depends, HTTPException
+
+router = APIRouter()
+
+
+def _require_session(session_id: str) -> None:
+    if session_store.get(session_id) is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+
+@router.post(
+    "/sessions/{session_id}/bonsai/trees",
+    response_model=BonsaiTree,
+    dependencies=[Depends(verify_token)],
+)
+async def create_bonsai_tree(session_id: str, payload: BonsaiTreeCreateRequest) -> BonsaiTree:
+    _require_session(session_id)
+    return bonsai_state_store.create_tree(session_id=session_id, seed_thesis=payload.seed_thesis)
+
+
+@router.get(
+    "/sessions/{session_id}/bonsai/trees/{tree_id}",
+    response_model=BonsaiTree,
+    dependencies=[Depends(verify_token)],
+)
+async def get_bonsai_tree(session_id: str, tree_id: str) -> BonsaiTree:
+    _require_session(session_id)
+    tree = bonsai_state_store.get_tree(session_id=session_id, tree_id=tree_id)
+    if tree is None:
+        raise HTTPException(status_code=404, detail="Tree not found")
+    return tree
+
+
+@router.post(
+    "/sessions/{session_id}/bonsai/trees/{tree_id}/nodes/{node_id}/grow",
+    response_model=BonsaiGrowResponse,
+    dependencies=[Depends(verify_token)],
+)
+async def grow_bonsai_node(session_id: str, tree_id: str, node_id: str) -> BonsaiGrowResponse:
+    _require_session(session_id)
+    try:
+        created_node_ids, _ = await bonsai_engine.grow(
+            session_id=session_id,
+            tree_id=tree_id,
+            node_id=node_id,
+            schedule_evaluation=True,
+        )
+    except ValueError as exc:
+        detail = str(exc)
+        if "not found" in detail.lower():
+            raise HTTPException(status_code=404, detail=detail) from exc
+        raise HTTPException(status_code=502, detail=detail) from exc
+
+    tree = bonsai_state_store.get_tree(session_id=session_id, tree_id=tree_id)
+    if tree is None:
+        raise HTTPException(status_code=404, detail="Tree not found")
+    return BonsaiGrowResponse(tree=tree, created_node_ids=created_node_ids)

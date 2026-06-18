@@ -1,5 +1,5 @@
-import { DebateApp } from "@/components/DebateApp";
+import { BonsaiApp } from "@/components/bonsai/BonsaiApp";
 
 export default function Home() {
-  return <DebateApp />;
+  return <BonsaiApp />;
 }

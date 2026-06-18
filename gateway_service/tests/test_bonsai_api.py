@@ -1,0 +1,95 @@
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import AsyncMock, patch
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from app.api.bonsai import router
+from app.api.worldview import router as worldview_router
+from app.core.security import verify_token
+from app.worldview.bonsai_state import bonsai_state_store
+from app.worldview.session_store import session_store
+
+
+def _test_app() -> FastAPI:
+    app = FastAPI()
+    app.include_router(worldview_router)
+    app.include_router(router)
+
+    async def _allow_all() -> None:
+        return None
+
+    app.dependency_overrides[verify_token] = _allow_all
+    return app
+
+
+class TestBonsaiApi(unittest.TestCase):
+    def setUp(self) -> None:
+        session_store._sessions.clear()
+        bonsai_state_store.clear()
+        self.client = TestClient(_test_app())
+
+    def test_create_tree_and_get_tree(self) -> None:
+        session_id = self.client.post("/sessions", json={}).json()["session_id"]
+        response = self.client.post(
+            f"/sessions/{session_id}/bonsai/trees",
+            json={"seed_thesis": "Education trains public judgment."},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        tree = response.json()
+        self.assertEqual(tree["nodes"][0]["thesis"], "Education trains public judgment.")
+
+        get_response = self.client.get(f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}")
+        self.assertEqual(get_response.status_code, 200)
+        self.assertEqual(get_response.json()["tree_id"], tree["tree_id"])
+
+    def test_grow_unknown_tree_returns_404(self) -> None:
+        session_id = self.client.post("/sessions", json={}).json()["session_id"]
+        response = self.client.post(f"/sessions/{session_id}/bonsai/trees/missing/nodes/node/grow")
+        self.assertEqual(response.status_code, 404)
+
+    def test_grow_returns_created_node_ids(self) -> None:
+        session_id = self.client.post("/sessions", json={}).json()["session_id"]
+        tree = self.client.post(
+            f"/sessions/{session_id}/bonsai/trees",
+            json={"seed_thesis": "Education trains public judgment."},
+        ).json()
+        root_id = tree["root_node_id"]
+
+        async def fake_grow(**kwargs):
+            updated, created = bonsai_state_store.add_children(
+                session_id=session_id,
+                tree_id=tree["tree_id"],
+                parent_id=root_id,
+                theses=["Child A", "Child B"],
+            )
+            assert updated is not None
+            return created, ["Child A", "Child B"]
+
+        with patch("app.api.bonsai.bonsai_engine.grow", new=AsyncMock(side_effect=fake_grow)):
+            response = self.client.post(
+                f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}/nodes/{root_id}/grow"
+            )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(len(payload["created_node_ids"]), 2)
+        self.assertEqual(len(payload["tree"]["nodes"]), 3)
+
+    def test_unknown_session_returns_404(self) -> None:
+        response = self.client.post(
+            "/sessions/missing/bonsai/trees",
+            json={"seed_thesis": "A thesis"},
+        )
+        self.assertEqual(response.status_code, 404)
+
+
+if __name__ == "__main__":
+    unittest.main()

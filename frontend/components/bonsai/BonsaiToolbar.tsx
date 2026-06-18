@@ -1,0 +1,87 @@
+"use client";
+
+import type { FormEvent } from "react";
+import type { BonsaiTree } from "@/lib/types";
+import { LensControls } from "./LensControls";
+import type { LensState } from "./visibility";
+
+type BonsaiToolbarProps = {
+  seedThesis: string;
+  tree: BonsaiTree | null;
+  selectedNodeId: string | null;
+  canGrow: boolean;
+  canApply: boolean;
+  isBusy: boolean;
+  applyDisabledReason: string | null;
+  lenses: LensState;
+  onSeedThesisChange: (value: string) => void;
+  onCreateTree: (event: FormEvent<HTMLFormElement>) => void;
+  onGrow: () => void;
+  onApplyWorldviews: () => void;
+  onLensChange: (next: LensState) => void;
+};
+
+export function BonsaiToolbar({
+  seedThesis,
+  tree,
+  selectedNodeId,
+  canGrow,
+  canApply,
+  isBusy,
+  applyDisabledReason,
+  lenses,
+  onSeedThesisChange,
+  onCreateTree,
+  onGrow,
+  onApplyWorldviews,
+  onLensChange,
+}: BonsaiToolbarProps) {
+  return (
+    <section className="flex flex-col gap-4 border-b border-black/10 bg-white/80 p-4 lg:flex-row lg:items-end lg:justify-between">
+      <form className="flex flex-1 flex-col gap-3 md:flex-row md:items-end" onSubmit={onCreateTree}>
+        <label className="flex flex-1 flex-col gap-2">
+          <span className="text-xs font-semibold uppercase tracking-[0.22em] text-clay">Seed thesis</span>
+          <input
+            value={seedThesis}
+            onChange={(event) => onSeedThesisChange(event.target.value)}
+            className="min-h-11 rounded-md border border-black/15 bg-white px-3 py-2 text-sm text-ink outline-none transition focus:border-emerald-700"
+            placeholder="A society reveals itself through how it educates citizens."
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={isBusy || !seedThesis.trim()}
+          className="rounded-md bg-ink px-4 py-3 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:bg-ink/35"
+        >
+          {tree ? "New Tree" : "Plant Seed"}
+        </button>
+      </form>
+
+      <div className="flex flex-col gap-3">
+        <LensControls lenses={lenses} onChange={onLensChange} />
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onGrow}
+            disabled={!canGrow || isBusy}
+            className="rounded-md border border-emerald-700 bg-white px-4 py-2 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:border-black/15 disabled:text-ink/35"
+          >
+            Grow
+          </button>
+          <button
+            type="button"
+            onClick={onApplyWorldviews}
+            disabled={!canApply || isBusy}
+            title={applyDisabledReason ?? undefined}
+            className="rounded-md bg-clay px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#a45f45] disabled:cursor-not-allowed disabled:bg-clay/35"
+          >
+            Apply Worldviews
+          </button>
+          <span className="text-xs text-ink/55">
+            {selectedNodeId ? "Node selected" : "Select a green node"}
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}

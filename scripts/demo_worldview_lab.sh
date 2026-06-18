@@ -31,75 +31,47 @@ SESSION_JSON=$(curl -sS -X POST "${BASE_URL}/sessions" \
 
 echo "${SESSION_JSON}"
 SESSION_ID=$(echo "${SESSION_JSON}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["session_id"])')
-
 echo "==> Session ID: ${SESSION_ID}"
 echo
 
-echo "==> List artifacts"
-ARTIFACTS_JSON=$(curl -sS -X GET "${BASE_URL}/sessions/${SESSION_ID}/artifacts" \
-  -H "Authorization: ${ADMIN_KEY_VALUE}")
-echo "${ARTIFACTS_JSON}"
-echo -e "\n"
+echo "==> Create Bonsai tree"
+TREE_JSON=$(curl -sS -X POST "${BASE_URL}/sessions/${SESSION_ID}/bonsai/trees" \
+  -H "Authorization: ${ADMIN_KEY_VALUE}" \
+  -H "Content-Type: application/json" \
+  -d '{"seed_thesis":"A society reveals itself through how it educates citizens."}')
 
-ARTIFACT_ID=$(echo "${ARTIFACTS_JSON}" | python3 -c 'import json,sys
-data=json.load(sys.stdin)
-items=data.get("artifacts") or []
-print(items[0]["id"] if items else "")')
-if [[ -z "${ARTIFACT_ID}" ]]; then
-  ARTIFACT_ID="cambridge_built_for_the_few"
-fi
-echo "==> Artifact ID: ${ARTIFACT_ID}"
+echo "${TREE_JSON}"
+TREE_ID=$(echo "${TREE_JSON}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["tree_id"])')
+ROOT_ID=$(echo "${TREE_JSON}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["root_node_id"])')
+echo "==> Tree ID: ${TREE_ID}"
+echo "==> Root node ID: ${ROOT_ID}"
 echo
 
-echo "==> Start debate round"
-curl -sS -X POST "${BASE_URL}/sessions/${SESSION_ID}/arena/respond" \
+echo "==> Grow root node"
+GROW_JSON=$(curl -sS -X POST "${BASE_URL}/sessions/${SESSION_ID}/bonsai/trees/${TREE_ID}/nodes/${ROOT_ID}/grow" \
   -H "Authorization: ${ADMIN_KEY_VALUE}" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "artifact_id":"'"${ARTIFACT_ID}"'",
-    "action":"start",
-    "user_message":"Debate whether strict discipline improves education."
-  }'
+  -H "Content-Type: application/json")
+
+echo "${GROW_JSON}"
+FIRST_CHILD_ID=$(echo "${GROW_JSON}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["created_node_ids"][0])')
+echo
+
+echo "==> Poll tree evaluation"
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  TREE_JSON=$(curl -sS -X GET "${BASE_URL}/sessions/${SESSION_ID}/bonsai/trees/${TREE_ID}" \
+    -H "Authorization: ${ADMIN_KEY_VALUE}")
+  STATUS=$(echo "${TREE_JSON}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["evaluation_status"])')
+  echo "evaluation_status=${STATUS}"
+  if [[ "${STATUS}" != "evaluating" ]]; then
+    break
+  fi
+  sleep 2
+done
+echo "${TREE_JSON}"
 echo -e "\n"
 
-echo "==> Continue the debate"
-curl -sS -X POST "${BASE_URL}/sessions/${SESSION_ID}/arena/respond" \
+echo "==> Optional flavor read"
+curl -sS -X POST "${BASE_URL}/sessions/${SESSION_ID}/bonsai/trees/${TREE_ID}/nodes/${FIRST_CHILD_ID}/flavor" \
   -H "Authorization: ${ADMIN_KEY_VALUE}" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "artifact_id":"'"${ARTIFACT_ID}"'",
-    "action":"continue"
-  }'
-echo -e "\n"
-
-echo "==> Counterfactual turn 1 (clarification expected)"
-curl -sS -X POST "${BASE_URL}/sessions/${SESSION_ID}/arena/respond" \
-  -H "Authorization: ${ADMIN_KEY_VALUE}" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "artifact_id":"'"${ARTIFACT_ID}"'",
-    "action":"counterfactual",
-    "user_message":"What if students had smartphones?"
-  }'
-echo -e "\n"
-
-echo "==> Counterfactual turn 2 (analysis expected)"
-curl -sS -X POST "${BASE_URL}/sessions/${SESSION_ID}/arena/respond" \
-  -H "Authorization: ${ADMIN_KEY_VALUE}" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "artifact_id":"'"${ARTIFACT_ID}"'",
-    "action":"counterfactual",
-    "user_message":"Assume a fast written long-distance communication network available to many households."
-  }'
-echo -e "\n"
-
-echo "==> Reset the artifact thread"
-curl -sS -X POST "${BASE_URL}/sessions/${SESSION_ID}/arena/respond" \
-  -H "Authorization: ${ADMIN_KEY_VALUE}" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "artifact_id":"'"${ARTIFACT_ID}"'",
-    "action":"reset"
-  }'
+  -H "Content-Type: application/json"
 echo -e "\n"
