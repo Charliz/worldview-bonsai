@@ -8,8 +8,21 @@ if str(ROOT) not in sys.path:
 
 from app.schemas.bonsai import BonsaiEvaluationStatus, EvaluationDecision, AgentEvaluation
 from app.worldview.bonsai_engine import BonsaiEngine
+from app.worldview.bonsai_retrieval import RetrievedSnippet
 from app.worldview.bonsai_state import BonsaiStateStore
-from app.worldview.types import RetrievedChunk
+
+
+def snippet(text: str) -> RetrievedSnippet:
+    return RetrievedSnippet(
+        snippet_id="c1#s1",
+        chunk_id="c1",
+        pack_id="cambridge_1820_1914",
+        source_id="s1",
+        text=text,
+        chunk_score=1.0,
+        snippet_score=1.0,
+        overlap_terms=(),
+    )
 
 
 class FakeRetrievalStore:
@@ -72,7 +85,8 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
             calls.append(system_prompt)
             return '{"decision":"keep","rule":"Systemic_Unity","evidence_snippet":null,"reason":"Connects to a broader principle."}'
 
-        engine = BonsaiEngine(state_store=store, retrieval_store=FakeRetrievalStore(), generator=fake_generator)
+        retrieval = FakeRetrievalStore()
+        engine = BonsaiEngine(state_store=store, retrieval_store=retrieval, generator=fake_generator)
         await engine.evaluate_nodes(session_id="s1", tree_id=tree.tree_id, node_ids=created)
 
         child = store.get_node(session_id="s1", tree_id=tree.tree_id, node_id=created[0])
@@ -80,6 +94,7 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(child.evaluations.cambridge.decision, EvaluationDecision.skipped)
         self.assertEqual(child.evaluations.heidelberg.decision, EvaluationDecision.keep)
         self.assertEqual(len(calls), 1)
+        self.assertEqual([call[0] for call in retrieval.calls], ["heidelberg_1840_1914"])
 
     async def test_retrieval_uses_agent_pack_ids(self) -> None:
         store = BonsaiStateStore()
@@ -134,14 +149,8 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
             agent_id="cambridge",
             candidate_thesis="Curriculum choice reveals national values and historical priorities, shaping collective identity.",
             parent_thesis="A society reveals itself through how it educates citizens.",
-            retrieved_chunks=[
-                RetrievedChunk(
-                    chunk_id="c1",
-                    pack_id="cambridge_1820_1914",
-                    source_id="s1",
-                    text="The curriculum and public instruction may reveal an older national priority.",
-                    score=1.0,
-                )
+            retrieved_snippets=[
+                snippet("The curriculum and public instruction may reveal an older national priority.")
             ],
             raw='{"decision":"keep","rule":"Empirical_Verification","evidence_snippet":"Curriculum choice reveals national values and historical priorities","reason":"Snippet copied from thesis."}',
         )
@@ -153,14 +162,8 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
             agent_id="cambridge",
             candidate_thesis="Education systems prioritize obedience over critical thinking to maintain social hierarchy.",
             parent_thesis="A society reveals itself through how it educates citizens.",
-            retrieved_chunks=[
-                RetrievedChunk(
-                    chunk_id="c1",
-                    pack_id="cambridge_1820_1914",
-                    source_id="s1",
-                    text="the fag ging system is allowed on all hands to be very much humanized",
-                    score=1.0,
-                )
+            retrieved_snippets=[
+                snippet("the fag ging system is allowed on all hands to be very much humanized")
             ],
             raw='{"decision":"keep","rule":"Empirical_Verification","evidence_snippet":"the fag ging system is allowed on all hands to be very much humanized","reason":"Weakly related snippet."}',
         )
@@ -172,14 +175,8 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
             agent_id="cambridge",
             candidate_thesis="Education systems prioritize obedience over critical thinking to maintain social hierarchy.",
             parent_thesis="A society reveals itself through how it educates citizens.",
-            retrieved_chunks=[
-                RetrievedChunk(
-                    chunk_id="c1",
-                    pack_id="cambridge_1820_1914",
-                    source_id="s1",
-                    text="college discipline encouraged obedience and preserved social hierarchy among students",
-                    score=1.0,
-                )
+            retrieved_snippets=[
+                snippet("college discipline encouraged obedience and preserved social hierarchy among students")
             ],
             raw='{"decision":"keep","rule":"Empirical_Verification","evidence_snippet":"discipline encouraged obedience and preserved social hierarchy among students","reason":"Evidence supports obedience and hierarchy."}',
         )

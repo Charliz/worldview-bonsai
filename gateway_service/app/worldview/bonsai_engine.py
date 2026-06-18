@@ -3,11 +3,16 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import re
 from collections.abc import Awaitable, Callable
 from typing import Any
 
 from app.schemas.bonsai import AgentId, EvaluationDecision, AgentEvaluation
+from app.worldview.bonsai_retrieval import (
+    BonsaiRetrievalService,
+    RetrievedSnippet,
+    meaningful_terms,
+    normalize_for_contains,
+)
 from app.worldview.bonsai_prompts import (
     build_evaluator_system_prompt,
     build_evaluator_user_prompt,
@@ -18,86 +23,10 @@ from app.worldview.bonsai_state import BonsaiStateStore, bonsai_state_store
 from app.worldview.llm_client import generate_text
 from app.worldview.npc_registry import get_npc_registry
 from app.worldview.retrieval.keyword_store import KeywordRetrievalStore
-from app.worldview.types import RetrievedChunk
 
 logger = logging.getLogger(__name__)
 
 JsonGenerator = Callable[..., Awaitable[str]]
-
-_SNIPPET_MIN_OVERLAP_TERMS = 2
-_STOPWORDS = {
-    "a",
-    "about",
-    "above",
-    "after",
-    "again",
-    "against",
-    "all",
-    "an",
-    "and",
-    "any",
-    "are",
-    "as",
-    "at",
-    "be",
-    "because",
-    "been",
-    "before",
-    "being",
-    "by",
-    "can",
-    "could",
-    "did",
-    "do",
-    "does",
-    "each",
-    "for",
-    "from",
-    "had",
-    "has",
-    "have",
-    "having",
-    "he",
-    "her",
-    "his",
-    "how",
-    "in",
-    "into",
-    "is",
-    "it",
-    "its",
-    "must",
-    "not",
-    "of",
-    "on",
-    "or",
-    "our",
-    "over",
-    "own",
-    "should",
-    "so",
-    "such",
-    "than",
-    "that",
-    "the",
-    "their",
-    "them",
-    "then",
-    "there",
-    "these",
-    "this",
-    "to",
-    "was",
-    "were",
-    "what",
-    "when",
-    "where",
-    "which",
-    "while",
-    "who",
-    "will",
-    "with",
-}
 
 
 class BonsaiEngine:
@@ -110,6 +39,7 @@ class BonsaiEngine:
     ) -> None:
         self.state_store = state_store or bonsai_state_store
         self.retrieval_store = retrieval_store or KeywordRetrievalStore()
+        self.bonsai_retrieval = BonsaiRetrievalService(retrieval_store=self.retrieval_store)
         self.generator = generator
 
     async def grow(
@@ -248,13 +178,18 @@ class BonsaiEngine:
             return
 
         profile = get_npc_registry().get(agent_id)
-        retrieved = self.retrieval_store.retrieve(profile.pack_id, candidate_thesis, k=4)
+        retrieved_snippets = self.bonsai_retrieval.retrieve_snippets(
+            pack_id=profile.pack_id,
+            agent_id=agent_id,
+            parent_thesis=parent_thesis,
+            candidate_thesis=candidate_thesis,
+        )
         raw = await self.generator(
             build_evaluator_system_prompt(agent_id=agent_id),
             build_evaluator_user_prompt(
                 parent_thesis=parent_thesis,
                 candidate_thesis=candidate_thesis,
-                retrieved_chunks=retrieved,
+                retrieved_snippets=retrieved_snippets,
             ),
             response_format={"type": "json_object"},
             max_tokens=300,
@@ -264,7 +199,7 @@ class BonsaiEngine:
             raw=raw,
             candidate_thesis=candidate_thesis,
             parent_thesis=parent_thesis,
-            retrieved_chunks=retrieved,
+            retrieved_snippets=retrieved_snippets,
         )
         self.state_store.set_evaluation(
             session_id=session_id,
@@ -281,7 +216,7 @@ class BonsaiEngine:
         raw: str,
         candidate_thesis: str = "",
         parent_thesis: str = "",
-        retrieved_chunks: list[RetrievedChunk] | None = None,
+        retrieved_snippets: list[RetrievedSnippet] | None = None,
     ) -> AgentEvaluation:
         parsed = _parse_json_object(raw)
         decision = str(parsed.get("decision", "")).strip().lower()
@@ -301,7 +236,7 @@ class BonsaiEngine:
             evidence_snippet=evidence_snippet,
             candidate_thesis=candidate_thesis,
             parent_thesis=parent_thesis,
-            retrieved_chunks=retrieved_chunks or [],
+            retrieved_snippets=retrieved_snippets or [],
         )
 
         words = reason.split()
@@ -332,69 +267,41 @@ def _validated_evidence_snippet(
     evidence_snippet: str | None,
     candidate_thesis: str,
     parent_thesis: str,
-    retrieved_chunks: list[RetrievedChunk],
+    retrieved_snippets: list[RetrievedSnippet],
 ) -> str | None:
     if evidence_snippet is None:
         return None
 
-    normalized_snippet = _normalize_for_contains(evidence_snippet)
+    normalized_snippet = normalize_for_contains(evidence_snippet)
     if not normalized_snippet:
         return None
 
-    if normalized_snippet in _normalize_for_contains(candidate_thesis):
+    if normalized_snippet in normalize_for_contains(candidate_thesis):
         return None
-    if parent_thesis and normalized_snippet in _normalize_for_contains(parent_thesis):
+    if parent_thesis and normalized_snippet in normalize_for_contains(parent_thesis):
         return None
 
-    chunk_match = next(
+    snippet_match = next(
         (
-            chunk
-            for chunk in retrieved_chunks
-            if normalized_snippet in _normalize_for_contains(chunk.text)
+            snippet
+            for snippet in retrieved_snippets
+            if normalized_snippet in normalize_for_contains(snippet.text)
         ),
         None,
     )
-    if chunk_match is None:
+    if snippet_match is None:
         return None
 
-    thesis_terms = _meaningful_terms(candidate_thesis)
-    snippet_terms = _meaningful_terms(evidence_snippet)
-    chunk_terms = _meaningful_terms(chunk_match.text)
+    thesis_terms = meaningful_terms(candidate_thesis)
+    snippet_terms = meaningful_terms(evidence_snippet)
+    selected_terms = meaningful_terms(snippet_match.text)
     overlap = thesis_terms & snippet_terms
 
-    # Short random snippets from retrieved chunks often share only one generic word.
-    # Keep them only when the snippet is clearly anchored in the candidate's vocabulary,
-    # or when the whole retrieved snippet strongly overlaps the candidate.
-    if len(overlap) >= _SNIPPET_MIN_OVERLAP_TERMS:
+    if len(overlap) >= 2:
         return evidence_snippet
-    if len(thesis_terms & chunk_terms) >= 4 and len(snippet_terms) >= 6:
+    if len(thesis_terms & selected_terms) >= 4 and len(snippet_terms) >= 6:
         return evidence_snippet
     return None
-
-
-def _normalize_for_contains(value: str) -> str:
-    return " ".join(re.findall(r"[a-z0-9']+", value.lower()))
-
-
-def _meaningful_terms(value: str) -> set[str]:
-    terms: set[str] = set()
-    for raw in re.findall(r"[a-z0-9']+", value.lower()):
-        term = _stem_lightly(raw)
-        if len(term) >= 4 and term not in _STOPWORDS:
-            terms.add(term)
-    return terms
-
-
-def _stem_lightly(term: str) -> str:
-    if len(term) > 5 and term.endswith("ies"):
-        return f"{term[:-3]}y"
-    if len(term) > 5 and term.endswith("ing"):
-        return term[:-3]
-    if len(term) > 4 and term.endswith("ed"):
-        return term[:-2]
-    if len(term) > 4 and term.endswith("s"):
-        return term[:-1]
-    return term
 
 
 bonsai_engine = BonsaiEngine()

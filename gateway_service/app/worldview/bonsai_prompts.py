@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.worldview.types import RetrievedChunk
+from app.worldview.bonsai_retrieval import RetrievedSnippet
 
 
 CAMBRIDGE_RULES = {
@@ -65,25 +65,26 @@ def build_evaluator_user_prompt(
     *,
     parent_thesis: str,
     candidate_thesis: str,
-    retrieved_chunks: list[RetrievedChunk],
+    retrieved_snippets: list[RetrievedSnippet],
 ) -> str:
-    if retrieved_chunks:
-        chunks = "\n\n".join(
+    if retrieved_snippets:
+        snippets = "\n\n".join(
             (
-                f"chunk_id: {chunk.chunk_id}\n"
-                f"source_id: {chunk.source_id}\n"
-                f"score: {chunk.score}\n"
-                f"SNIPPET_TEXT: {chunk.text}"
+                f"SNIPPET_ID: {snippet.snippet_id}\n"
+                f"SOURCE_ID: {snippet.source_id}\n"
+                f"CHUNK_ID: {snippet.chunk_id}\n"
+                f"score: {snippet.snippet_score}\n"
+                f"SNIPPET_TEXT: {snippet.text}"
             )
-            for chunk in retrieved_chunks
+            for snippet in retrieved_snippets
         )
     else:
-        chunks = "No chunks retrieved."
+        snippets = "No directly relevant source snippet found."
 
     return (
         f"Parent thesis:\n{parent_thesis}\n\n"
         f"Candidate child thesis:\n{candidate_thesis}\n\n"
-        f"Retrieved primary context:\n{chunks}"
+        f"Retrieved primary context:\n{snippets}"
     )
 
 
