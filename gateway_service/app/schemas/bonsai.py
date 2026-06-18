@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 AgentId = Literal["cambridge", "heidelberg"]
 
 
-class EvaluationAction(str, Enum):
+class EvaluationDecision(str, Enum):
     keep = "keep"
     prune = "prune"
     skipped = "skipped"
@@ -22,21 +22,21 @@ class BonsaiEvaluationStatus(str, Enum):
     failed = "failed"
 
 
-class EvaluationReceipt(BaseModel):
+class AgentEvaluation(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     agent_id: AgentId
-    action: EvaluationAction
-    rule_applied: str | None = None
-    evidence_quote: str | None = None
-    log: str
+    decision: EvaluationDecision
+    rule: str | None = None
+    evidence_snippet: str | None = None
+    reason: str
 
 
 class NodeEvaluations(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    cambridge: EvaluationReceipt | None = None
-    heidelberg: EvaluationReceipt | None = None
+    cambridge: AgentEvaluation | None = None
+    heidelberg: AgentEvaluation | None = None
 
 
 class BonsaiNode(BaseModel):

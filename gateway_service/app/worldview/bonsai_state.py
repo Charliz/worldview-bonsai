@@ -10,7 +10,7 @@ from app.schemas.bonsai import (
     BonsaiEvaluationStatus,
     BonsaiNode,
     BonsaiTree,
-    EvaluationReceipt,
+    AgentEvaluation,
     NodeEvaluations,
 )
 
@@ -104,7 +104,7 @@ class BonsaiStateStore:
         tree_id: str,
         node_id: str,
         agent_id: AgentId,
-        receipt: EvaluationReceipt,
+        evaluation: AgentEvaluation,
     ) -> bool:
         with self._lock:
             tree = self.trees.get((session_id, tree_id))
@@ -113,7 +113,7 @@ class BonsaiStateStore:
             node = self._find_node(tree, node_id)
             if node is None:
                 return False
-            setattr(node.evaluations, agent_id, receipt)
+            setattr(node.evaluations, agent_id, evaluation)
             return True
 
     def mark_evaluation_complete(self, *, session_id: str, tree_id: str) -> bool:

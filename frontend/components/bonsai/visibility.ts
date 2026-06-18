@@ -1,4 +1,4 @@
-import type { BonsaiNode, BonsaiTree, EvaluationReceipt } from "@/lib/types";
+import type { BonsaiNode, BonsaiTree, AgentEvaluation } from "@/lib/types";
 
 export type LensState = {
   cambridge: boolean;
@@ -8,16 +8,16 @@ export type LensState = {
 
 type Agent = "cambridge" | "heidelberg";
 
-function receiptFor(node: BonsaiNode, agent: Agent): EvaluationReceipt | null | undefined {
+function evaluationFor(node: BonsaiNode, agent: Agent): AgentEvaluation | null | undefined {
   return node.evaluations?.[agent];
 }
 
-function isRejected(receipt: EvaluationReceipt | null | undefined): boolean {
-  return receipt?.action === "prune" || receipt?.action === "skipped";
+function isRejected(evaluation: AgentEvaluation | null | undefined): boolean {
+  return evaluation?.decision === "prune" || evaluation?.decision === "skipped";
 }
 
-function isKept(receipt: EvaluationReceipt | null | undefined): boolean {
-  return receipt?.action === "keep";
+function isKept(evaluation: AgentEvaluation | null | undefined): boolean {
+  return evaluation?.decision === "keep";
 }
 
 export function shouldHideNode(node: BonsaiNode, tree: BonsaiTree, lenses: LensState): boolean {
@@ -25,8 +25,8 @@ export function shouldHideNode(node: BonsaiNode, tree: BonsaiTree, lenses: LensS
     return false;
   }
 
-  const cambridge = receiptFor(node, "cambridge");
-  const heidelberg = receiptFor(node, "heidelberg");
+  const cambridge = evaluationFor(node, "cambridge");
+  const heidelberg = evaluationFor(node, "heidelberg");
 
   if (lenses.intersection && cambridge && heidelberg && (!isKept(cambridge) || !isKept(heidelberg))) {
     return true;

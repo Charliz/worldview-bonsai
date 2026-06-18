@@ -7,7 +7,7 @@ import re
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from app.schemas.bonsai import AgentId, EvaluationAction, EvaluationReceipt
+from app.schemas.bonsai import AgentId, EvaluationDecision, AgentEvaluation
 from app.worldview.bonsai_prompts import (
     build_evaluator_system_prompt,
     build_evaluator_user_prompt,
@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 JsonGenerator = Callable[..., Awaitable[str]]
 
-_QUOTE_MIN_OVERLAP_TERMS = 2
+_SNIPPET_MIN_OVERLAP_TERMS = 2
 _STOPWORDS = {
     "a",
     "about",
@@ -200,7 +200,7 @@ class BonsaiEngine:
                 session_id=session_id,
                 tree_id=tree_id,
                 parent_thesis=parent.thesis,
-                parent_receipt=parent.evaluations.cambridge,
+                parent_evaluation=parent.evaluations.cambridge,
                 candidate_node_id=node.node_id,
                 candidate_thesis=node.thesis,
                 agent_id="cambridge",
@@ -209,7 +209,7 @@ class BonsaiEngine:
                 session_id=session_id,
                 tree_id=tree_id,
                 parent_thesis=parent.thesis,
-                parent_receipt=parent.evaluations.heidelberg,
+                parent_evaluation=parent.evaluations.heidelberg,
                 candidate_node_id=node.node_id,
                 candidate_thesis=node.thesis,
                 agent_id="heidelberg",
@@ -222,28 +222,28 @@ class BonsaiEngine:
         session_id: str,
         tree_id: str,
         parent_thesis: str,
-        parent_receipt: EvaluationReceipt | None,
+        parent_evaluation: AgentEvaluation | None,
         candidate_node_id: str,
         candidate_thesis: str,
         agent_id: AgentId,
     ) -> None:
-        if parent_receipt is not None and parent_receipt.action in {
-            EvaluationAction.prune,
-            EvaluationAction.skipped,
+        if parent_evaluation is not None and parent_evaluation.decision in {
+            EvaluationDecision.prune,
+            EvaluationDecision.skipped,
         }:
-            receipt = EvaluationReceipt(
+            evaluation = AgentEvaluation(
                 agent_id=agent_id,
-                action=EvaluationAction.skipped,
-                rule_applied=None,
-                evidence_quote=None,
-                log=f"Branch pruned upstream by {agent_id.capitalize()}.",
+                decision=EvaluationDecision.skipped,
+                rule=None,
+                evidence_snippet=None,
+                reason=f"Branch pruned upstream by {agent_id.capitalize()}.",
             )
             self.state_store.set_evaluation(
                 session_id=session_id,
                 tree_id=tree_id,
                 node_id=candidate_node_id,
                 agent_id=agent_id,
-                receipt=receipt,
+                evaluation=evaluation,
             )
             return
 
@@ -259,7 +259,7 @@ class BonsaiEngine:
             response_format={"type": "json_object"},
             max_tokens=300,
         )
-        receipt = self._parse_evaluation(
+        evaluation = self._parse_evaluation(
             agent_id=agent_id,
             raw=raw,
             candidate_thesis=candidate_thesis,
@@ -271,7 +271,7 @@ class BonsaiEngine:
             tree_id=tree_id,
             node_id=candidate_node_id,
             agent_id=agent_id,
-            receipt=receipt,
+            evaluation=evaluation,
         )
 
     @staticmethod
@@ -282,38 +282,38 @@ class BonsaiEngine:
         candidate_thesis: str = "",
         parent_thesis: str = "",
         retrieved_chunks: list[RetrievedChunk] | None = None,
-    ) -> EvaluationReceipt:
+    ) -> AgentEvaluation:
         parsed = _parse_json_object(raw)
-        action = str(parsed.get("action", "")).strip().lower()
-        if action not in {"keep", "prune"}:
-            raise ValueError("Evaluator action must be keep or prune")
+        decision = str(parsed.get("decision", "")).strip().lower()
+        if decision not in {"keep", "prune"}:
+            raise ValueError("Evaluator decision must be keep or prune")
 
-        rule_applied = str(parsed.get("rule_applied", "")).strip()
-        log = str(parsed.get("log", "")).strip()
-        if not rule_applied or not log:
-            raise ValueError("Evaluator receipt missing rule_applied or log")
+        rule = str(parsed.get("rule", "")).strip()
+        reason = str(parsed.get("reason", "")).strip()
+        if not rule or not reason:
+            raise ValueError("Evaluator evaluation missing rule or reason")
 
-        evidence_value = parsed.get("evidence_quote")
-        evidence_quote = str(evidence_value).strip() if evidence_value is not None else None
-        if evidence_quote == "":
-            evidence_quote = None
-        evidence_quote = _validated_evidence_quote(
-            evidence_quote=evidence_quote,
+        evidence_value = parsed.get("evidence_snippet")
+        evidence_snippet = str(evidence_value).strip() if evidence_value is not None else None
+        if evidence_snippet == "":
+            evidence_snippet = None
+        evidence_snippet = _validated_evidence_snippet(
+            evidence_snippet=evidence_snippet,
             candidate_thesis=candidate_thesis,
             parent_thesis=parent_thesis,
             retrieved_chunks=retrieved_chunks or [],
         )
 
-        words = log.split()
+        words = reason.split()
         if len(words) > 15:
-            log = " ".join(words[:15])
+            reason = " ".join(words[:15])
 
-        return EvaluationReceipt(
+        return AgentEvaluation(
             agent_id=agent_id,
-            action=EvaluationAction(action),
-            rule_applied=rule_applied,
-            evidence_quote=evidence_quote,
-            log=log,
+            decision=EvaluationDecision(decision),
+            rule=rule,
+            evidence_snippet=evidence_snippet,
+            reason=reason,
         )
 
 
@@ -327,30 +327,30 @@ def _parse_json_object(raw: str) -> dict[str, Any]:
     return parsed
 
 
-def _validated_evidence_quote(
+def _validated_evidence_snippet(
     *,
-    evidence_quote: str | None,
+    evidence_snippet: str | None,
     candidate_thesis: str,
     parent_thesis: str,
     retrieved_chunks: list[RetrievedChunk],
 ) -> str | None:
-    if evidence_quote is None:
+    if evidence_snippet is None:
         return None
 
-    normalized_quote = _normalize_for_contains(evidence_quote)
-    if not normalized_quote:
+    normalized_snippet = _normalize_for_contains(evidence_snippet)
+    if not normalized_snippet:
         return None
 
-    if normalized_quote in _normalize_for_contains(candidate_thesis):
+    if normalized_snippet in _normalize_for_contains(candidate_thesis):
         return None
-    if parent_thesis and normalized_quote in _normalize_for_contains(parent_thesis):
+    if parent_thesis and normalized_snippet in _normalize_for_contains(parent_thesis):
         return None
 
     chunk_match = next(
         (
             chunk
             for chunk in retrieved_chunks
-            if normalized_quote in _normalize_for_contains(chunk.text)
+            if normalized_snippet in _normalize_for_contains(chunk.text)
         ),
         None,
     )
@@ -358,17 +358,17 @@ def _validated_evidence_quote(
         return None
 
     thesis_terms = _meaningful_terms(candidate_thesis)
-    quote_terms = _meaningful_terms(evidence_quote)
+    snippet_terms = _meaningful_terms(evidence_snippet)
     chunk_terms = _meaningful_terms(chunk_match.text)
-    overlap = thesis_terms & quote_terms
+    overlap = thesis_terms & snippet_terms
 
     # Short random snippets from retrieved chunks often share only one generic word.
-    # Keep them only when the quote is clearly anchored in the candidate's vocabulary,
-    # or when the whole retrieved chunk strongly overlaps the candidate.
-    if len(overlap) >= _QUOTE_MIN_OVERLAP_TERMS:
-        return evidence_quote
-    if len(thesis_terms & chunk_terms) >= 4 and len(quote_terms) >= 6:
-        return evidence_quote
+    # Keep them only when the snippet is clearly anchored in the candidate's vocabulary,
+    # or when the whole retrieved snippet strongly overlaps the candidate.
+    if len(overlap) >= _SNIPPET_MIN_OVERLAP_TERMS:
+        return evidence_snippet
+    if len(thesis_terms & chunk_terms) >= 4 and len(snippet_terms) >= 6:
+        return evidence_snippet
     return None
 
 

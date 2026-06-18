@@ -25,19 +25,19 @@ class TestBonsaiPrompts(unittest.TestCase):
         self.assertIn("Empirical_Verification", prompt)
         self.assertIn("Logical_Sequencing", prompt)
         self.assertIn("Semantic_Precision", prompt)
-        self.assertIn("action must be keep or prune", prompt)
+        self.assertIn("decision must be keep or prune", prompt)
 
     def test_heidelberg_prompt_contains_idealist_rules(self) -> None:
         prompt = build_evaluator_system_prompt(agent_id="heidelberg")
         self.assertIn("Systemic_Unity", prompt)
         self.assertIn("Teleological_Purpose", prompt)
         self.assertIn("Anti_Reductionism", prompt)
-        self.assertIn("evidence_quote", prompt)
+        self.assertIn("evidence_snippet", prompt)
 
-    def test_evaluator_prompt_restricts_quotes_to_chunk_text(self) -> None:
+    def test_evaluator_prompt_restricts_snippets_to_chunk_text(self) -> None:
         prompt = build_evaluator_system_prompt(agent_id="cambridge")
-        self.assertIn("CHUNK_TEXT", prompt)
-        self.assertIn("Never quote the parent thesis or candidate thesis", prompt)
+        self.assertIn("SNIPPET_TEXT", prompt)
+        self.assertIn("Never copy the parent thesis or candidate thesis", prompt)
         self.assertIn("directly support or refute", prompt)
 
     def test_flavor_prompt_requires_first_person_student_speech(self) -> None:

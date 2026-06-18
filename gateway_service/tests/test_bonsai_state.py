@@ -6,11 +6,31 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.schemas.bonsai import EvaluationAction, EvaluationReceipt
+from app.schemas.bonsai import EvaluationDecision, AgentEvaluation
 from app.worldview.bonsai_state import BonsaiStateStore
 
 
 class TestBonsaiStateStore(unittest.TestCase):
+    def test_agent_evaluation_serializes_public_fields(self) -> None:
+        evaluation = AgentEvaluation(
+            agent_id="cambridge",
+            decision=EvaluationDecision.keep,
+            rule="Logical_Sequencing",
+            evidence_snippet="discipline encouraged obedience and hierarchy",
+            reason="Evidence supports the branch.",
+        )
+
+        self.assertEqual(
+            evaluation.model_dump(),
+            {
+                "agent_id": "cambridge",
+                "decision": "keep",
+                "rule": "Logical_Sequencing",
+                "evidence_snippet": "discipline encouraged obedience and hierarchy",
+                "reason": "Evidence supports the branch.",
+            },
+        )
+
     def test_create_tree_from_seed_thesis(self) -> None:
         store = BonsaiStateStore()
         tree = store.create_tree(session_id="s1", seed_thesis="Universities shape civic judgment.")
@@ -51,12 +71,12 @@ class TestBonsaiStateStore(unittest.TestCase):
         )
         assert updated is not None
 
-        receipt = EvaluationReceipt(
+        evaluation = AgentEvaluation(
             agent_id="cambridge",
-            action=EvaluationAction.keep,
-            rule_applied="Logical_Sequencing",
-            evidence_quote=None,
-            log="The branch follows cautiously.",
+            decision=EvaluationDecision.keep,
+            rule="Logical_Sequencing",
+            evidence_snippet=None,
+            reason="The branch follows cautiously.",
         )
         self.assertTrue(
             store.set_evaluation(
@@ -64,11 +84,11 @@ class TestBonsaiStateStore(unittest.TestCase):
                 tree_id=tree.tree_id,
                 node_id=created_ids[0],
                 agent_id="cambridge",
-                receipt=receipt,
+                evaluation=evaluation,
             )
         )
         stored = store.get_node(session_id="s1", tree_id=tree.tree_id, node_id=created_ids[0])
-        self.assertEqual(stored.evaluations.cambridge, receipt)
+        self.assertEqual(stored.evaluations.cambridge, evaluation)
 
 
 if __name__ == "__main__":

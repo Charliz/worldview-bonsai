@@ -1,18 +1,18 @@
-import type { BonsaiNode, BonsaiTree, EvaluationReceipt } from "@/lib/types";
+import type { BonsaiNode, BonsaiTree, AgentEvaluation } from "@/lib/types";
 import type { LensState } from "./visibility";
 
 export type NodeDisplayStatus = "pending" | "green" | "stump" | "hidden";
 
-function receiptFor(node: BonsaiNode, agent: "cambridge" | "heidelberg"): EvaluationReceipt | null | undefined {
+function evaluationFor(node: BonsaiNode, agent: "cambridge" | "heidelberg"): AgentEvaluation | null | undefined {
   return node.evaluations?.[agent];
 }
 
-function hasBothReceipts(node: BonsaiNode): boolean {
-  return Boolean(receiptFor(node, "cambridge") && receiptFor(node, "heidelberg"));
+function hasBothEvaluations(node: BonsaiNode): boolean {
+  return Boolean(evaluationFor(node, "cambridge") && evaluationFor(node, "heidelberg"));
 }
 
-function survivesAgent(receipt: EvaluationReceipt | null | undefined): boolean {
-  return receipt?.action === "keep";
+function survivesAgent(evaluation: AgentEvaluation | null | undefined): boolean {
+  return evaluation?.decision === "keep";
 }
 
 function activeAgents(lenses: LensState): Array<"cambridge" | "heidelberg"> {
@@ -30,7 +30,7 @@ function activeAgents(lenses: LensState): Array<"cambridge" | "heidelberg"> {
 }
 
 export function hasUnresolvedEvaluations(tree: BonsaiTree): boolean {
-  return tree.nodes.some((node) => node.node_id !== tree.root_node_id && !hasBothReceipts(node));
+  return tree.nodes.some((node) => node.node_id !== tree.root_node_id && !hasBothEvaluations(node));
 }
 
 export function displayStatusForNode(
@@ -46,7 +46,7 @@ export function displayStatusForNode(
   if (node.node_id === tree.root_node_id) {
     return "green";
   }
-  if (!worldviewApplied || !hasBothReceipts(node)) {
+  if (!worldviewApplied || !hasBothEvaluations(node)) {
     return "pending";
   }
 
@@ -55,12 +55,12 @@ export function displayStatusForNode(
     return "green";
   }
 
-  const survives = agents.every((agent) => survivesAgent(receiptFor(node, agent)));
+  const survives = agents.every((agent) => survivesAgent(evaluationFor(node, agent)));
   return survives ? "green" : "stump";
 }
 
 export function failureLogForNode(node: BonsaiNode): string {
-  const receipts = [receiptFor(node, "cambridge"), receiptFor(node, "heidelberg")].filter(Boolean) as EvaluationReceipt[];
-  const rejected = receipts.find((receipt) => receipt.action === "prune" || receipt.action === "skipped");
-  return rejected?.log ?? "Branch rejected by the active worldview.";
+  const evaluations = [evaluationFor(node, "cambridge"), evaluationFor(node, "heidelberg")].filter(Boolean) as AgentEvaluation[];
+  const rejected = evaluations.find((evaluation) => evaluation.decision === "prune" || evaluation.decision === "skipped");
+  return rejected?.reason ?? "Branch rejected by the active worldview.";
 }

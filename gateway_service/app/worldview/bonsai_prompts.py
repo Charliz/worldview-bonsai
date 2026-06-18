@@ -50,13 +50,13 @@ def build_evaluator_system_prompt(*, agent_id: str) -> str:
         "Your only job is to decide whether the candidate branch survives your worldview. "
         "Use only the retrieved primary context below; do not invent evidence or unverified claims. "
         "Return strict JSON only, matching exactly these fields: "
-        "action, rule_applied, evidence_quote, log. "
-        "action must be keep or prune. rule_applied must be one of your rule names. "
-        "evidence_quote must be a verbatim 10-15 word snippet from CHUNK_TEXT only, or null. "
-        "The quote must directly support or refute the candidate thesis, not merely sound historical. "
-        "Never quote the parent thesis or candidate thesis. "
-        "If no retrieved chunk contains a directly relevant phrase, use evidence_quote: null. "
-        "log must be at most 15 words.\n\n"
+        "decision, rule, evidence_snippet, reason. "
+        "decision must be keep or prune. rule must be one of your rule names. "
+        "evidence_snippet must be a verbatim 10-15 word snippet from SNIPPET_TEXT only, or null. "
+        "The snippet must directly support or refute the candidate thesis, not merely sound historical. "
+        "Never copy the parent thesis or candidate thesis as the evidence_snippet. "
+        "If no retrieved source snippet is directly relevant, use evidence_snippet: null. "
+        "reason must be at most 15 words.\n\n"
         f"Rules:\n{rule_block}"
     )
 
@@ -73,7 +73,7 @@ def build_evaluator_user_prompt(
                 f"chunk_id: {chunk.chunk_id}\n"
                 f"source_id: {chunk.source_id}\n"
                 f"score: {chunk.score}\n"
-                f"CHUNK_TEXT: {chunk.text}"
+                f"SNIPPET_TEXT: {chunk.text}"
             )
             for chunk in retrieved_chunks
         )

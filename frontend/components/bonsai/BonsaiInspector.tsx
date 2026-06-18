@@ -1,7 +1,7 @@
 "use client";
 
 import type { BonsaiNode, BonsaiTree } from "@/lib/types";
-import { ReceiptView } from "./ReceiptView";
+import { AgentEvaluationView } from "./AgentEvaluationView";
 import { FlavorPanel } from "./FlavorPanel";
 
 type BonsaiInspectorProps = {
@@ -17,13 +17,13 @@ export function BonsaiInspector({ sessionId, tree, selectedNodeId }: BonsaiInspe
     <aside className="flex h-full min-h-[520px] flex-col gap-4 border-l border-black/10 bg-white/75 p-4">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-clay">Inspector</p>
-        <h2 className="mt-2 font-display text-2xl leading-tight text-ink">Worldview receipts</h2>
+        <h2 className="mt-2 font-display text-2xl leading-tight text-ink">Agent evaluations</h2>
       </div>
 
       {node ? (
         <InspectorBody sessionId={sessionId} tree={tree} node={node} />
       ) : (
-        <p className="text-sm leading-6 text-ink/60">Select a visible node to inspect its evaluation receipts.</p>
+        <p className="text-sm leading-6 text-ink/60">Select a visible node to inspect its agent evaluations.</p>
       )}
     </aside>
   );
@@ -47,8 +47,8 @@ function InspectorBody({
 
       {node.parent_id ? (
         <>
-          <ReceiptView agentName="Cambridge" receipt={node.evaluations?.cambridge} />
-          <ReceiptView agentName="Heidelberg" receipt={node.evaluations?.heidelberg} />
+          <AgentEvaluationView agentName="Cambridge" evaluation={node.evaluations?.cambridge} />
+          <AgentEvaluationView agentName="Heidelberg" evaluation={node.evaluations?.heidelberg} />
         </>
       ) : (
         <p className="rounded-md border border-emerald-700/20 bg-emerald-50 p-3 text-sm leading-6 text-emerald-900">
