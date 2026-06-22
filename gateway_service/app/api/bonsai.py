@@ -46,7 +46,7 @@ async def get_bonsai_tree(session_id: str, tree_id: str) -> BonsaiTree:
 async def grow_bonsai_node(session_id: str, tree_id: str, node_id: str) -> BonsaiGrowResponse:
     _require_session(session_id)
     try:
-        created_node_ids, _ = await bonsai_engine.grow(
+        grow_result = await bonsai_engine.grow(
             session_id=session_id,
             tree_id=tree_id,
             node_id=node_id,
@@ -61,4 +61,9 @@ async def grow_bonsai_node(session_id: str, tree_id: str, node_id: str) -> Bonsa
     tree = bonsai_state_store.get_tree(session_id=session_id, tree_id=tree_id)
     if tree is None:
         raise HTTPException(status_code=404, detail="Tree not found")
-    return BonsaiGrowResponse(tree=tree, created_node_ids=created_node_ids)
+    return BonsaiGrowResponse(
+        tree=tree,
+        created_node_ids=grow_result.created_node_ids,
+        status=grow_result.status,
+        error_message=grow_result.error_message,
+    )

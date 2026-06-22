@@ -25,7 +25,8 @@ export function BonsaiApp() {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [lenses, setLenses] = useState<LensState>(initialLenses);
   const [worldviewApplied, setWorldviewApplied] = useState(false);
-  const [isBusy, setIsBusy] = useState(false);
+  const [isPlanting, setIsPlanting] = useState(false);
+  const [isSprouting, setIsSprouting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -74,7 +75,7 @@ export function BonsaiApp() {
       return;
     }
 
-    setIsBusy(true);
+    setIsPlanting(true);
     setError(null);
     try {
       const nextSessionId = sessionId ?? (await createSession()).session_id;
@@ -86,7 +87,7 @@ export function BonsaiApp() {
     } catch (nextError) {
       setError(formatError(nextError));
     } finally {
-      setIsBusy(false);
+      setIsPlanting(false);
     }
   }
 
@@ -95,16 +96,21 @@ export function BonsaiApp() {
       return;
     }
 
-    setIsBusy(true);
+    setIsSprouting(true);
     setError(null);
     try {
       const response = await growBonsaiNode(sessionId, tree.tree_id, selectedNodeId);
       setTree(response.tree);
+      if (response.status === "anachronism_error") {
+        setError(response.error_message ?? "Reframe this idea around communication, speed of information, or public gossip.");
+        setSelectedNodeId(selectedNodeId);
+        return;
+      }
       setSelectedNodeId(response.created_node_ids[0] ?? selectedNodeId);
     } catch (nextError) {
       setError(formatError(nextError));
     } finally {
-      setIsBusy(false);
+      setIsSprouting(false);
     }
   }
 
@@ -135,7 +141,8 @@ export function BonsaiApp() {
             selectedNodeId={selectedNodeId}
             canGrow={canGrow}
             canApply={canApply}
-            isBusy={isBusy}
+            isPlanting={isPlanting}
+            isSprouting={isSprouting}
             applyDisabledReason={applyDisabledReason}
             lenses={lenses}
             onSeedThesisChange={setSeedThesis}

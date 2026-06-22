@@ -11,6 +11,7 @@ from app.schemas.bonsai import (
     BonsaiNode,
     BonsaiTree,
     AgentEvaluation,
+    GeneratedChildNode,
     NodeEvaluations,
 )
 
@@ -65,9 +66,8 @@ class BonsaiStateStore:
         session_id: str,
         tree_id: str,
         parent_id: str,
-        theses: list[str],
+        child_nodes: list[GeneratedChildNode],
     ) -> tuple[BonsaiTree | None, list[str]]:
-        cleaned = [thesis.strip() for thesis in theses if thesis.strip()]
         with self._lock:
             tree = self.trees.get((session_id, tree_id))
             if tree is None:
@@ -77,12 +77,13 @@ class BonsaiStateStore:
                 return None, []
 
             created_ids: list[str] = []
-            for thesis in cleaned:
+            for generated in child_nodes:
                 node_id = _new_id("node")
                 child = BonsaiNode(
                     node_id=node_id,
                     parent_id=parent_id,
-                    thesis=thesis,
+                    thesis=generated.display_text,
+                    bm25_keywords=generated.bm25_keywords,
                     depth=parent.depth + 1,
                     children_ids=[],
                     evaluations=NodeEvaluations(),

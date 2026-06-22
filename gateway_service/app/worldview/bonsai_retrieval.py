@@ -160,11 +160,13 @@ class BonsaiRetrievalService:
         agent_id: AgentId,
         parent_thesis: str,
         candidate_thesis: str,
+        retrieval_query: str | None = None,
     ) -> list[RetrievedSnippet]:
         query = build_bonsai_query(
             agent_id=agent_id,
             parent_thesis=parent_thesis,
             candidate_thesis=candidate_thesis,
+            retrieval_query=retrieval_query,
         )
         chunks = self.retrieval_store.retrieve(pack_id, query, k=self.config.bonsai_top_k)
         return select_relevant_snippets(
@@ -176,8 +178,15 @@ class BonsaiRetrievalService:
         )
 
 
-def build_bonsai_query(*, agent_id: AgentId, parent_thesis: str, candidate_thesis: str) -> str:
-    thesis_terms = _ordered_terms(f"{candidate_thesis} {parent_thesis}", limit=18)
+def build_bonsai_query(
+    *,
+    agent_id: AgentId,
+    parent_thesis: str,
+    candidate_thesis: str,
+    retrieval_query: str | None = None,
+) -> str:
+    query_source = retrieval_query.strip() if retrieval_query else candidate_thesis
+    thesis_terms = _ordered_terms(f"{query_source} {parent_thesis}", limit=18)
     agent_terms = list(_AGENT_QUERY_TERMS[agent_id])
     rule_terms = [
         term

@@ -14,11 +14,13 @@ from app.worldview.bonsai_prompts import (
 
 
 class TestBonsaiPrompts(unittest.TestCase):
-    def test_generator_prompt_requires_json_children(self) -> None:
+    def test_generator_prompt_requires_translation_bridge_schema(self) -> None:
         prompt = build_generator_system_prompt()
-        self.assertIn("strict JSON", prompt)
-        self.assertIn("children", prompt)
-        self.assertIn("2 or 3", prompt)
+        self.assertIn("The Anchoring Constraint", prompt)
+        self.assertIn("The lexicon Translation", prompt)
+        self.assertIn("BM25 Keywords", prompt)
+        self.assertIn("Anachronism Guardrail", prompt)
+        self.assertIn("status to 'anachronism_error'", prompt)
 
     def test_cambridge_prompt_contains_empiricist_rules(self) -> None:
         prompt = build_evaluator_system_prompt(agent_id="cambridge")

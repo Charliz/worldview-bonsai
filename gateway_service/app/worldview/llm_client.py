@@ -11,6 +11,7 @@ from app.core.config import (
     WORLDVIEW_MODEL,
 )
 from fastapi import HTTPException
+from pydantic import BaseModel
 
 
 def get_inference_service_url(model: str) -> str:
@@ -20,6 +21,17 @@ def get_inference_service_url(model: str) -> str:
     if not service_name:
         raise HTTPException(status_code=400, detail=f"Unsupported model: {model}")
     return f"http://{service_name}:8000"
+
+
+def json_schema_response_format(model: type[BaseModel], *, name: str | None = None) -> dict[str, Any]:
+    return {
+        "type": "json_schema",
+        "json_schema": {
+            "name": name or model.__name__,
+            "schema": model.model_json_schema(),
+            "strict": True,
+        },
+    }
 
 
 async def generate_text(

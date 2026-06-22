@@ -11,7 +11,8 @@ type BonsaiToolbarProps = {
   selectedNodeId: string | null;
   canGrow: boolean;
   canApply: boolean;
-  isBusy: boolean;
+  isPlanting: boolean;
+  isSprouting: boolean;
   applyDisabledReason: string | null;
   lenses: LensState;
   onSeedThesisChange: (value: string) => void;
@@ -27,7 +28,8 @@ export function BonsaiToolbar({
   selectedNodeId,
   canGrow,
   canApply,
-  isBusy,
+  isPlanting,
+  isSprouting,
   applyDisabledReason,
   lenses,
   onSeedThesisChange,
@@ -36,6 +38,8 @@ export function BonsaiToolbar({
   onApplyWorldviews,
   onLensChange,
 }: BonsaiToolbarProps) {
+  const isBusy = isPlanting || isSprouting;
+
   return (
     <section className="flex flex-col gap-4 border-b border-black/10 bg-white/80 p-4 lg:flex-row lg:items-end lg:justify-between">
       <form className="flex flex-1 flex-col gap-3 md:flex-row md:items-end" onSubmit={onCreateTree}>
@@ -53,7 +57,7 @@ export function BonsaiToolbar({
           disabled={isBusy || !seedThesis.trim()}
           className="rounded-md bg-ink px-4 py-3 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:bg-ink/35"
         >
-          {tree ? "New Tree" : "Plant Seed"}
+          {isPlanting ? "Planting..." : tree ? "New Tree" : "Plant Seed"}
         </button>
       </form>
 
@@ -66,7 +70,7 @@ export function BonsaiToolbar({
             disabled={!canGrow || isBusy}
             className="rounded-md border border-emerald-700 bg-white px-4 py-2 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:border-black/15 disabled:text-ink/35"
           >
-            Grow
+            {isSprouting ? "Sprouting..." : "Grow"}
           </button>
           <button
             type="button"

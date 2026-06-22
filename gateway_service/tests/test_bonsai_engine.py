@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.schemas.bonsai import BonsaiEvaluationStatus, EvaluationDecision, AgentEvaluation
+from app.schemas.bonsai import BonsaiEvaluationStatus, EvaluationDecision, AgentEvaluation, GeneratedChildNode
 from app.worldview.bonsai_engine import BonsaiEngine
 from app.worldview.bonsai_retrieval import RetrievedSnippet
 from app.worldview.bonsai_state import BonsaiStateStore
@@ -34,27 +34,73 @@ class FakeRetrievalStore:
         return []
 
 
+def generated_child(display_text: str = "Child A") -> GeneratedChildNode:
+    return GeneratedChildNode(
+        display_text=display_text,
+        bm25_keywords=["discipline", "college", "instruction"],
+    )
+
+
 class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
     async def test_grow_calls_generator_and_adds_children(self) -> None:
         store = BonsaiStateStore()
         tree = store.create_tree(session_id="s1", seed_thesis="Root thesis")
 
         async def fake_generator(*args, **kwargs):
-            return '{"children":["Child A","Child B"]}'
+            self.assertEqual(kwargs["response_format"]["type"], "json_schema")
+            return (
+                '{"status":"success","error_message":null,'
+                '"child_nodes":['
+                '{"display_text":"College discipline trains obedience through daily instruction.",'
+                '"bm25_keywords":["discipline","college","instruction"]},'
+                '{"display_text":"University rank preserves station through classical education.",'
+                '"bm25_keywords":["rank","station","classical education"]}'
+                ']}'
+            )
 
         engine = BonsaiEngine(state_store=store, retrieval_store=FakeRetrievalStore(), generator=fake_generator)
-        created, theses = await engine.grow(
+        result = await engine.grow(
             session_id="s1",
             tree_id=tree.tree_id,
             node_id=tree.root_node_id,
             schedule_evaluation=False,
         )
 
-        self.assertEqual(theses, ["Child A", "Child B"])
-        self.assertEqual(len(created), 2)
+        self.assertEqual(result.status, "success")
+        self.assertEqual(len(result.created_node_ids), 2)
         updated = store.get_tree(session_id="s1", tree_id=tree.tree_id)
         assert updated is not None
         self.assertEqual(len(updated.nodes), 3)
+        self.assertEqual(updated.nodes[0].thesis, "Root thesis")
+        self.assertEqual(updated.nodes[1].thesis, "College discipline trains obedience through daily instruction.")
+        self.assertEqual(updated.nodes[1].bm25_keywords, ["discipline", "college", "instruction"])
+
+    async def test_grow_anachronism_error_does_not_add_children(self) -> None:
+        store = BonsaiStateStore()
+        tree = store.create_tree(session_id="s1", seed_thesis="TikTok algorithms shape attention.")
+
+        async def fake_generator(*args, **kwargs):
+            return (
+                '{"status":"anachronism_error",'
+                '"error_message":"Please reframe this around communication, speed of information, or public gossip.",'
+                '"child_nodes":[]}'
+            )
+
+        engine = BonsaiEngine(state_store=store, retrieval_store=FakeRetrievalStore(), generator=fake_generator)
+        result = await engine.grow(
+            session_id="s1",
+            tree_id=tree.tree_id,
+            node_id=tree.root_node_id,
+            schedule_evaluation=True,
+        )
+
+        self.assertEqual(result.status, "anachronism_error")
+        self.assertEqual(result.created_node_ids, [])
+        updated = store.get_tree(session_id="s1", tree_id=tree.tree_id)
+        assert updated is not None
+        self.assertEqual(len(updated.nodes), 1)
+        self.assertEqual(updated.nodes[0].thesis, "TikTok algorithms shape attention.")
+        self.assertEqual(updated.evaluation_status.value, "idle")
 
     async def test_parent_prune_skips_same_agent_child_evaluation(self) -> None:
         store = BonsaiStateStore()
@@ -76,7 +122,7 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
             session_id="s1",
             tree_id=tree.tree_id,
             parent_id=tree.root_node_id,
-            theses=["Child A"],
+            child_nodes=[generated_child()],
         )
 
         calls: list[str] = []
@@ -103,7 +149,7 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
             session_id="s1",
             tree_id=tree.tree_id,
             parent_id=tree.root_node_id,
-            theses=["Child A"],
+            child_nodes=[generated_child()],
         )
         retrieval = FakeRetrievalStore()
 
@@ -115,6 +161,9 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
 
         pack_ids = {call[0] for call in retrieval.calls}
         self.assertEqual(pack_ids, {"cambridge_1820_1914", "heidelberg_1840_1914"})
+        for _, query, _ in retrieval.calls:
+            self.assertIn("discipline", query)
+            self.assertNotIn("Child", query)
 
     async def test_invalid_evaluator_json_marks_tree_failed(self) -> None:
         store = BonsaiStateStore()
@@ -123,7 +172,7 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
             session_id="s1",
             tree_id=tree.tree_id,
             parent_id=tree.root_node_id,
-            theses=["Child A"],
+            child_nodes=[generated_child()],
         )
 
         async def fake_generator(*args, **kwargs):

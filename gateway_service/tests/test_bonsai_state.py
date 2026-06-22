@@ -6,11 +6,73 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.schemas.bonsai import EvaluationDecision, AgentEvaluation
+from pydantic import ValidationError
+
+from app.schemas.bonsai import (
+    EvaluationDecision,
+    AgentEvaluation,
+    GeneratedChildNode,
+    GeneratorResultSchema,
+)
 from app.worldview.bonsai_state import BonsaiStateStore
 
 
 class TestBonsaiStateStore(unittest.TestCase):
+    def test_generator_result_validates_success_shape(self) -> None:
+        result = GeneratorResultSchema.model_validate(
+            {
+                "status": "success",
+                "error_message": None,
+                "child_nodes": [
+                    {
+                        "display_text": "College discipline trains obedience through daily instruction.",
+                        "bm25_keywords": ["discipline", "college", "instruction"],
+                    },
+                    {
+                        "display_text": "University rank preserves station through classical education.",
+                        "bm25_keywords": ["rank", "station", "classical education"],
+                    },
+                ],
+            }
+        ).root
+
+        self.assertEqual(result.status, "success")
+        self.assertEqual(len(result.child_nodes), 2)
+
+    def test_generator_result_rejects_invalid_child_count(self) -> None:
+        with self.assertRaises(ValidationError):
+            GeneratorResultSchema.model_validate(
+                {
+                    "status": "success",
+                    "error_message": None,
+                    "child_nodes": [
+                        {
+                            "display_text": "Only child.",
+                            "bm25_keywords": ["discipline", "college", "instruction"],
+                        }
+                    ],
+                }
+            )
+
+    def test_generator_result_rejects_invalid_keyword_count(self) -> None:
+        with self.assertRaises(ValidationError):
+            GeneratedChildNode(
+                display_text="College discipline trains obedience.",
+                bm25_keywords=["discipline", "college"],
+            )
+
+    def test_generator_result_validates_anachronism_shape(self) -> None:
+        result = GeneratorResultSchema.model_validate(
+            {
+                "status": "anachronism_error",
+                "error_message": "Reframe this around communication, speed of information, or public gossip.",
+                "child_nodes": [],
+            }
+        ).root
+
+        self.assertEqual(result.status, "anachronism_error")
+        self.assertEqual(result.child_nodes, [])
+
     def test_agent_evaluation_serializes_public_fields(self) -> None:
         evaluation = AgentEvaluation(
             agent_id="cambridge",
@@ -39,6 +101,7 @@ class TestBonsaiStateStore(unittest.TestCase):
         self.assertEqual(len(tree.nodes), 1)
         self.assertEqual(tree.nodes[0].node_id, tree.root_node_id)
         self.assertEqual(tree.nodes[0].thesis, "Universities shape civic judgment.")
+        self.assertEqual(tree.nodes[0].bm25_keywords, [])
 
     def test_grow_adds_children_and_edges_without_cycles(self) -> None:
         store = BonsaiStateStore()
@@ -47,7 +110,11 @@ class TestBonsaiStateStore(unittest.TestCase):
             session_id="s1",
             tree_id=tree.tree_id,
             parent_id=tree.root_node_id,
-            theses=["Child A", "Child B", "Child C"],
+            child_nodes=[
+                GeneratedChildNode(display_text="Child A", bm25_keywords=["discipline", "college", "instruction"]),
+                GeneratedChildNode(display_text="Child B", bm25_keywords=["rank", "station", "education"]),
+                GeneratedChildNode(display_text="Child C", bm25_keywords=["system", "unity", "student"]),
+            ],
         )
 
         self.assertIsNotNone(updated)
@@ -59,6 +126,8 @@ class TestBonsaiStateStore(unittest.TestCase):
         for edge in updated.edges:
             self.assertEqual(edge.source, tree.root_node_id)
             self.assertIn(edge.target, created_ids)
+        self.assertEqual(updated.nodes[1].thesis, "Child A")
+        self.assertEqual(updated.nodes[1].bm25_keywords, ["discipline", "college", "instruction"])
 
     def test_set_evaluation_on_node(self) -> None:
         store = BonsaiStateStore()
@@ -67,7 +136,10 @@ class TestBonsaiStateStore(unittest.TestCase):
             session_id="s1",
             tree_id=tree.tree_id,
             parent_id=tree.root_node_id,
-            theses=["Child A", "Child B"],
+            child_nodes=[
+                GeneratedChildNode(display_text="Child A", bm25_keywords=["discipline", "college", "instruction"]),
+                GeneratedChildNode(display_text="Child B", bm25_keywords=["rank", "station", "education"]),
+            ],
         )
         assert updated is not None
 

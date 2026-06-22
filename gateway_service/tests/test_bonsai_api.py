@@ -13,6 +13,8 @@ if str(ROOT) not in sys.path:
 from app.api.bonsai import router
 from app.api.worldview import router as worldview_router
 from app.core.security import verify_token
+from app.schemas.bonsai import GeneratedChildNode, GeneratorStatus
+from app.worldview.bonsai_engine import BonsaiGrowResult
 from app.worldview.bonsai_state import bonsai_state_store
 from app.worldview.session_store import session_store
 
@@ -64,14 +66,22 @@ class TestBonsaiApi(unittest.TestCase):
         root_id = tree["root_node_id"]
 
         async def fake_grow(**kwargs):
+            child_nodes = [
+                GeneratedChildNode(display_text="Child A", bm25_keywords=["discipline", "college", "instruction"]),
+                GeneratedChildNode(display_text="Child B", bm25_keywords=["rank", "station", "education"]),
+            ]
             updated, created = bonsai_state_store.add_children(
                 session_id=session_id,
                 tree_id=tree["tree_id"],
                 parent_id=root_id,
-                theses=["Child A", "Child B"],
+                child_nodes=child_nodes,
             )
             assert updated is not None
-            return created, ["Child A", "Child B"]
+            return BonsaiGrowResult(
+                created_node_ids=created,
+                child_nodes=child_nodes,
+                status=GeneratorStatus.success,
+            )
 
         with patch("app.api.bonsai.bonsai_engine.grow", new=AsyncMock(side_effect=fake_grow)):
             response = self.client.post(
@@ -81,7 +91,36 @@ class TestBonsaiApi(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         payload = response.json()
         self.assertEqual(len(payload["created_node_ids"]), 2)
+        self.assertEqual(payload["status"], "success")
         self.assertEqual(len(payload["tree"]["nodes"]), 3)
+
+    def test_grow_returns_anachronism_without_children(self) -> None:
+        session_id = self.client.post("/sessions", json={}).json()["session_id"]
+        tree = self.client.post(
+            f"/sessions/{session_id}/bonsai/trees",
+            json={"seed_thesis": "TikTok algorithms shape attention."},
+        ).json()
+        root_id = tree["root_node_id"]
+
+        async def fake_grow(**kwargs):
+            return BonsaiGrowResult(
+                created_node_ids=[],
+                child_nodes=[],
+                status=GeneratorStatus.anachronism_error,
+                error_message="Reframe this around communication, speed of information, or public gossip.",
+            )
+
+        with patch("app.api.bonsai.bonsai_engine.grow", new=AsyncMock(side_effect=fake_grow)):
+            response = self.client.post(
+                f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}/nodes/{root_id}/grow"
+            )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["created_node_ids"], [])
+        self.assertEqual(payload["status"], "anachronism_error")
+        self.assertIn("communication", payload["error_message"])
+        self.assertEqual(len(payload["tree"]["nodes"]), 1)
 
     def test_unknown_session_returns_404(self) -> None:
         response = self.client.post(

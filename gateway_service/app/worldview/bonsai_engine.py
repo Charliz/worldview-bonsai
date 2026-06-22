@@ -3,10 +3,20 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from dataclasses import dataclass
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from app.schemas.bonsai import AgentId, EvaluationDecision, AgentEvaluation
+from app.schemas.bonsai import (
+    AgentId,
+    EvaluationDecision,
+    AgentEvaluation,
+    GeneratedChildNode,
+    GeneratorAnachronismResult,
+    GeneratorResultSchema,
+    GeneratorStatus,
+    GeneratorSuccessResult,
+)
 from app.worldview.bonsai_retrieval import (
     BonsaiRetrievalService,
     RetrievedSnippet,
@@ -20,13 +30,21 @@ from app.worldview.bonsai_prompts import (
     build_generator_user_prompt,
 )
 from app.worldview.bonsai_state import BonsaiStateStore, bonsai_state_store
-from app.worldview.llm_client import generate_text
+from app.worldview.llm_client import generate_text, json_schema_response_format
 from app.worldview.npc_registry import get_npc_registry
 from app.worldview.retrieval.keyword_store import KeywordRetrievalStore
 
 logger = logging.getLogger(__name__)
 
 JsonGenerator = Callable[..., Awaitable[str]]
+
+
+@dataclass(frozen=True)
+class BonsaiGrowResult:
+    created_node_ids: list[str]
+    child_nodes: list[GeneratedChildNode]
+    status: GeneratorStatus
+    error_message: str | None = None
 
 
 class BonsaiEngine:
@@ -49,7 +67,7 @@ class BonsaiEngine:
         tree_id: str,
         node_id: str,
         schedule_evaluation: bool = True,
-    ) -> tuple[list[str], list[str]]:
+    ) -> BonsaiGrowResult:
         tree = self.state_store.get_tree(session_id=session_id, tree_id=tree_id)
         if tree is None:
             raise ValueError("Tree not found")
@@ -57,12 +75,20 @@ class BonsaiEngine:
         if parent is None:
             raise ValueError("Node not found")
 
-        theses = await self._generate_child_theses(parent_thesis=parent.thesis, depth=parent.depth)
+        generator_result = await self._generate_child_nodes(parent_thesis=parent.thesis, depth=parent.depth)
+        if generator_result.status == "anachronism_error":
+            return BonsaiGrowResult(
+                created_node_ids=[],
+                child_nodes=[],
+                status=GeneratorStatus.anachronism_error,
+                error_message=generator_result.error_message,
+            )
+
         updated_tree, created_ids = self.state_store.add_children(
             session_id=session_id,
             tree_id=tree_id,
             parent_id=node_id,
-            theses=theses,
+            child_nodes=generator_result.child_nodes,
         )
         if updated_tree is None:
             raise ValueError("Tree or node not found")
@@ -76,7 +102,12 @@ class BonsaiEngine:
                 )
             )
 
-        return created_ids, theses
+        return BonsaiGrowResult(
+            created_node_ids=created_ids,
+            child_nodes=generator_result.child_nodes,
+            status=GeneratorStatus.success,
+            error_message=None,
+        )
 
     async def evaluate_nodes(self, *, session_id: str, tree_id: str, node_ids: list[str]) -> None:
         try:
@@ -93,22 +124,20 @@ class BonsaiEngine:
 
         self.state_store.mark_evaluation_complete(session_id=session_id, tree_id=tree_id)
 
-    async def _generate_child_theses(self, *, parent_thesis: str, depth: int) -> list[str]:
+    async def _generate_child_nodes(
+        self,
+        *,
+        parent_thesis: str,
+        depth: int,
+    ) -> GeneratorSuccessResult | GeneratorAnachronismResult:
         raw = await self.generator(
             build_generator_system_prompt(),
             build_generator_user_prompt(parent_thesis=parent_thesis, depth=depth),
-            response_format={"type": "json_object"},
-            max_tokens=500,
+            response_format=json_schema_response_format(GeneratorResultSchema, name="GeneratorResult"),
+            max_tokens=700,
         )
         parsed = _parse_json_object(raw)
-        raw_children = parsed.get("children") or parsed.get("theses")
-        if not isinstance(raw_children, list):
-            raise ValueError("Generator returned invalid children payload")
-
-        theses = [str(item).strip() for item in raw_children if str(item).strip()]
-        if len(theses) < 2 or len(theses) > 3:
-            raise ValueError("Generator must return 2-3 child theses")
-        return theses
+        return GeneratorResultSchema.model_validate(parsed).root
 
     async def _evaluate_node(self, *, session_id: str, tree_id: str, node_id: str) -> None:
         tree = self.state_store.get_tree(session_id=session_id, tree_id=tree_id)
@@ -133,6 +162,7 @@ class BonsaiEngine:
                 parent_evaluation=parent.evaluations.cambridge,
                 candidate_node_id=node.node_id,
                 candidate_thesis=node.thesis,
+                candidate_bm25_keywords=node.bm25_keywords,
                 agent_id="cambridge",
             ),
             self._evaluate_agent_for_node(
@@ -142,6 +172,7 @@ class BonsaiEngine:
                 parent_evaluation=parent.evaluations.heidelberg,
                 candidate_node_id=node.node_id,
                 candidate_thesis=node.thesis,
+                candidate_bm25_keywords=node.bm25_keywords,
                 agent_id="heidelberg",
             ),
         )
@@ -155,6 +186,7 @@ class BonsaiEngine:
         parent_evaluation: AgentEvaluation | None,
         candidate_node_id: str,
         candidate_thesis: str,
+        candidate_bm25_keywords: list[str],
         agent_id: AgentId,
     ) -> None:
         if parent_evaluation is not None and parent_evaluation.decision in {
@@ -178,11 +210,13 @@ class BonsaiEngine:
             return
 
         profile = get_npc_registry().get(agent_id)
+        retrieval_query = " ".join(candidate_bm25_keywords).strip() or candidate_thesis
         retrieved_snippets = self.bonsai_retrieval.retrieve_snippets(
             pack_id=profile.pack_id,
             agent_id=agent_id,
             parent_thesis=parent_thesis,
             candidate_thesis=candidate_thesis,
+            retrieval_query=retrieval_query,
         )
         raw = await self.generator(
             build_evaluator_system_prompt(agent_id=agent_id),
