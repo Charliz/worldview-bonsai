@@ -69,6 +69,7 @@ class TestBonsaiApi(unittest.TestCase):
             child_nodes = [
                 GeneratedChildNode(display_text="Child A", bm25_keywords=["discipline", "college", "instruction"]),
                 GeneratedChildNode(display_text="Child B", bm25_keywords=["rank", "station", "education"]),
+                GeneratedChildNode(display_text="Child C", bm25_keywords=["system", "unity", "student"]),
             ]
             updated, created = bonsai_state_store.add_children(
                 session_id=session_id,
@@ -90,9 +91,9 @@ class TestBonsaiApi(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         payload = response.json()
-        self.assertEqual(len(payload["created_node_ids"]), 2)
+        self.assertEqual(len(payload["created_node_ids"]), 3)
         self.assertEqual(payload["status"], "success")
-        self.assertEqual(len(payload["tree"]["nodes"]), 3)
+        self.assertEqual(len(payload["tree"]["nodes"]), 4)
 
     def test_grow_returns_anachronism_without_children(self) -> None:
         session_id = self.client.post("/sessions", json={}).json()["session_id"]

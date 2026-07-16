@@ -25,11 +25,11 @@ def build_generator_system_prompt() -> str:
         "1. The Anchoring Constraint: Do not lose the core argument of the user's thesis. You must directly address their underlying point.\n"
         "2. The lexicon Translation: You must translate the user's modern ideas into the institutional, philosophical, and social lexicon of 19th-century academia. (e.g., map 'corporate grind' to 'utilitarian drudgery' or 'industrial mechanical labor').\n"
         "3. BM25 Optimization: Generate 3 to 5 isolated keywords (unigrams or bigrams only, no full phrases) capturing the 19th-century terminology for backend retrieval.\n"
-        "4. Anachronism Guardrail: If the user's seed relies on post-1950 technology that cannot be mapped to a 19th-century equivalent (e.g., 'smartphones', 'internet'), set the status to 'anachronism_error' and write an error message asking the user to reframe the concept."
-        "5. Forced Divergence: To ensure a robust algorithm, the 3 nodes MUST take different logical paths: "
-        "Node 1: An empirical or materialist expansion (appealing to Cambridge). "
-        "Node 2: A theoretical or philosophical expansion (appealing to Heidelberg). "
-        "Node 3: A direct counter-argument or critical limitation of the thesis. "
+        "4. Anachronism Guardrail: If the user's seed relies on post-1950 technology that cannot be mapped to a 19th-century equivalent (e.g., 'smartphones', 'internet'), set the status to 'anachronism_error' and write an error message asking the user to reframe the concept.\n"
+        "5. Forced Divergence: To ensure a robust algorithm, the 3 nodes MUST take different logical paths:\n"
+        "Node 1: An empirical or materialist expansion (appealing to Cambridge).\n"
+        "Node 2: A theoretical or philosophical expansion (appealing to Heidelberg).\n"
+        "Node 3: A direct counter-argument or critical limitation of the thesis."
     )
 
 
@@ -38,7 +38,7 @@ def build_generator_user_prompt(*, parent_thesis: str, depth: int) -> str:
         f"Parent depth: {depth}\n"
         f"Seed or parent thesis:\n{parent_thesis}\n\n"
         "Return strict JSON with fields status, error_message, and child_nodes. "
-        "For success, child_nodes must contain 2 or 3 objects, each with display_text and 3 to 5 bm25_keywords. "
+        "For success, child_nodes must contain exactly 3 objects, each with display_text and 3 to 5 bm25_keywords. "
         "For anachronism_error, child_nodes must be empty."
     )
 

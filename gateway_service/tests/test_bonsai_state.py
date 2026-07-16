@@ -32,12 +32,16 @@ class TestBonsaiStateStore(unittest.TestCase):
                         "display_text": "University rank preserves station through classical education.",
                         "bm25_keywords": ["rank", "station", "classical education"],
                     },
+                    {
+                        "display_text": "Mechanical instruction may narrow education to industrial utility.",
+                        "bm25_keywords": ["mechanical instruction", "industry", "utility"],
+                    },
                 ],
             }
         ).root
 
         self.assertEqual(result.status, "success")
-        self.assertEqual(len(result.child_nodes), 2)
+        self.assertEqual(len(result.child_nodes), 3)
 
     def test_generator_result_rejects_invalid_child_count(self) -> None:
         with self.assertRaises(ValidationError):
@@ -47,9 +51,13 @@ class TestBonsaiStateStore(unittest.TestCase):
                     "error_message": None,
                     "child_nodes": [
                         {
-                            "display_text": "Only child.",
+                            "display_text": "First child.",
                             "bm25_keywords": ["discipline", "college", "instruction"],
-                        }
+                        },
+                        {
+                            "display_text": "Second child.",
+                            "bm25_keywords": ["rank", "station", "education"],
+                        },
                     ],
                 }
             )

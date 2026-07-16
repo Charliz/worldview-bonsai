@@ -54,7 +54,9 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
                 '{"display_text":"College discipline trains obedience through daily instruction.",'
                 '"bm25_keywords":["discipline","college","instruction"]},'
                 '{"display_text":"University rank preserves station through classical education.",'
-                '"bm25_keywords":["rank","station","classical education"]}'
+                '"bm25_keywords":["rank","station","classical education"]},'
+                '{"display_text":"Mechanical instruction may narrow education to industrial utility.",'
+                '"bm25_keywords":["mechanical instruction","industry","utility"]}'
                 ']}'
             )
 
@@ -67,10 +69,10 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
         )
 
         self.assertEqual(result.status, "success")
-        self.assertEqual(len(result.created_node_ids), 2)
+        self.assertEqual(len(result.created_node_ids), 3)
         updated = store.get_tree(session_id="s1", tree_id=tree.tree_id)
         assert updated is not None
-        self.assertEqual(len(updated.nodes), 3)
+        self.assertEqual(len(updated.nodes), 4)
         self.assertEqual(updated.nodes[0].thesis, "Root thesis")
         self.assertEqual(updated.nodes[1].thesis, "College discipline trains obedience through daily instruction.")
         self.assertEqual(updated.nodes[1].bm25_keywords, ["discipline", "college", "instruction"])

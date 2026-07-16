@@ -18,9 +18,11 @@ class TestBonsaiPrompts(unittest.TestCase):
         prompt = build_generator_system_prompt()
         self.assertIn("The Anchoring Constraint", prompt)
         self.assertIn("The lexicon Translation", prompt)
-        self.assertIn("BM25 Keywords", prompt)
+        self.assertIn("BM25 Optimization", prompt)
         self.assertIn("Anachronism Guardrail", prompt)
         self.assertIn("status to 'anachronism_error'", prompt)
+        self.assertIn("generate exactly 3 child nodes", prompt)
+        self.assertIn("\n5. Forced Divergence", prompt)
 
     def test_cambridge_prompt_contains_empiricist_rules(self) -> None:
         prompt = build_evaluator_system_prompt(agent_id="cambridge")

@@ -72,7 +72,7 @@ class GeneratorSuccessResult(BaseModel):
 
     status: Literal["success"]
     error_message: None = None
-    child_nodes: list[GeneratedChildNode] = Field(min_length=2, max_length=3)
+    child_nodes: list[GeneratedChildNode] = Field(min_length=3, max_length=3)
 
 
 class GeneratorAnachronismResult(BaseModel):
