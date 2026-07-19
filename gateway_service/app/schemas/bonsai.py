@@ -3,10 +3,11 @@ from __future__ import annotations
 from enum import Enum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, RootModel, field_validator
+from pydantic import BaseModel, ConfigDict, Field, RootModel, field_validator, model_validator
 
 
 AgentId = Literal["cambridge", "heidelberg"]
+RuleScoreValue = Literal[-1, 0, 1]
 
 
 class EvaluationDecision(str, Enum):
@@ -27,14 +28,66 @@ class GeneratorStatus(str, Enum):
     anachronism_error = "anachronism_error"
 
 
+class AgentRuleScore(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rule: str
+    score: RuleScoreValue
+    reason: str
+
+
+class EvaluatorResult(BaseModel):
+    """Strict shape returned by an evaluator LLM.
+
+    Agent identity, keep/prune, alignment, resonance, and skipped evaluations
+    are deliberately absent because the backend owns those values.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    rule_scores: list[AgentRuleScore] = Field(min_length=3, max_length=3)
+    reason: str
+
+
 class AgentEvaluation(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     agent_id: AgentId
     decision: EvaluationDecision
-    rule: str | None = None
-    evidence_snippet: str | None = None
+    alignment_score: float | None = Field(default=None, ge=-1.0, le=1.0)
+    rule_scores: list[AgentRuleScore] = Field(default_factory=list)
+    corpus_resonance: float | None = Field(default=None, ge=0.0, le=1.0)
     reason: str
+
+    @model_validator(mode="after")
+    def validate_backend_derived_fields(self) -> AgentEvaluation:
+        if self.decision == EvaluationDecision.skipped:
+            if self.rule_scores or self.alignment_score is not None or self.corpus_resonance is not None:
+                raise ValueError("skipped evaluations cannot contain scores or corpus resonance")
+            return self
+
+        if len(self.rule_scores) != 3:
+            raise ValueError("completed evaluations must contain exactly three rule scores")
+        if len({item.rule for item in self.rule_scores}) != 3:
+            raise ValueError("completed evaluations must contain three distinct rules")
+        if self.alignment_score is None or self.corpus_resonance is None:
+            raise ValueError("completed evaluations require alignment score and corpus resonance")
+
+        expected_alignment = round(
+            sum(item.score for item in self.rule_scores) / len(self.rule_scores),
+            6,
+        )
+        if abs(self.alignment_score - expected_alignment) > 0.000001:
+            raise ValueError("alignment score must equal the average rule score")
+
+        expected_decision = (
+            EvaluationDecision.prune
+            if any(item.score == -1 for item in self.rule_scores)
+            else EvaluationDecision.keep
+        )
+        if self.decision != expected_decision:
+            raise ValueError("decision must be derived from the rule scores")
+        return self
 
 
 class NodeEvaluations(BaseModel):

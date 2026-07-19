@@ -9,8 +9,9 @@ if str(ROOT) not in sys.path:
 from pydantic import ValidationError
 
 from app.schemas.bonsai import (
-    EvaluationDecision,
     AgentEvaluation,
+    AgentRuleScore,
+    EvaluationDecision,
     GeneratedChildNode,
     GeneratorResultSchema,
 )
@@ -85,9 +86,14 @@ class TestBonsaiStateStore(unittest.TestCase):
         evaluation = AgentEvaluation(
             agent_id="cambridge",
             decision=EvaluationDecision.keep,
-            rule="Logical_Sequencing",
-            evidence_snippet="discipline encouraged obedience and hierarchy",
-            reason="Evidence supports the branch.",
+            alignment_score=0.666667,
+            rule_scores=[
+                AgentRuleScore(rule="Empirical_Verification", score=1, reason="Uses observable context."),
+                AgentRuleScore(rule="Logical_Sequencing", score=0, reason="Makes no unsupported leap."),
+                AgentRuleScore(rule="Semantic_Precision", score=1, reason="Uses precise terms."),
+            ],
+            corpus_resonance=0.5,
+            reason="The branch satisfies the worldview rules.",
         )
 
         self.assertEqual(
@@ -95,9 +101,26 @@ class TestBonsaiStateStore(unittest.TestCase):
             {
                 "agent_id": "cambridge",
                 "decision": "keep",
-                "rule": "Logical_Sequencing",
-                "evidence_snippet": "discipline encouraged obedience and hierarchy",
-                "reason": "Evidence supports the branch.",
+                "alignment_score": 0.666667,
+                "rule_scores": [
+                    {
+                        "rule": "Empirical_Verification",
+                        "score": 1,
+                        "reason": "Uses observable context.",
+                    },
+                    {
+                        "rule": "Logical_Sequencing",
+                        "score": 0,
+                        "reason": "Makes no unsupported leap.",
+                    },
+                    {
+                        "rule": "Semantic_Precision",
+                        "score": 1,
+                        "reason": "Uses precise terms.",
+                    },
+                ],
+                "corpus_resonance": 0.5,
+                "reason": "The branch satisfies the worldview rules.",
             },
         )
 
@@ -154,8 +177,13 @@ class TestBonsaiStateStore(unittest.TestCase):
         evaluation = AgentEvaluation(
             agent_id="cambridge",
             decision=EvaluationDecision.keep,
-            rule="Logical_Sequencing",
-            evidence_snippet=None,
+            alignment_score=0.666667,
+            rule_scores=[
+                AgentRuleScore(rule="Empirical_Verification", score=1, reason="Uses observable context."),
+                AgentRuleScore(rule="Logical_Sequencing", score=0, reason="Makes no unsupported leap."),
+                AgentRuleScore(rule="Semantic_Precision", score=1, reason="Uses precise terms."),
+            ],
+            corpus_resonance=0.0,
             reason="The branch follows cautiously.",
         )
         self.assertTrue(

@@ -1,3 +1,4 @@
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -6,22 +7,44 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.schemas.bonsai import BonsaiEvaluationStatus, EvaluationDecision, AgentEvaluation, GeneratedChildNode
+from app.schemas.bonsai import (
+    AgentEvaluation,
+    AgentRuleScore,
+    BonsaiEvaluationStatus,
+    EvaluationDecision,
+    GeneratedChildNode,
+)
 from app.worldview.bonsai_engine import BonsaiEngine
-from app.worldview.bonsai_retrieval import RetrievedSnippet
 from app.worldview.bonsai_state import BonsaiStateStore
 
 
-def snippet(text: str) -> RetrievedSnippet:
-    return RetrievedSnippet(
-        snippet_id="c1#s1",
-        chunk_id="c1",
-        pack_id="cambridge_1820_1914",
-        source_id="s1",
-        text=text,
-        chunk_score=1.0,
-        snippet_score=1.0,
-        overlap_terms=(),
+AGENT_RULES = {
+    "cambridge": [
+        "Empirical_Verification",
+        "Logical_Sequencing",
+        "Semantic_Precision",
+    ],
+    "heidelberg": [
+        "Systemic_Unity",
+        "Teleological_Purpose",
+        "Anti_Reductionism",
+    ],
+}
+
+
+def evaluator_json(agent_id: str, scores: tuple[int, int, int] = (1, 0, 1)) -> str:
+    return json.dumps(
+        {
+            "rule_scores": [
+                {
+                    "rule": rule,
+                    "score": score,
+                    "reason": f"{rule} receives score {score}.",
+                }
+                for rule, score in zip(AGENT_RULES[agent_id], scores)
+            ],
+            "reason": "The branch is measured against all three worldview rules.",
+        }
     )
 
 
@@ -115,8 +138,13 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
             evaluation=AgentEvaluation(
                 agent_id="cambridge",
                 decision=EvaluationDecision.prune,
-                rule="Logical_Sequencing",
-                evidence_snippet=None,
+                alignment_score=0.333333,
+                rule_scores=[
+                    AgentRuleScore(rule="Empirical_Verification", score=1, reason="Uses observable context."),
+                    AgentRuleScore(rule="Logical_Sequencing", score=-1, reason="Makes a logical leap."),
+                    AgentRuleScore(rule="Semantic_Precision", score=1, reason="Uses precise terms."),
+                ],
+                corpus_resonance=0.0,
                 reason="Too large a leap.",
             ),
         )
@@ -131,7 +159,8 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
 
         async def fake_generator(system_prompt, user_prompt, **kwargs):
             calls.append(system_prompt)
-            return '{"decision":"keep","rule":"Systemic_Unity","evidence_snippet":null,"reason":"Connects to a broader principle."}'
+            self.assertEqual(kwargs["response_format"]["type"], "json_schema")
+            return evaluator_json("heidelberg")
 
         retrieval = FakeRetrievalStore()
         engine = BonsaiEngine(state_store=store, retrieval_store=retrieval, generator=fake_generator)
@@ -155,8 +184,10 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
         )
         retrieval = FakeRetrievalStore()
 
-        async def fake_generator(*args, **kwargs):
-            return '{"decision":"keep","rule":"Logical_Sequencing","evidence_snippet":null,"reason":"The branch follows."}'
+        async def fake_generator(system_prompt, *args, **kwargs):
+            self.assertEqual(kwargs["response_format"]["type"], "json_schema")
+            agent_id = "cambridge" if "Empirical_Verification" in system_prompt else "heidelberg"
+            return evaluator_json(agent_id)
 
         engine = BonsaiEngine(state_store=store, retrieval_store=retrieval, generator=fake_generator)
         await engine.evaluate_nodes(session_id="s1", tree_id=tree.tree_id, node_ids=created)
@@ -188,54 +219,45 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(updated.evaluation_status, BonsaiEvaluationStatus.failed)
         self.assertTrue(updated.evaluation_errors)
 
-    def test_evaluator_rejects_skipped_from_llm(self) -> None:
+    def test_evaluator_rejects_backend_owned_fields_from_llm(self) -> None:
         with self.assertRaises(ValueError):
             BonsaiEngine._parse_evaluation(
                 agent_id="cambridge",
-                raw='{"decision":"skipped","rule":"Logical_Sequencing","evidence_snippet":null,"reason":"skip"}',
+                raw=json.dumps(
+                    {
+                        **json.loads(evaluator_json("cambridge")),
+                        "decision": "skipped",
+                    }
+                ),
             )
 
-    def test_evaluator_nulls_snippet_copied_from_candidate_thesis(self) -> None:
+    def test_evaluator_derives_keep_and_alignment_from_rule_scores(self) -> None:
         evaluation = BonsaiEngine._parse_evaluation(
             agent_id="cambridge",
-            candidate_thesis="Curriculum choice reveals national values and historical priorities, shaping collective identity.",
-            parent_thesis="A society reveals itself through how it educates citizens.",
-            retrieved_snippets=[
-                snippet("The curriculum and public instruction may reveal an older national priority.")
-            ],
-            raw='{"decision":"keep","rule":"Empirical_Verification","evidence_snippet":"Curriculum choice reveals national values and historical priorities","reason":"Snippet copied from thesis."}',
+            raw=evaluator_json("cambridge", scores=(1, 0, 1)),
+            corpus_resonance=0.75,
         )
 
-        self.assertIsNone(evaluation.evidence_snippet)
+        self.assertEqual(evaluation.decision, EvaluationDecision.keep)
+        self.assertEqual(evaluation.alignment_score, 0.666667)
+        self.assertEqual(evaluation.corpus_resonance, 0.75)
+        self.assertEqual([item.rule for item in evaluation.rule_scores], AGENT_RULES["cambridge"])
 
-    def test_evaluator_nulls_random_chunk_snippet_with_weak_overlap(self) -> None:
+    def test_evaluator_derives_prune_when_any_rule_score_is_negative(self) -> None:
         evaluation = BonsaiEngine._parse_evaluation(
-            agent_id="cambridge",
-            candidate_thesis="Education systems prioritize obedience over critical thinking to maintain social hierarchy.",
-            parent_thesis="A society reveals itself through how it educates citizens.",
-            retrieved_snippets=[
-                snippet("the fag ging system is allowed on all hands to be very much humanized")
-            ],
-            raw='{"decision":"keep","rule":"Empirical_Verification","evidence_snippet":"the fag ging system is allowed on all hands to be very much humanized","reason":"Weakly related snippet."}',
+            agent_id="heidelberg",
+            raw=evaluator_json("heidelberg", scores=(1, -1, 1)),
         )
 
-        self.assertIsNone(evaluation.evidence_snippet)
+        self.assertEqual(evaluation.decision, EvaluationDecision.prune)
+        self.assertEqual(evaluation.alignment_score, 0.333333)
 
-    def test_evaluator_keeps_grounded_snippet_with_meaningful_overlap(self) -> None:
-        evaluation = BonsaiEngine._parse_evaluation(
-            agent_id="cambridge",
-            candidate_thesis="Education systems prioritize obedience over critical thinking to maintain social hierarchy.",
-            parent_thesis="A society reveals itself through how it educates citizens.",
-            retrieved_snippets=[
-                snippet("college discipline encouraged obedience and preserved social hierarchy among students")
-            ],
-            raw='{"decision":"keep","rule":"Empirical_Verification","evidence_snippet":"discipline encouraged obedience and preserved social hierarchy among students","reason":"Evidence supports obedience and hierarchy."}',
-        )
-
-        self.assertEqual(
-            evaluation.evidence_snippet,
-            "discipline encouraged obedience and preserved social hierarchy among students",
-        )
+    def test_evaluator_rejects_wrong_agent_rule_set(self) -> None:
+        with self.assertRaisesRegex(ValueError, "must score each cambridge rule"):
+            BonsaiEngine._parse_evaluation(
+                agent_id="cambridge",
+                raw=evaluator_json("heidelberg"),
+            )
 
 
 if __name__ == "__main__":

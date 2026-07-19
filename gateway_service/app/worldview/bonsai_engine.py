@@ -8,9 +8,11 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from app.schemas.bonsai import (
-    AgentId,
-    EvaluationDecision,
     AgentEvaluation,
+    AgentId,
+    AgentRuleScore,
+    EvaluationDecision,
+    EvaluatorResult,
     GeneratedChildNode,
     GeneratorAnachronismResult,
     GeneratorResultSchema,
@@ -19,15 +21,14 @@ from app.schemas.bonsai import (
 )
 from app.worldview.bonsai_retrieval import (
     BonsaiRetrievalService,
-    RetrievedSnippet,
-    meaningful_terms,
-    normalize_for_contains,
+    calculate_corpus_resonance,
 )
 from app.worldview.bonsai_prompts import (
     build_evaluator_system_prompt,
     build_evaluator_user_prompt,
     build_generator_system_prompt,
     build_generator_user_prompt,
+    evaluator_rules,
 )
 from app.worldview.bonsai_state import BonsaiStateStore, bonsai_state_store
 from app.worldview.llm_client import generate_text, json_schema_response_format
@@ -196,8 +197,6 @@ class BonsaiEngine:
             evaluation = AgentEvaluation(
                 agent_id=agent_id,
                 decision=EvaluationDecision.skipped,
-                rule=None,
-                evidence_snippet=None,
                 reason=f"Branch pruned upstream by {agent_id.capitalize()}.",
             )
             self.state_store.set_evaluation(
@@ -218,6 +217,10 @@ class BonsaiEngine:
             candidate_thesis=candidate_thesis,
             retrieval_query=retrieval_query,
         )
+        corpus_resonance = calculate_corpus_resonance(
+            bm25_keywords=candidate_bm25_keywords,
+            snippets=retrieved_snippets,
+        )
         raw = await self.generator(
             build_evaluator_system_prompt(agent_id=agent_id),
             build_evaluator_user_prompt(
@@ -225,15 +228,13 @@ class BonsaiEngine:
                 candidate_thesis=candidate_thesis,
                 retrieved_snippets=retrieved_snippets,
             ),
-            response_format={"type": "json_object"},
-            max_tokens=300,
+            response_format=json_schema_response_format(EvaluatorResult, name="EvaluatorResult"),
+            max_tokens=500,
         )
         evaluation = self._parse_evaluation(
             agent_id=agent_id,
             raw=raw,
-            candidate_thesis=candidate_thesis,
-            parent_thesis=parent_thesis,
-            retrieved_snippets=retrieved_snippets,
+            corpus_resonance=corpus_resonance,
         )
         self.state_store.set_evaluation(
             session_id=session_id,
@@ -248,41 +249,39 @@ class BonsaiEngine:
         *,
         agent_id: AgentId,
         raw: str,
-        candidate_thesis: str = "",
-        parent_thesis: str = "",
-        retrieved_snippets: list[RetrievedSnippet] | None = None,
+        corpus_resonance: float = 0.0,
     ) -> AgentEvaluation:
-        parsed = _parse_json_object(raw)
-        decision = str(parsed.get("decision", "")).strip().lower()
-        if decision not in {"keep", "prune"}:
-            raise ValueError("Evaluator decision must be keep or prune")
+        result = EvaluatorResult.model_validate(_parse_json_object(raw))
+        expected_rules = evaluator_rules(agent_id)
+        scores_by_rule = {item.rule: item for item in result.rule_scores}
+        if set(scores_by_rule) != set(expected_rules):
+            raise ValueError(f"Evaluator must score each {agent_id} rule exactly once")
 
-        rule = str(parsed.get("rule", "")).strip()
-        reason = str(parsed.get("reason", "")).strip()
-        if not rule or not reason:
-            raise ValueError("Evaluator evaluation missing rule or reason")
-
-        evidence_value = parsed.get("evidence_snippet")
-        evidence_snippet = str(evidence_value).strip() if evidence_value is not None else None
-        if evidence_snippet == "":
-            evidence_snippet = None
-        evidence_snippet = _validated_evidence_snippet(
-            evidence_snippet=evidence_snippet,
-            candidate_thesis=candidate_thesis,
-            parent_thesis=parent_thesis,
-            retrieved_snippets=retrieved_snippets or [],
+        ordered_scores = [
+            AgentRuleScore(
+                rule=rule,
+                score=scores_by_rule[rule].score,
+                reason=_truncate_words(scores_by_rule[rule].reason, limit=15),
+            )
+            for rule in expected_rules
+        ]
+        alignment_score = round(
+            sum(item.score for item in ordered_scores) / len(ordered_scores),
+            6,
         )
-
-        words = reason.split()
-        if len(words) > 15:
-            reason = " ".join(words[:15])
+        decision = (
+            EvaluationDecision.prune
+            if any(item.score == -1 for item in ordered_scores)
+            else EvaluationDecision.keep
+        )
 
         return AgentEvaluation(
             agent_id=agent_id,
-            decision=EvaluationDecision(decision),
-            rule=rule,
-            evidence_snippet=evidence_snippet,
-            reason=reason,
+            decision=decision,
+            alignment_score=alignment_score,
+            rule_scores=ordered_scores,
+            corpus_resonance=corpus_resonance,
+            reason=_truncate_words(result.reason, limit=15),
         )
 
 
@@ -296,46 +295,11 @@ def _parse_json_object(raw: str) -> dict[str, Any]:
     return parsed
 
 
-def _validated_evidence_snippet(
-    *,
-    evidence_snippet: str | None,
-    candidate_thesis: str,
-    parent_thesis: str,
-    retrieved_snippets: list[RetrievedSnippet],
-) -> str | None:
-    if evidence_snippet is None:
-        return None
-
-    normalized_snippet = normalize_for_contains(evidence_snippet)
-    if not normalized_snippet:
-        return None
-
-    if normalized_snippet in normalize_for_contains(candidate_thesis):
-        return None
-    if parent_thesis and normalized_snippet in normalize_for_contains(parent_thesis):
-        return None
-
-    snippet_match = next(
-        (
-            snippet
-            for snippet in retrieved_snippets
-            if normalized_snippet in normalize_for_contains(snippet.text)
-        ),
-        None,
-    )
-    if snippet_match is None:
-        return None
-
-    thesis_terms = meaningful_terms(candidate_thesis)
-    snippet_terms = meaningful_terms(evidence_snippet)
-    selected_terms = meaningful_terms(snippet_match.text)
-    overlap = thesis_terms & snippet_terms
-
-    if len(overlap) >= 2:
-        return evidence_snippet
-    if len(thesis_terms & selected_terms) >= 4 and len(snippet_terms) >= 6:
-        return evidence_snippet
-    return None
+def _truncate_words(value: str, *, limit: int) -> str:
+    cleaned = value.strip()
+    if not cleaned:
+        raise ValueError("Evaluator reason cannot be empty")
+    return " ".join(cleaned.split()[:limit])
 
 
 bonsai_engine = BonsaiEngine()

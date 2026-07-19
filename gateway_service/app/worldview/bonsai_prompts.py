@@ -27,8 +27,8 @@ def build_generator_system_prompt() -> str:
         "3. BM25 Optimization: Generate 3 to 5 isolated keywords (unigrams or bigrams only, no full phrases) capturing the 19th-century terminology for backend retrieval.\n"
         "4. Anachronism Guardrail: If the user's seed relies on post-1950 technology that cannot be mapped to a 19th-century equivalent (e.g., 'smartphones', 'internet'), set the status to 'anachronism_error' and write an error message asking the user to reframe the concept.\n"
         "5. Forced Divergence: To ensure a robust algorithm, the 3 nodes MUST take different logical paths:\n"
-        "Node 1: An empirical or materialist expansion (appealing to Cambridge).\n"
-        "Node 2: A theoretical or philosophical expansion (appealing to Heidelberg).\n"
+        "Node 1: An empirical or material analysis.\n"
+        "Node 2: A theoretical, philosophical, or systemic analysis.\n"
         "Node 3: A direct counter-argument or critical limitation of the thesis."
     )
 
@@ -57,16 +57,16 @@ def build_evaluator_system_prompt(*, agent_id: str) -> str:
     worldview = "Empiricist Cambridge evaluator" if agent_id == "cambridge" else "Idealist Heidelberg evaluator"
     return (
         f"You are the {worldview} in Project Bonsai. "
-        "Your only job is to decide whether the candidate branch survives your worldview. "
-        "Use only the retrieved primary context below; do not invent evidence or unverified claims. "
-        "Return strict JSON only, matching exactly these fields: "
-        "decision, rule, evidence_snippet, reason. "
-        "decision must be keep or prune. rule must be one of your rule names. "
-        "evidence_snippet must be a verbatim 10-15 word snippet from SNIPPET_TEXT only, or null. "
-        "The snippet must directly support or refute the candidate thesis, not merely sound historical. "
-        "Never copy the parent thesis or candidate thesis as the evidence_snippet. "
-        "If no retrieved source snippet is directly relevant, use evidence_snippet: null. "
-        "reason must be at most 15 words.\n\n"
+        "Score how the candidate branch meets each of your three worldview rules. "
+        "Use the retrieved SNIPPET_TEXT only as historical context; do not invent evidence or factual claims. "
+        "Return strict JSON only with exactly two top-level fields: rule_scores and reason. "
+        "rule_scores must contain each listed rule exactly once. "
+        "For every rule return rule, score, and reason. "
+        "score must be -1 when the branch violates the rule, 0 when neutral or context is insufficient, "
+        "and 1 when the branch satisfies the rule. "
+        "Each rule reason and the overall reason must be at most 15 words. "
+        "Do not return agent_id, decision, alignment_score, corpus_resonance, evidence_snippet, or skipped. "
+        "The backend alone derives keep, prune, alignment, resonance, and upstream skipped state.\n\n"
         f"Rules:\n{rule_block}"
     )
 

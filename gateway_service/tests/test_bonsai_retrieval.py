@@ -9,6 +9,7 @@ if str(ROOT) not in sys.path:
 from app.worldview.bonsai_retrieval import (
     BonsaiRetrievalService,
     build_bonsai_query,
+    calculate_corpus_resonance,
     select_relevant_snippets,
 )
 from app.worldview.config_loader import RetrievalConfig
@@ -90,6 +91,12 @@ class TestBonsaiRetrieval(unittest.TestCase):
         self.assertIn("discipline encouraged obedience", snippets[0].text)
         self.assertIn("hierarchy", snippets[0].text)
 
+        resonance = calculate_corpus_resonance(
+            bm25_keywords=["college discipline", "social hierarchy", "industrial utility"],
+            snippets=snippets,
+        )
+        self.assertEqual(resonance, 0.666667)
+
     def test_rejects_weak_random_snippet(self) -> None:
         chunks = [
             RetrievedChunk(
@@ -110,6 +117,13 @@ class TestBonsaiRetrieval(unittest.TestCase):
         )
 
         self.assertEqual(snippets, [])
+        self.assertEqual(
+            calculate_corpus_resonance(
+                bm25_keywords=["curriculum", "national values", "historical priorities"],
+                snippets=snippets,
+            ),
+            0.0,
+        )
 
 
 if __name__ == "__main__":

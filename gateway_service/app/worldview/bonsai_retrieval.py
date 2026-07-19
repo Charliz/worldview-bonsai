@@ -273,6 +273,29 @@ def normalize_for_contains(value: str) -> str:
     return " ".join(re.findall(r"[a-z0-9']+", value.lower()))
 
 
+def calculate_corpus_resonance(
+    *,
+    bm25_keywords: list[str],
+    snippets: list[RetrievedSnippet],
+) -> float:
+    """Return historical keyword coverage in the selected retrieval context."""
+
+    keyword_terms = {
+        term
+        for keyword in bm25_keywords
+        for term in meaningful_terms(keyword)
+    }
+    if not keyword_terms or not snippets:
+        return 0.0
+
+    snippet_terms = {
+        term
+        for snippet in snippets
+        for term in meaningful_terms(snippet.text)
+    }
+    return round(len(keyword_terms & snippet_terms) / len(keyword_terms), 6)
+
+
 def _dedupe_ranked_snippets(
     candidates: list[RetrievedSnippet],
     *,
