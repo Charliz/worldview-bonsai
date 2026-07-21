@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from app.core.security import verify_token
 from app.schemas.bonsai import BonsaiGrowResponse, BonsaiTree, BonsaiTreeCreateRequest
+from app.schemas.bonsai_analysis import BonsaiAnalysis
 from app.worldview.bonsai_engine import bonsai_engine
+from app.worldview.bonsai_metrics import analyze_bonsai_tree
 from app.worldview.bonsai_state import bonsai_state_store
 from app.worldview.session_store import session_store
 from fastapi import APIRouter, Depends, HTTPException
@@ -36,6 +38,19 @@ async def get_bonsai_tree(session_id: str, tree_id: str) -> BonsaiTree:
     if tree is None:
         raise HTTPException(status_code=404, detail="Tree not found")
     return tree
+
+
+@router.get(
+    "/sessions/{session_id}/bonsai/trees/{tree_id}/analysis",
+    response_model=BonsaiAnalysis,
+    dependencies=[Depends(verify_token)],
+)
+async def get_bonsai_analysis(session_id: str, tree_id: str) -> BonsaiAnalysis:
+    _require_session(session_id)
+    tree = bonsai_state_store.get_tree(session_id=session_id, tree_id=tree_id)
+    if tree is None:
+        raise HTTPException(status_code=404, detail="Tree not found")
+    return analyze_bonsai_tree(tree)
 
 
 @router.post(

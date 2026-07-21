@@ -1,0 +1,170 @@
+from __future__ import annotations
+
+from collections import defaultdict
+
+from app.schemas.bonsai import AgentEvaluation, BonsaiNode, BonsaiTree, EvaluationDecision
+from app.schemas.bonsai_analysis import BonsaiAnalysis, BonsaiNodeMetrics, BonsaiTreeMetrics
+from app.worldview.bonsai_retrieval import meaningful_terms
+
+
+def analyze_bonsai_tree(tree: BonsaiTree) -> BonsaiAnalysis:
+    """Calculate reproducible metrics from stored tree state only."""
+
+    siblings_by_parent: dict[str, list[BonsaiNode]] = defaultdict(list)
+    for node in tree.nodes:
+        if node.parent_id is not None:
+            siblings_by_parent[node.parent_id].append(node)
+
+    node_metrics = [
+        calculate_node_metrics(
+            node=node,
+            siblings=siblings_by_parent.get(node.parent_id, []) if node.parent_id else [],
+        )
+        for node in tree.nodes
+    ]
+    metrics_by_id = {metrics.node_id: metrics for metrics in node_metrics}
+
+    generated_nodes = [
+        node
+        for node in tree.nodes
+        if node.node_id != tree.root_node_id
+    ]
+    settled_nodes = [
+        node
+        for node in generated_nodes
+        if node.evaluations.cambridge is not None and node.evaluations.heidelberg is not None
+    ]
+
+    master_survivors = [
+        node
+        for node in settled_nodes
+        if _is_kept(node.evaluations.cambridge) and _is_kept(node.evaluations.heidelberg)
+    ]
+    cambridge_only = [
+        node
+        for node in settled_nodes
+        if _is_kept(node.evaluations.cambridge) and not _is_kept(node.evaluations.heidelberg)
+    ]
+    heidelberg_only = [
+        node
+        for node in settled_nodes
+        if not _is_kept(node.evaluations.cambridge) and _is_kept(node.evaluations.heidelberg)
+    ]
+    rejected_by_both = [
+        node
+        for node in settled_nodes
+        if not _is_kept(node.evaluations.cambridge) and not _is_kept(node.evaluations.heidelberg)
+    ]
+
+    all_evaluations = [
+        evaluation
+        for node in generated_nodes
+        for evaluation in (node.evaluations.cambridge, node.evaluations.heidelberg)
+        if evaluation is not None
+    ]
+    evaluator_calls_made = sum(
+        evaluation.decision in {EvaluationDecision.keep, EvaluationDecision.prune}
+        for evaluation in all_evaluations
+    )
+    evaluator_calls_skipped = sum(
+        evaluation.decision == EvaluationDecision.skipped
+        for evaluation in all_evaluations
+    )
+    generator_calls_made = sum(bool(node.children_ids) for node in tree.nodes)
+    total_llm_calls = generator_calls_made + evaluator_calls_made
+
+    tensions = [
+        metrics_by_id[node.node_id].worldview_tension
+        for node in generated_nodes
+        if metrics_by_id[node.node_id].worldview_tension is not None
+    ]
+    tension_sum = sum(tensions)
+    average_tension = tension_sum / len(tensions) if tensions else 0.0
+    maximum_tension = max(tensions, default=0.0)
+
+    return BonsaiAnalysis(
+        tree_id=tree.tree_id,
+        node_metrics=node_metrics,
+        tree_metrics=BonsaiTreeMetrics(
+            generated_node_count=len(generated_nodes),
+            evaluated_node_count=len(settled_nodes),
+            master_survivor_count=len(master_survivors),
+            cambridge_only_survivor_count=len(cambridge_only),
+            heidelberg_only_survivor_count=len(heidelberg_only),
+            rejected_by_both_count=len(rejected_by_both),
+            maximum_master_depth=max((node.depth for node in master_survivors), default=0),
+            generator_calls_made=generator_calls_made,
+            evaluator_calls_made=evaluator_calls_made,
+            evaluator_calls_skipped=evaluator_calls_skipped,
+            total_llm_calls=total_llm_calls,
+            average_worldview_tension=_rounded(average_tension),
+            maximum_worldview_tension=_rounded(maximum_tension),
+            tension_per_llm_call=_rounded(tension_sum / total_llm_calls) if total_llm_calls else 0.0,
+        ),
+    )
+
+
+def calculate_node_metrics(
+    *,
+    node: BonsaiNode,
+    siblings: list[BonsaiNode],
+) -> BonsaiNodeMetrics:
+    cambridge = node.evaluations.cambridge
+    heidelberg = node.evaluations.heidelberg
+    cambridge_alignment = _alignment(cambridge)
+    heidelberg_alignment = _alignment(heidelberg)
+
+    tension = None
+    if cambridge_alignment is not None and heidelberg_alignment is not None:
+        tension = _rounded(abs(cambridge_alignment - heidelberg_alignment) / 2)
+
+    resonances = [
+        evaluation.corpus_resonance
+        for evaluation in (cambridge, heidelberg)
+        if evaluation is not None and evaluation.corpus_resonance is not None
+    ]
+    corpus_resonance = _rounded(sum(resonances) / len(resonances)) if resonances else None
+
+    return BonsaiNodeMetrics(
+        node_id=node.node_id,
+        cambridge_alignment=cambridge_alignment,
+        heidelberg_alignment=heidelberg_alignment,
+        worldview_tension=tension,
+        novelty=_novelty(node=node, siblings=siblings),
+        corpus_resonance=corpus_resonance,
+        master_survivor=_is_kept(cambridge) and _is_kept(heidelberg),
+    )
+
+
+def _alignment(evaluation: AgentEvaluation | None) -> float | None:
+    if evaluation is None or evaluation.decision == EvaluationDecision.skipped:
+        return None
+    return evaluation.alignment_score
+
+
+def _is_kept(evaluation: AgentEvaluation | None) -> bool:
+    return evaluation is not None and evaluation.decision == EvaluationDecision.keep
+
+
+def _novelty(*, node: BonsaiNode, siblings: list[BonsaiNode]) -> float:
+    other_siblings = [sibling for sibling in siblings if sibling.node_id != node.node_id]
+    if not other_siblings:
+        return 1.0
+
+    node_terms = meaningful_terms(node.thesis)
+    maximum_similarity = max(
+        _jaccard_similarity(node_terms, meaningful_terms(sibling.thesis))
+        for sibling in other_siblings
+    )
+    return _rounded(1.0 - maximum_similarity)
+
+
+def _jaccard_similarity(left: set[str], right: set[str]) -> float:
+    union = left | right
+    if not union:
+        return 1.0
+    return len(left & right) / len(union)
+
+
+def _rounded(value: float) -> float:
+    return round(value, 6)

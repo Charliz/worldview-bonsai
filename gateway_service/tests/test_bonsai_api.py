@@ -57,6 +57,32 @@ class TestBonsaiApi(unittest.TestCase):
         response = self.client.post(f"/sessions/{session_id}/bonsai/trees/missing/nodes/node/grow")
         self.assertEqual(response.status_code, 404)
 
+    def test_get_tree_analysis_returns_deterministic_root_metrics(self) -> None:
+        session_id = self.client.post("/sessions", json={}).json()["session_id"]
+        tree = self.client.post(
+            f"/sessions/{session_id}/bonsai/trees",
+            json={"seed_thesis": "Education trains public judgment."},
+        ).json()
+
+        response = self.client.get(
+            f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}/analysis"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["tree_id"], tree["tree_id"])
+        self.assertEqual(payload["node_metrics"][0]["node_id"], tree["root_node_id"])
+        self.assertEqual(payload["node_metrics"][0]["novelty"], 1.0)
+        self.assertEqual(payload["tree_metrics"]["generated_node_count"], 0)
+        self.assertEqual(payload["tree_metrics"]["total_llm_calls"], 0)
+
+    def test_get_tree_analysis_unknown_tree_returns_404(self) -> None:
+        session_id = self.client.post("/sessions", json={}).json()["session_id"]
+        response = self.client.get(
+            f"/sessions/{session_id}/bonsai/trees/missing/analysis"
+        )
+        self.assertEqual(response.status_code, 404)
+
     def test_grow_returns_created_node_ids(self) -> None:
         session_id = self.client.post("/sessions", json={}).json()["session_id"]
         tree = self.client.post(
