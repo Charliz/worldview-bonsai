@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from enum import Enum
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -9,6 +11,7 @@ class BonsaiNodeMetrics(BaseModel):
     node_id: str
     cambridge_alignment: float | None = Field(default=None, ge=-1.0, le=1.0)
     heidelberg_alignment: float | None = Field(default=None, ge=-1.0, le=1.0)
+    alignment_gap: float | None = Field(default=None, ge=0.0, le=2.0)
     worldview_tension: float | None = Field(default=None, ge=0.0, le=1.0)
     novelty: float = Field(ge=0.0, le=1.0)
     corpus_resonance: float | None = Field(default=None, ge=0.0, le=1.0)
@@ -40,3 +43,31 @@ class BonsaiAnalysis(BaseModel):
     tree_id: str
     node_metrics: list[BonsaiNodeMetrics]
     tree_metrics: BonsaiTreeMetrics
+
+
+class BonsaiSearchPolicy(str, Enum):
+    breadth_first = "breadth_first"
+    tension_first = "tension_first"
+    consensus_first = "consensus_first"
+
+
+class BonsaiSearchScoreComponents(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    master_frontier_tension: float = Field(ge=0.0, le=1.0)
+    average_alignment: float = Field(ge=-1.0, le=1.0)
+    shared_alignment: float = Field(ge=0.0, le=1.0)
+    novelty: float = Field(ge=0.0, le=1.0)
+    corpus_resonance: float = Field(ge=0.0, le=1.0)
+
+
+class BonsaiSearchSuggestion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tree_id: str
+    policy: BonsaiSearchPolicy
+    node_id: str | None
+    frontier_size: int = Field(ge=0)
+    priority_score: float | None = Field(default=None, ge=0.0, le=1.0)
+    components: BonsaiSearchScoreComponents | None = None
+    reason: str

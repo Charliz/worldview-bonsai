@@ -83,6 +83,37 @@ class TestBonsaiApi(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 404)
 
+    def test_get_search_suggestion_selects_unexpanded_root(self) -> None:
+        session_id = self.client.post("/sessions", json={}).json()["session_id"]
+        tree = self.client.post(
+            f"/sessions/{session_id}/bonsai/trees",
+            json={"seed_thesis": "Education trains public judgment."},
+        ).json()
+
+        response = self.client.get(
+            f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}/analysis/suggestion",
+            params={"policy": "tension_first"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["policy"], "tension_first")
+        self.assertEqual(payload["node_id"], tree["root_node_id"])
+        self.assertEqual(payload["frontier_size"], 1)
+        self.assertIsNone(payload["priority_score"])
+
+    def test_get_search_suggestion_rejects_unknown_policy(self) -> None:
+        session_id = self.client.post("/sessions", json={}).json()["session_id"]
+        tree = self.client.post(
+            f"/sessions/{session_id}/bonsai/trees",
+            json={"seed_thesis": "Education trains public judgment."},
+        ).json()
+        response = self.client.get(
+            f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}/analysis/suggestion",
+            params={"policy": "random"},
+        )
+        self.assertEqual(response.status_code, 422)
+
     def test_grow_returns_created_node_ids(self) -> None:
         session_id = self.client.post("/sessions", json={}).json()["session_id"]
         tree = self.client.post(
@@ -148,6 +179,31 @@ class TestBonsaiApi(unittest.TestCase):
         self.assertEqual(payload["status"], "anachronism_error")
         self.assertIn("communication", payload["error_message"])
         self.assertEqual(len(payload["tree"]["nodes"]), 1)
+
+    def test_grow_expanded_node_returns_conflict(self) -> None:
+        session_id = self.client.post("/sessions", json={}).json()["session_id"]
+        tree = self.client.post(
+            f"/sessions/{session_id}/bonsai/trees",
+            json={"seed_thesis": "Education trains public judgment."},
+        ).json()
+        bonsai_state_store.add_children(
+            session_id=session_id,
+            tree_id=tree["tree_id"],
+            parent_id=tree["root_node_id"],
+            child_nodes=[
+                GeneratedChildNode(
+                    display_text="Child A",
+                    bm25_keywords=["discipline", "college", "instruction"],
+                )
+            ],
+        )
+
+        response = self.client.post(
+            f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}/nodes/{tree['root_node_id']}/grow"
+        )
+
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["detail"], "Node has already been expanded")
 
     def test_unknown_session_returns_404(self) -> None:
         response = self.client.post(

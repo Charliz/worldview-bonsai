@@ -70,10 +70,44 @@ class TestBonsaiMetrics(unittest.TestCase):
         self.assertEqual(analysis.tree_id, tree.tree_id)
         self.assertEqual(len(analysis.node_metrics), 1)
         self.assertEqual(analysis.node_metrics[0].novelty, 1.0)
+        self.assertIsNone(analysis.node_metrics[0].alignment_gap)
         self.assertIsNone(analysis.node_metrics[0].worldview_tension)
         self.assertEqual(analysis.tree_metrics.generated_node_count, 0)
         self.assertEqual(analysis.tree_metrics.total_llm_calls, 0)
         self.assertEqual(analysis.tree_metrics.average_worldview_tension, 0.0)
+
+    def test_global_tension_normalizes_full_negative_to_positive_range(self) -> None:
+        store = BonsaiStateStore()
+        tree = store.create_tree(session_id="s1", seed_thesis="Education shapes civic judgment.")
+        _, children = store.add_children(
+            session_id="s1",
+            tree_id=tree.tree_id,
+            parent_id=tree.root_node_id,
+            child_nodes=[
+                GeneratedChildNode(
+                    display_text="Instruction joins civic discipline to freedom.",
+                    bm25_keywords=["instruction", "discipline", "freedom"],
+                )
+            ],
+        )
+        self._set_pair(
+            store,
+            tree.tree_id,
+            children[0],
+            cambridge=evaluation("cambridge", (1, 1, 1), resonance=0.5),
+            heidelberg=evaluation("heidelberg", (-1, -1, -1), resonance=0.5),
+        )
+        completed_tree = store.get_tree(session_id="s1", tree_id=tree.tree_id)
+        assert completed_tree is not None
+
+        analysis = analyze_bonsai_tree(completed_tree)
+        child_metrics = next(
+            item for item in analysis.node_metrics if item.node_id == children[0]
+        )
+
+        self.assertEqual(child_metrics.alignment_gap, 2.0)
+        self.assertEqual(child_metrics.worldview_tension, 1.0)
+        self.assertFalse(child_metrics.master_survivor)
 
     def test_tree_metrics_measure_survival_tension_and_call_cost(self) -> None:
         store = BonsaiStateStore()
@@ -162,8 +196,11 @@ class TestBonsaiMetrics(unittest.TestCase):
         by_id = {item.node_id: item for item in analysis.node_metrics}
         self.assertEqual(by_id[children[0]].novelty, 0.333333)
         self.assertEqual(by_id[children[0]].corpus_resonance, 0.375)
+        self.assertEqual(by_id[children[0]].alignment_gap, 0.333334)
+        self.assertEqual(by_id[children[0]].worldview_tension, 0.166667)
         self.assertTrue(by_id[children[0]].master_survivor)
         self.assertIsNone(by_id[grandchildren[0]].heidelberg_alignment)
+        self.assertIsNone(by_id[grandchildren[0]].alignment_gap)
         self.assertIsNone(by_id[grandchildren[0]].worldview_tension)
 
     def test_analysis_is_deterministic_and_does_not_mutate_tree(self) -> None:

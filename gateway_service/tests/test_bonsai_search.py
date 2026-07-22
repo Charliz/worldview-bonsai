@@ -1,0 +1,213 @@
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from app.schemas.bonsai import (
+    AgentEvaluation,
+    AgentRuleScore,
+    EvaluationDecision,
+    GeneratedChildNode,
+)
+from app.schemas.bonsai_analysis import BonsaiSearchPolicy
+from app.worldview.bonsai_search import suggest_next_node
+from app.worldview.bonsai_state import BonsaiStateStore
+
+
+AGENT_RULES = {
+    "cambridge": [
+        "Empirical_Verification",
+        "Logical_Sequencing",
+        "Semantic_Precision",
+    ],
+    "heidelberg": [
+        "Systemic_Unity",
+        "Teleological_Purpose",
+        "Anti_Reductionism",
+    ],
+}
+
+
+def evaluation(
+    agent_id: str,
+    scores: tuple[int, int, int],
+    *,
+    resonance: float = 0.5,
+) -> AgentEvaluation:
+    rule_scores = [
+        AgentRuleScore(rule=rule, score=score, reason=f"{rule} receives score {score}.")
+        for rule, score in zip(AGENT_RULES[agent_id], scores)
+    ]
+    return AgentEvaluation(
+        agent_id=agent_id,
+        decision=EvaluationDecision.prune if -1 in scores else EvaluationDecision.keep,
+        alignment_score=round(sum(scores) / len(scores), 6),
+        rule_scores=rule_scores,
+        corpus_resonance=resonance,
+        reason="Calculated search test evaluation.",
+    )
+
+
+class TestBonsaiSearch(unittest.TestCase):
+    def test_unexpanded_root_is_initial_suggestion_for_every_policy(self) -> None:
+        store = BonsaiStateStore()
+        tree = store.create_tree(
+            session_id="s1", seed_thesis="Education shapes civic judgment."
+        )
+
+        for policy in BonsaiSearchPolicy:
+            suggestion = suggest_next_node(tree, policy)
+            self.assertEqual(suggestion.node_id, tree.root_node_id)
+            self.assertEqual(suggestion.frontier_size, 1)
+            self.assertIsNone(suggestion.priority_score)
+            self.assertIsNone(suggestion.components)
+
+    def test_policies_rank_the_same_master_frontier_differently(self) -> None:
+        store, tree_id, children = self._evaluated_tree()
+        tree = store.get_tree(session_id="s1", tree_id=tree_id)
+        assert tree is not None
+
+        breadth = suggest_next_node(tree, BonsaiSearchPolicy.breadth_first)
+        tension = suggest_next_node(tree, BonsaiSearchPolicy.tension_first)
+        consensus = suggest_next_node(tree, BonsaiSearchPolicy.consensus_first)
+
+        self.assertEqual(breadth.node_id, children[0])
+        self.assertEqual(tension.node_id, children[0])
+        self.assertEqual(consensus.node_id, children[1])
+        self.assertEqual(breadth.frontier_size, 2)
+        self.assertEqual(tension.frontier_size, 2)
+        self.assertEqual(consensus.frontier_size, 2)
+        self.assertIsNone(breadth.priority_score)
+        self.assertEqual(tension.priority_score, 0.925)
+        self.assertEqual(consensus.priority_score, 0.525)
+        assert tension.components is not None
+        self.assertEqual(tension.components.master_frontier_tension, 1.0)
+        self.assertEqual(tension.components.average_alignment, 0.5)
+        self.assertEqual(tension.components.shared_alignment, 0.0)
+        self.assertEqual(tension.components.novelty, 1.0)
+        self.assertEqual(tension.components.corpus_resonance, 0.5)
+        assert consensus.components is not None
+        self.assertEqual(consensus.components.average_alignment, 0.333333)
+        self.assertEqual(consensus.components.shared_alignment, 0.333333)
+
+    def test_expanded_nodes_leave_the_search_frontier(self) -> None:
+        store, tree_id, children = self._evaluated_tree()
+        store.add_children(
+            session_id="s1",
+            tree_id=tree_id,
+            parent_id=children[0],
+            child_nodes=[
+                GeneratedChildNode(
+                    display_text="College habits continue through public administration.",
+                    bm25_keywords=["college", "habit", "administration"],
+                )
+            ],
+        )
+        tree = store.get_tree(session_id="s1", tree_id=tree_id)
+        assert tree is not None
+
+        suggestion = suggest_next_node(tree, BonsaiSearchPolicy.breadth_first)
+
+        self.assertEqual(suggestion.node_id, children[1])
+        self.assertEqual(suggestion.frontier_size, 1)
+
+    def test_pending_nodes_do_not_enter_master_frontier(self) -> None:
+        store = BonsaiStateStore()
+        tree = store.create_tree(
+            session_id="s1", seed_thesis="Education shapes civic judgment."
+        )
+        store.add_children(
+            session_id="s1",
+            tree_id=tree.tree_id,
+            parent_id=tree.root_node_id,
+            child_nodes=[
+                GeneratedChildNode(
+                    display_text="College discipline orders civic conduct.",
+                    bm25_keywords=["college", "discipline", "conduct"],
+                )
+            ],
+        )
+        pending_tree = store.get_tree(session_id="s1", tree_id=tree.tree_id)
+        assert pending_tree is not None
+
+        suggestion = suggest_next_node(pending_tree, BonsaiSearchPolicy.tension_first)
+
+        self.assertIsNone(suggestion.node_id)
+        self.assertEqual(suggestion.frontier_size, 0)
+        self.assertIn("No unexpanded", suggestion.reason)
+
+    def test_suggestion_is_deterministic_and_does_not_mutate_tree(self) -> None:
+        store, tree_id, _ = self._evaluated_tree()
+        tree = store.get_tree(session_id="s1", tree_id=tree_id)
+        assert tree is not None
+        before = tree.model_dump()
+
+        first = suggest_next_node(tree, BonsaiSearchPolicy.tension_first)
+        second = suggest_next_node(tree, BonsaiSearchPolicy.tension_first)
+
+        self.assertEqual(first, second)
+        self.assertEqual(tree.model_dump(), before)
+
+    @staticmethod
+    def _evaluated_tree() -> tuple[BonsaiStateStore, str, list[str]]:
+        store = BonsaiStateStore()
+        tree = store.create_tree(
+            session_id="s1", seed_thesis="Education shapes civic judgment."
+        )
+        _, children = store.add_children(
+            session_id="s1",
+            tree_id=tree.tree_id,
+            parent_id=tree.root_node_id,
+            child_nodes=[
+                GeneratedChildNode(
+                    display_text="Empirical college discipline orders civic conduct.",
+                    bm25_keywords=["college", "discipline", "conduct"],
+                ),
+                GeneratedChildNode(
+                    display_text="Philosophical spirit unifies historical freedom.",
+                    bm25_keywords=["spirit", "history", "freedom"],
+                ),
+                GeneratedChildNode(
+                    display_text="Industrial mechanism narrows human education.",
+                    bm25_keywords=["industry", "mechanism", "education"],
+                ),
+            ],
+        )
+
+        evaluations = [
+            (
+                evaluation("cambridge", (1, 1, 1)),
+                evaluation("heidelberg", (0, 0, 0)),
+            ),
+            (
+                evaluation("cambridge", (1, 0, 0)),
+                evaluation("heidelberg", (1, 0, 0)),
+            ),
+            (
+                evaluation("cambridge", (1, 1, 1)),
+                evaluation("heidelberg", (1, -1, 0)),
+            ),
+        ]
+        for node_id, (cambridge, heidelberg) in zip(children, evaluations):
+            store.set_evaluation(
+                session_id="s1",
+                tree_id=tree.tree_id,
+                node_id=node_id,
+                agent_id="cambridge",
+                evaluation=cambridge,
+            )
+            store.set_evaluation(
+                session_id="s1",
+                tree_id=tree.tree_id,
+                node_id=node_id,
+                agent_id="heidelberg",
+                evaluation=heidelberg,
+            )
+        return store, tree.tree_id, children
+
+
+if __name__ == "__main__":
+    unittest.main()

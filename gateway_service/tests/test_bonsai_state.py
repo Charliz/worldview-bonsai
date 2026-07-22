@@ -160,6 +160,35 @@ class TestBonsaiStateStore(unittest.TestCase):
         self.assertEqual(updated.nodes[1].thesis, "Child A")
         self.assertEqual(updated.nodes[1].bm25_keywords, ["discipline", "college", "instruction"])
 
+    def test_node_cannot_be_expanded_twice(self) -> None:
+        store = BonsaiStateStore()
+        tree = store.create_tree(session_id="s1", seed_thesis="Root thesis")
+        children = [
+            GeneratedChildNode(
+                display_text="Child A",
+                bm25_keywords=["discipline", "college", "instruction"],
+            )
+        ]
+        store.add_children(
+            session_id="s1",
+            tree_id=tree.tree_id,
+            parent_id=tree.root_node_id,
+            child_nodes=children,
+        )
+
+        with self.assertRaisesRegex(ValueError, "already been expanded"):
+            store.add_children(
+                session_id="s1",
+                tree_id=tree.tree_id,
+                parent_id=tree.root_node_id,
+                child_nodes=children,
+            )
+
+        stored = store.get_tree(session_id="s1", tree_id=tree.tree_id)
+        assert stored is not None
+        self.assertEqual(len(stored.nodes), 2)
+        self.assertEqual(len(stored.edges), 1)
+
     def test_set_evaluation_on_node(self) -> None:
         store = BonsaiStateStore()
         tree = store.create_tree(session_id="s1", seed_thesis="Root thesis")

@@ -1,0 +1,174 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from app.schemas.bonsai import BonsaiNode, BonsaiTree
+from app.schemas.bonsai_analysis import (
+    BonsaiNodeMetrics,
+    BonsaiSearchPolicy,
+    BonsaiSearchScoreComponents,
+    BonsaiSearchSuggestion,
+)
+from app.worldview.bonsai_metrics import analyze_bonsai_tree
+
+
+@dataclass(frozen=True)
+class _SearchCandidate:
+    node: BonsaiNode
+    metrics: BonsaiNodeMetrics
+    position: int
+
+
+def suggest_next_node(
+    tree: BonsaiTree,
+    policy: BonsaiSearchPolicy,
+) -> BonsaiSearchSuggestion:
+    """Select one unexpanded Master Bonsai node without changing tree state."""
+
+    root = next(
+        (node for node in tree.nodes if node.node_id == tree.root_node_id), None
+    )
+    if root is not None and not root.children_ids:
+        return BonsaiSearchSuggestion(
+            tree_id=tree.tree_id,
+            policy=policy,
+            node_id=root.node_id,
+            frontier_size=1,
+            reason="The root is the only branch available for initial growth.",
+        )
+
+    analysis = analyze_bonsai_tree(tree)
+    metrics_by_id = {metrics.node_id: metrics for metrics in analysis.node_metrics}
+    frontier = [
+        _SearchCandidate(
+            node=node, metrics=metrics_by_id[node.node_id], position=position
+        )
+        for position, node in enumerate(tree.nodes)
+        if node.node_id != tree.root_node_id
+        and not node.children_ids
+        and metrics_by_id[node.node_id].master_survivor
+    ]
+
+    if not frontier:
+        return BonsaiSearchSuggestion(
+            tree_id=tree.tree_id,
+            policy=policy,
+            node_id=None,
+            frontier_size=0,
+            reason="No unexpanded Master Bonsai branches are available.",
+        )
+
+    if policy == BonsaiSearchPolicy.breadth_first:
+        selected = min(frontier, key=lambda item: (item.node.depth, item.position))
+        return _suggestion(
+            tree=tree,
+            policy=policy,
+            selected=selected,
+            frontier_size=len(frontier),
+            priority_score=None,
+            reason="Selected the shallowest unexpanded Master Bonsai branch.",
+        )
+
+    if policy == BonsaiSearchPolicy.tension_first:
+        scored = [
+            (_tension_priority(candidate.metrics), candidate) for candidate in frontier
+        ]
+        priority, selected = min(
+            scored,
+            key=lambda item: (-item[0], item[1].node.depth, item[1].position),
+        )
+        return _suggestion(
+            tree=tree,
+            policy=policy,
+            selected=selected,
+            frontier_size=len(frontier),
+            priority_score=priority,
+            reason="Selected the branch with the strongest tension, novelty, and corpus resonance.",
+        )
+
+    if policy == BonsaiSearchPolicy.consensus_first:
+        scored = [
+            (_consensus_priority(candidate.metrics), candidate)
+            for candidate in frontier
+        ]
+        priority, selected = min(
+            scored,
+            key=lambda item: (-item[0], item[1].node.depth, item[1].position),
+        )
+        return _suggestion(
+            tree=tree,
+            policy=policy,
+            selected=selected,
+            frontier_size=len(frontier),
+            priority_score=priority,
+            reason="Selected the branch with the strongest shared alignment, novelty, and corpus resonance.",
+        )
+
+    raise ValueError(f"Unsupported Bonsai search policy: {policy}")
+
+
+def _suggestion(
+    *,
+    tree: BonsaiTree,
+    policy: BonsaiSearchPolicy,
+    selected: _SearchCandidate,
+    frontier_size: int,
+    priority_score: float | None,
+    reason: str,
+) -> BonsaiSearchSuggestion:
+    return BonsaiSearchSuggestion(
+        tree_id=tree.tree_id,
+        policy=policy,
+        node_id=selected.node.node_id,
+        frontier_size=frontier_size,
+        priority_score=priority_score,
+        components=_score_components(selected.metrics),
+        reason=reason,
+    )
+
+
+def _score_components(metrics: BonsaiNodeMetrics) -> BonsaiSearchScoreComponents:
+    if (
+        metrics.cambridge_alignment is None
+        or metrics.heidelberg_alignment is None
+        or metrics.alignment_gap is None
+        or metrics.corpus_resonance is None
+    ):
+        raise ValueError("Master Bonsai candidates require complete metrics")
+
+    return BonsaiSearchScoreComponents(
+        master_frontier_tension=metrics.alignment_gap,
+        average_alignment=_rounded(
+            (metrics.cambridge_alignment + metrics.heidelberg_alignment) / 2
+        ),
+        shared_alignment=_rounded(
+            min(
+                metrics.cambridge_alignment,
+                metrics.heidelberg_alignment,
+            )
+        ),
+        novelty=metrics.novelty,
+        corpus_resonance=metrics.corpus_resonance,
+    )
+
+
+def _tension_priority(metrics: BonsaiNodeMetrics) -> float:
+    components = _score_components(metrics)
+    return _rounded(
+        0.60 * components.master_frontier_tension
+        + 0.25 * components.novelty
+        + 0.15 * components.corpus_resonance
+    )
+
+
+def _consensus_priority(metrics: BonsaiNodeMetrics) -> float:
+    components = _score_components(metrics)
+    return _rounded(
+        0.60 * components.shared_alignment
+        + 0.25 * components.novelty
+        + 0.15 * components.corpus_resonance
+    )
+
+
+def _rounded(value: float) -> float:
+    return round(value, 6)

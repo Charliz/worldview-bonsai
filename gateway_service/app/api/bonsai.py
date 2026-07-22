@@ -2,9 +2,14 @@ from __future__ import annotations
 
 from app.core.security import verify_token
 from app.schemas.bonsai import BonsaiGrowResponse, BonsaiTree, BonsaiTreeCreateRequest
-from app.schemas.bonsai_analysis import BonsaiAnalysis
+from app.schemas.bonsai_analysis import (
+    BonsaiAnalysis,
+    BonsaiSearchPolicy,
+    BonsaiSearchSuggestion,
+)
 from app.worldview.bonsai_engine import bonsai_engine
 from app.worldview.bonsai_metrics import analyze_bonsai_tree
+from app.worldview.bonsai_search import suggest_next_node
 from app.worldview.bonsai_state import bonsai_state_store
 from app.worldview.session_store import session_store
 from fastapi import APIRouter, Depends, HTTPException
@@ -53,6 +58,23 @@ async def get_bonsai_analysis(session_id: str, tree_id: str) -> BonsaiAnalysis:
     return analyze_bonsai_tree(tree)
 
 
+@router.get(
+    "/sessions/{session_id}/bonsai/trees/{tree_id}/analysis/suggestion",
+    response_model=BonsaiSearchSuggestion,
+    dependencies=[Depends(verify_token)],
+)
+async def get_bonsai_search_suggestion(
+    session_id: str,
+    tree_id: str,
+    policy: BonsaiSearchPolicy,
+) -> BonsaiSearchSuggestion:
+    _require_session(session_id)
+    tree = bonsai_state_store.get_tree(session_id=session_id, tree_id=tree_id)
+    if tree is None:
+        raise HTTPException(status_code=404, detail="Tree not found")
+    return suggest_next_node(tree, policy)
+
+
 @router.post(
     "/sessions/{session_id}/bonsai/trees/{tree_id}/nodes/{node_id}/grow",
     response_model=BonsaiGrowResponse,
@@ -71,6 +93,8 @@ async def grow_bonsai_node(session_id: str, tree_id: str, node_id: str) -> Bonsa
         detail = str(exc)
         if "not found" in detail.lower():
             raise HTTPException(status_code=404, detail=detail) from exc
+        if "already been expanded" in detail.lower():
+            raise HTTPException(status_code=409, detail=detail) from exc
         raise HTTPException(status_code=502, detail=detail) from exc
 
     tree = bonsai_state_store.get_tree(session_id=session_id, tree_id=tree_id)

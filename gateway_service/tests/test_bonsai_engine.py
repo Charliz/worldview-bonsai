@@ -127,6 +127,33 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(updated.nodes[0].thesis, "TikTok algorithms shape attention.")
         self.assertEqual(updated.evaluation_status.value, "idle")
 
+    async def test_grow_rejects_expanded_node_before_generator_call(self) -> None:
+        store = BonsaiStateStore()
+        tree = store.create_tree(session_id="s1", seed_thesis="Root thesis")
+        store.add_children(
+            session_id="s1",
+            tree_id=tree.tree_id,
+            parent_id=tree.root_node_id,
+            child_nodes=[generated_child()],
+        )
+
+        async def fake_generator(*args, **kwargs):
+            self.fail("Generator must not be called for an expanded node")
+
+        engine = BonsaiEngine(
+            state_store=store,
+            retrieval_store=FakeRetrievalStore(),
+            generator=fake_generator,
+        )
+
+        with self.assertRaisesRegex(ValueError, "already been expanded"):
+            await engine.grow(
+                session_id="s1",
+                tree_id=tree.tree_id,
+                node_id=tree.root_node_id,
+                schedule_evaluation=False,
+            )
+
     async def test_parent_prune_skips_same_agent_child_evaluation(self) -> None:
         store = BonsaiStateStore()
         tree = store.create_tree(session_id="s1", seed_thesis="Root thesis")

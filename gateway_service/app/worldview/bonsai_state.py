@@ -75,6 +75,8 @@ class BonsaiStateStore:
             parent = self._find_node(tree, parent_id)
             if parent is None:
                 return None, []
+            if parent.children_ids:
+                raise ValueError("Node has already been expanded")
 
             created_ids: list[str] = []
             for generated in child_nodes:

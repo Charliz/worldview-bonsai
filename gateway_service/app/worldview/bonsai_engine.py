@@ -75,6 +75,8 @@ class BonsaiEngine:
         parent = next((node for node in tree.nodes if node.node_id == node_id), None)
         if parent is None:
             raise ValueError("Node not found")
+        if parent.children_ids:
+            raise ValueError("Node has already been expanded")
 
         generator_result = await self._generate_child_nodes(parent_thesis=parent.thesis, depth=parent.depth)
         if generator_result.status == "anachronism_error":

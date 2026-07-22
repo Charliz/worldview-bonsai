@@ -114,9 +114,11 @@ def calculate_node_metrics(
     cambridge_alignment = _alignment(cambridge)
     heidelberg_alignment = _alignment(heidelberg)
 
+    alignment_gap = None
     tension = None
     if cambridge_alignment is not None and heidelberg_alignment is not None:
-        tension = _rounded(abs(cambridge_alignment - heidelberg_alignment) / 2)
+        alignment_gap = _rounded(abs(cambridge_alignment - heidelberg_alignment))
+        tension = _rounded(alignment_gap / 2)
 
     resonances = [
         evaluation.corpus_resonance
@@ -129,6 +131,7 @@ def calculate_node_metrics(
         node_id=node.node_id,
         cambridge_alignment=cambridge_alignment,
         heidelberg_alignment=heidelberg_alignment,
+        alignment_gap=alignment_gap,
         worldview_tension=tension,
         novelty=_novelty(node=node, siblings=siblings),
         corpus_resonance=corpus_resonance,
