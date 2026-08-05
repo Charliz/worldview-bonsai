@@ -26,11 +26,20 @@ function activeAgents(lenses: LensState): Array<"cambridge" | "heidelberg"> {
   if (lenses.heidelberg) {
     selected.push("heidelberg");
   }
-  return selected;
+  // The unfiltered view still shows the Master result as green or stump.
+  return selected.length > 0 ? selected : ["cambridge", "heidelberg"];
 }
 
-export function hasUnresolvedEvaluations(tree: BonsaiTree): boolean {
-  return tree.nodes.some((node) => node.node_id !== tree.root_node_id && !hasBothEvaluations(node));
+export function batchHasResolvedEvaluations(tree: BonsaiTree, nodeIds: readonly string[]): boolean {
+  if (nodeIds.length === 0) {
+    return false;
+  }
+
+  const nodesById = new Map(tree.nodes.map((node) => [node.node_id, node]));
+  return nodeIds.every((nodeId) => {
+    const node = nodesById.get(nodeId);
+    return node ? hasBothEvaluations(node) : false;
+  });
 }
 
 export function displayStatusForNode(
@@ -38,7 +47,7 @@ export function displayStatusForNode(
   tree: BonsaiTree,
   lenses: LensState,
   hiddenNodeIds: Set<string>,
-  worldviewApplied: boolean,
+  revealedNodeIds: ReadonlySet<string>,
 ): NodeDisplayStatus {
   if (hiddenNodeIds.has(node.node_id)) {
     return "hidden";
@@ -46,7 +55,7 @@ export function displayStatusForNode(
   if (node.node_id === tree.root_node_id) {
     return "green";
   }
-  if (!worldviewApplied || !hasBothEvaluations(node)) {
+  if (!revealedNodeIds.has(node.node_id) || !hasBothEvaluations(node)) {
     return "pending";
   }
 

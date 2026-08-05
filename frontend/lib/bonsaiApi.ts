@@ -1,11 +1,16 @@
 import {
+  bonsaiAnalysisSchema,
   bonsaiGrowResponseSchema,
+  bonsaiSearchSuggestionSchema,
   bonsaiTreeCreateRequestSchema,
   bonsaiTreeSchema,
   flavorResponseSchema,
 } from "./schemas";
 import type {
+  BonsaiAnalysis,
   BonsaiGrowResponse,
+  BonsaiSearchPolicy,
+  BonsaiSearchSuggestion,
   BonsaiTree,
   BonsaiTreeCreateRequest,
   FlavorResponse,
@@ -51,6 +56,34 @@ export async function growBonsaiNode(
     ...options,
     method: "POST",
   });
+}
+
+export async function getBonsaiAnalysis(
+  sessionId: string,
+  treeId: string,
+  options?: ApiClientOptions,
+): Promise<BonsaiAnalysis> {
+  return requestJson(`/sessions/${sessionId}/bonsai/trees/${treeId}/analysis`, bonsaiAnalysisSchema, {
+    ...options,
+    method: "GET",
+  });
+}
+
+export async function getBonsaiSearchSuggestion(
+  sessionId: string,
+  treeId: string,
+  policy: BonsaiSearchPolicy,
+  options?: ApiClientOptions,
+): Promise<BonsaiSearchSuggestion> {
+  const query = new URLSearchParams({ policy });
+  return requestJson(
+    `/sessions/${sessionId}/bonsai/trees/${treeId}/analysis/suggestion?${query.toString()}`,
+    bonsaiSearchSuggestionSchema,
+    {
+      ...options,
+      method: "GET",
+    },
+  );
 }
 
 export async function readNodeFlavor(

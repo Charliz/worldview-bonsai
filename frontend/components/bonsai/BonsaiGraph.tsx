@@ -20,8 +20,9 @@ import { BonsaiNode, type BonsaiFlowNode } from "./BonsaiNode";
 type BonsaiGraphProps = {
   tree: BonsaiTree;
   lenses: LensState;
-  worldviewApplied: boolean;
+  revealedNodeIds: ReadonlySet<string>;
   selectedNodeId: string | null;
+  suggestedNodeId: string | null;
   onSelectNode: (nodeId: string) => void;
 };
 
@@ -40,15 +41,16 @@ export function BonsaiGraph(props: BonsaiGraphProps) {
 function BonsaiGraphInner({
   tree,
   lenses,
-  worldviewApplied,
+  revealedNodeIds,
   selectedNodeId,
+  suggestedNodeId,
   onSelectNode,
 }: BonsaiGraphProps) {
   const graph = useMemo(() => {
-    const hidden = computeHiddenNodeIds(tree, lenses);
+    const hidden = computeHiddenNodeIds(tree, lenses, revealedNodeIds);
     const nodes: BonsaiFlowNode[] = tree.nodes
       .map((node) => {
-        const status = displayStatusForNode(node, tree, lenses, hidden, worldviewApplied);
+        const status = displayStatusForNode(node, tree, lenses, hidden, revealedNodeIds);
         return {
           id: node.node_id,
           type: "bonsai",
@@ -60,6 +62,7 @@ function BonsaiGraphInner({
             depth: node.depth,
             status,
             failureLog: failureLogForNode(node),
+            suggested: suggestedNodeId === node.node_id,
           },
         };
       });
@@ -72,7 +75,7 @@ function BonsaiGraphInner({
       style: { stroke: "#78906c", strokeWidth: 2 },
     }));
     return layoutGraph(nodes, edges);
-  }, [lenses, selectedNodeId, tree, worldviewApplied]);
+  }, [lenses, revealedNodeIds, selectedNodeId, suggestedNodeId, tree]);
 
   return (
     <div className="h-full min-h-[520px] overflow-hidden rounded-md border border-black/10 bg-[#f7f6f0]">

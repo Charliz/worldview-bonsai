@@ -1,0 +1,170 @@
+import { describe, expect, it } from "vitest";
+import type { AgentEvaluation, BonsaiNode, BonsaiTree } from "@/lib/types";
+import { batchHasResolvedEvaluations, displayStatusForNode } from "./displayState";
+import type { LensState } from "./visibility";
+import { computeHiddenNodeIds } from "./visibility";
+
+const noLenses: LensState = {
+  cambridge: false,
+  heidelberg: false,
+  intersection: false,
+};
+
+const masterLens: LensState = {
+  cambridge: false,
+  heidelberg: false,
+  intersection: true,
+};
+
+function evaluation(
+  agentId: "cambridge" | "heidelberg",
+  decision: "keep" | "prune",
+): AgentEvaluation {
+  return {
+    agent_id: agentId,
+    decision,
+    alignment_score: decision === "keep" ? 0.5 : -0.5,
+    rule_scores: [],
+    corpus_resonance: 0.5,
+    reason: `${agentId} ${decision}`,
+  };
+}
+
+function node({
+  nodeId,
+  parentId,
+  depth,
+  cambridge,
+  heidelberg,
+  childrenIds = [],
+}: {
+  nodeId: string;
+  parentId: string | null;
+  depth: number;
+  cambridge?: "keep" | "prune";
+  heidelberg?: "keep" | "prune";
+  childrenIds?: string[];
+}): BonsaiNode {
+  return {
+    node_id: nodeId,
+    parent_id: parentId,
+    thesis: nodeId,
+    bm25_keywords: [],
+    depth,
+    children_ids: childrenIds,
+    evaluations: {
+      cambridge: cambridge ? evaluation("cambridge", cambridge) : null,
+      heidelberg: heidelberg ? evaluation("heidelberg", heidelberg) : null,
+    },
+  };
+}
+
+function tree(nodes: BonsaiNode[]): BonsaiTree {
+  return {
+    tree_id: "tree",
+    session_id: "session",
+    root_node_id: "root",
+    nodes,
+    edges: nodes.flatMap((item) => (
+      item.parent_id ? [{ source: item.parent_id, target: item.node_id }] : []
+    )),
+    evaluation_status: "complete",
+    evaluation_errors: [],
+  };
+}
+
+describe("Bonsai reveal state", () => {
+  it("keeps a resolved new batch pending while older nodes remain revealed", () => {
+    const bonsai = tree([
+      node({ nodeId: "root", parentId: null, depth: 0, childrenIds: ["old"] }),
+      node({
+        nodeId: "old",
+        parentId: "root",
+        depth: 1,
+        cambridge: "keep",
+        heidelberg: "keep",
+        childrenIds: ["new"],
+      }),
+      node({
+        nodeId: "new",
+        parentId: "old",
+        depth: 2,
+        cambridge: "keep",
+        heidelberg: "prune",
+      }),
+    ]);
+    const revealed = new Set(["root", "old"]);
+    const hidden = computeHiddenNodeIds(bonsai, noLenses, revealed);
+
+    expect(batchHasResolvedEvaluations(bonsai, ["new"])).toBe(true);
+    expect(displayStatusForNode(bonsai.nodes[1], bonsai, noLenses, hidden, revealed)).toBe("green");
+    expect(displayStatusForNode(bonsai.nodes[2], bonsai, noLenses, hidden, revealed)).toBe("pending");
+  });
+
+  it("does not let an active lens hide an evaluated but unrevealed node", () => {
+    const bonsai = tree([
+      node({ nodeId: "root", parentId: null, depth: 0, childrenIds: ["new"] }),
+      node({
+        nodeId: "new",
+        parentId: "root",
+        depth: 1,
+        cambridge: "keep",
+        heidelberg: "prune",
+      }),
+    ]);
+    const revealed = new Set(["root"]);
+    const hidden = computeHiddenNodeIds(bonsai, masterLens, revealed);
+
+    expect(hidden.has("new")).toBe(false);
+    expect(displayStatusForNode(bonsai.nodes[1], bonsai, masterLens, hidden, revealed)).toBe("pending");
+  });
+
+  it("reveals rejection as a stump before a lens hides its branch", () => {
+    const bonsai = tree([
+      node({ nodeId: "root", parentId: null, depth: 0, childrenIds: ["rejected"] }),
+      node({
+        nodeId: "rejected",
+        parentId: "root",
+        depth: 1,
+        cambridge: "keep",
+        heidelberg: "prune",
+        childrenIds: ["descendant"],
+      }),
+      node({ nodeId: "descendant", parentId: "rejected", depth: 2 }),
+    ]);
+    const revealed = new Set(["root", "rejected"]);
+    const unfilteredHidden = computeHiddenNodeIds(bonsai, noLenses, revealed);
+
+    expect(
+      displayStatusForNode(bonsai.nodes[1], bonsai, noLenses, unfilteredHidden, revealed),
+    ).toBe("stump");
+
+    const masterHidden = computeHiddenNodeIds(bonsai, masterLens, revealed);
+    expect(masterHidden).toEqual(new Set(["rejected", "descendant"]));
+  });
+
+  it("lets the Cambridge lens restore a Cambridge-kept branch", () => {
+    const bonsai = tree([
+      node({ nodeId: "root", parentId: null, depth: 0, childrenIds: ["contested"] }),
+      node({
+        nodeId: "contested",
+        parentId: "root",
+        depth: 1,
+        cambridge: "keep",
+        heidelberg: "prune",
+      }),
+    ]);
+    const revealed = new Set(["root", "contested"]);
+    const cambridgeLens: LensState = {
+      cambridge: true,
+      heidelberg: false,
+      intersection: false,
+    };
+    const hidden = computeHiddenNodeIds(bonsai, cambridgeLens, revealed);
+
+    expect(hidden.has("contested")).toBe(false);
+    expect(
+      displayStatusForNode(bonsai.nodes[1], bonsai, cambridgeLens, hidden, revealed),
+    ).toBe("green");
+  });
+});

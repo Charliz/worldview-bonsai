@@ -88,6 +88,64 @@ export const bonsaiGrowResponseSchema = z.object({
   error_message: z.string().nullable().optional(),
 });
 
+export const bonsaiNodeMetricsSchema = z.object({
+  node_id: z.string(),
+  cambridge_alignment: z.number().min(-1).max(1).nullable(),
+  heidelberg_alignment: z.number().min(-1).max(1).nullable(),
+  alignment_gap: z.number().min(0).max(2).nullable(),
+  worldview_tension: z.number().min(0).max(1).nullable(),
+  novelty: z.number().min(0).max(1),
+  corpus_resonance: z.number().min(0).max(1).nullable(),
+  master_survivor: z.boolean(),
+});
+
+export const bonsaiTreeMetricsSchema = z.object({
+  generated_node_count: z.number().int().nonnegative(),
+  evaluated_node_count: z.number().int().nonnegative(),
+  master_survivor_count: z.number().int().nonnegative(),
+  cambridge_only_survivor_count: z.number().int().nonnegative(),
+  heidelberg_only_survivor_count: z.number().int().nonnegative(),
+  rejected_by_both_count: z.number().int().nonnegative(),
+  maximum_master_depth: z.number().int().nonnegative(),
+  generator_calls_made: z.number().int().nonnegative(),
+  evaluator_calls_made: z.number().int().nonnegative(),
+  evaluator_calls_skipped: z.number().int().nonnegative(),
+  total_llm_calls: z.number().int().nonnegative(),
+  average_worldview_tension: z.number().min(0).max(1),
+  maximum_worldview_tension: z.number().min(0).max(1),
+  tension_per_llm_call: z.number().nonnegative(),
+});
+
+export const bonsaiAnalysisSchema = z.object({
+  tree_id: z.string(),
+  node_metrics: z.array(bonsaiNodeMetricsSchema),
+  tree_metrics: bonsaiTreeMetricsSchema,
+});
+
+export const bonsaiSearchPolicySchema = z.enum([
+  "breadth_first",
+  "tension_first",
+  "consensus_first",
+]);
+
+export const bonsaiSearchScoreComponentsSchema = z.object({
+  master_frontier_tension: z.number().min(0).max(1),
+  average_alignment: z.number().min(-1).max(1),
+  shared_alignment: z.number().min(0).max(1),
+  novelty: z.number().min(0).max(1),
+  corpus_resonance: z.number().min(0).max(1),
+});
+
+export const bonsaiSearchSuggestionSchema = z.object({
+  tree_id: z.string(),
+  policy: bonsaiSearchPolicySchema,
+  node_id: z.string().nullable(),
+  frontier_size: z.number().int().nonnegative(),
+  priority_score: z.number().min(0).max(1).nullable(),
+  components: bonsaiSearchScoreComponentsSchema.nullable(),
+  reason: z.string(),
+});
+
 export const flavorResponseSchema = z.object({
   cambridge: z.string(),
   heidelberg: z.string(),

@@ -3,31 +3,54 @@
 import type { FormEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { ApiError, createSession } from "@/lib/api";
-import { createBonsaiTree, getBonsaiTree, growBonsaiNode } from "@/lib/bonsaiApi";
-import type { BonsaiTree } from "@/lib/types";
+import {
+  createBonsaiTree,
+  getBonsaiAnalysis,
+  getBonsaiSearchSuggestion,
+  getBonsaiTree,
+  growBonsaiNode,
+} from "@/lib/bonsaiApi";
+import type { BonsaiAnalysis, BonsaiSearchSuggestion, BonsaiTree } from "@/lib/types";
 import { BonsaiGraph } from "./BonsaiGraph";
 import { BonsaiInspector } from "./BonsaiInspector";
+import { BonsaiMetricsPanel } from "./BonsaiMetricsPanel";
 import { BonsaiToolbar } from "./BonsaiToolbar";
-import { displayStatusForNode, hasUnresolvedEvaluations } from "./displayState";
+import { batchHasResolvedEvaluations, displayStatusForNode } from "./displayState";
+import type { GrowthGuidePolicy } from "./SearchPolicyControls";
 import type { LensState } from "./visibility";
 import { computeHiddenNodeIds } from "./visibility";
 
 const initialLenses: LensState = {
-  cambridge: true,
-  heidelberg: true,
-  intersection: true,
+  cambridge: false,
+  heidelberg: false,
+  intersection: false,
 };
 
 export function BonsaiApp() {
   const [seedThesis, setSeedThesis] = useState("");
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [tree, setTree] = useState<BonsaiTree | null>(null);
+  const [revealedAnalysis, setRevealedAnalysis] = useState<BonsaiAnalysis | null>(null);
+  const [revealedNodeIds, setRevealedNodeIds] = useState<Set<string>>(new Set());
+  const [pendingBatchNodeIds, setPendingBatchNodeIds] = useState<string[]>([]);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [growthGuidePolicy, setGrowthGuidePolicy] = useState<GrowthGuidePolicy>("manual");
+  const [suggestion, setSuggestion] = useState<BonsaiSearchSuggestion | null>(null);
   const [lenses, setLenses] = useState<LensState>(initialLenses);
-  const [worldviewApplied, setWorldviewApplied] = useState(false);
   const [isPlanting, setIsPlanting] = useState(false);
   const [isSprouting, setIsSprouting] = useState(false);
+  const [isApplying, setIsApplying] = useState(false);
+  const [isGuidanceLoading, setIsGuidanceLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const hasPendingBatch = pendingBatchNodeIds.length > 0;
+  const pendingBatchResolved = tree
+    ? batchHasResolvedEvaluations(tree, pendingBatchNodeIds)
+    : false;
+  const isWaitingForEvaluation = Boolean(
+    tree &&
+      hasPendingBatch &&
+      (tree.evaluation_status === "evaluating" || !pendingBatchResolved),
+  );
 
   useEffect(() => {
     if (!sessionId || !tree || tree.evaluation_status !== "evaluating") {
@@ -46,26 +69,80 @@ export function BonsaiApp() {
     return () => window.clearInterval(timer);
   }, [sessionId, tree]);
 
+  useEffect(() => {
+    if (
+      growthGuidePolicy === "manual" ||
+      !sessionId ||
+      !tree ||
+      hasPendingBatch ||
+      isWaitingForEvaluation ||
+      tree.evaluation_status === "failed"
+    ) {
+      setSuggestion(null);
+      setIsGuidanceLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setSuggestion(null);
+    setIsGuidanceLoading(true);
+    getBonsaiSearchSuggestion(sessionId, tree.tree_id, growthGuidePolicy)
+      .then((nextSuggestion) => {
+        if (!cancelled) {
+          setSuggestion(nextSuggestion);
+        }
+      })
+      .catch((nextError) => {
+        if (!cancelled) {
+          setError(formatError(nextError));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsGuidanceLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [growthGuidePolicy, hasPendingBatch, isWaitingForEvaluation, sessionId, tree]);
+
   const selectedNode = tree?.nodes.find((node) => node.node_id === selectedNodeId) ?? null;
-  const hiddenNodeIds = useMemo(() => (tree ? computeHiddenNodeIds(tree, lenses) : new Set<string>()), [lenses, tree]);
+  const hiddenNodeIds = useMemo(
+    () => (tree ? computeHiddenNodeIds(tree, lenses, revealedNodeIds) : new Set<string>()),
+    [lenses, revealedNodeIds, tree],
+  );
   const selectedStatus =
     tree && selectedNode
-      ? displayStatusForNode(selectedNode, tree, lenses, hiddenNodeIds, worldviewApplied)
+      ? displayStatusForNode(selectedNode, tree, lenses, hiddenNodeIds, revealedNodeIds)
       : null;
 
-  const unresolved = tree ? hasUnresolvedEvaluations(tree) : false;
   const canApply = Boolean(
     tree &&
-      tree.nodes.length > 1 &&
-      !unresolved &&
-      tree.evaluation_status === "complete",
+      hasPendingBatch &&
+      pendingBatchResolved &&
+      tree.evaluation_status === "complete" &&
+      !isApplying,
   );
   const applyDisabledReason = tree?.evaluation_status === "failed"
     ? tree.evaluation_errors[0] ?? "Evaluation failed."
-    : unresolved || tree?.evaluation_status === "evaluating"
-      ? "Background evaluations are still running."
-      : null;
-  const canGrow = Boolean(tree && selectedNode && selectedStatus === "green");
+    : isApplying
+      ? "Applying the completed evaluations."
+      : isWaitingForEvaluation
+        ? "Background evaluations are still running."
+        : !hasPendingBatch
+          ? "Grow a branch to create a new evaluation batch."
+          : null;
+  const canGrow = Boolean(
+    tree &&
+      selectedNode &&
+      !hasPendingBatch &&
+      tree.evaluation_status !== "evaluating" &&
+      tree.evaluation_status !== "failed" &&
+      selectedNode.children_ids.length === 0 &&
+      selectedStatus === "green",
+  );
 
   async function handleCreateTree(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -82,8 +159,13 @@ export function BonsaiApp() {
       const nextTree = await createBonsaiTree(nextSessionId, { seed_thesis: cleaned });
       setSessionId(nextSessionId);
       setTree(nextTree);
+      setRevealedAnalysis(null);
+      setRevealedNodeIds(new Set([nextTree.root_node_id]));
+      setPendingBatchNodeIds([]);
       setSelectedNodeId(nextTree.root_node_id);
-      setWorldviewApplied(false);
+      setGrowthGuidePolicy("manual");
+      setSuggestion(null);
+      setLenses(initialLenses);
     } catch (nextError) {
       setError(formatError(nextError));
     } finally {
@@ -98,6 +180,7 @@ export function BonsaiApp() {
 
     setIsSprouting(true);
     setError(null);
+    setSuggestion(null);
     try {
       const response = await growBonsaiNode(sessionId, tree.tree_id, selectedNodeId);
       setTree(response.tree);
@@ -106,6 +189,7 @@ export function BonsaiApp() {
         setSelectedNodeId(selectedNodeId);
         return;
       }
+      setPendingBatchNodeIds(response.created_node_ids);
       setSelectedNodeId(response.created_node_ids[0] ?? selectedNodeId);
     } catch (nextError) {
       setError(formatError(nextError));
@@ -114,11 +198,24 @@ export function BonsaiApp() {
     }
   }
 
-  function handleApplyWorldviews() {
-    if (!canApply) {
+  async function handleApplyWorldviews() {
+    if (!sessionId || !tree || !canApply) {
       return;
     }
-    setWorldviewApplied(true);
+
+    const batchNodeIds = [...pendingBatchNodeIds];
+    setIsApplying(true);
+    setError(null);
+    try {
+      const nextAnalysis = await getBonsaiAnalysis(sessionId, tree.tree_id);
+      setRevealedAnalysis(nextAnalysis);
+      setRevealedNodeIds((current) => new Set([...current, ...batchNodeIds]));
+      setPendingBatchNodeIds([]);
+    } catch (nextError) {
+      setError(formatError(nextError));
+    } finally {
+      setIsApplying(false);
+    }
   }
 
   return (
@@ -143,12 +240,22 @@ export function BonsaiApp() {
             canApply={canApply}
             isPlanting={isPlanting}
             isSprouting={isSprouting}
+            isApplying={isApplying}
             applyDisabledReason={applyDisabledReason}
+            growthGuidePolicy={growthGuidePolicy}
+            suggestion={suggestion}
+            isGuidanceLoading={isGuidanceLoading}
+            isWaitingForEvaluation={isWaitingForEvaluation}
+            isAwaitingReveal={hasPendingBatch}
             lenses={lenses}
             onSeedThesisChange={setSeedThesis}
             onCreateTree={handleCreateTree}
             onGrow={handleGrow}
             onApplyWorldviews={handleApplyWorldviews}
+            onGrowthGuideChange={(policy) => {
+              setGrowthGuidePolicy(policy);
+              setSuggestion(null);
+            }}
             onLensChange={setLenses}
           />
 
@@ -157,15 +264,19 @@ export function BonsaiApp() {
           ) : null}
 
           <section className="grid flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="min-h-[520px] p-4">
+            <div className="flex min-h-[520px] flex-col gap-3 p-4">
               {tree ? (
-                <BonsaiGraph
-                  tree={tree}
-                  lenses={lenses}
-                  worldviewApplied={worldviewApplied}
-                  selectedNodeId={selectedNodeId}
-                  onSelectNode={setSelectedNodeId}
-                />
+                <>
+                  <BonsaiMetricsPanel analysis={revealedAnalysis} isLoading={isApplying} />
+                  <BonsaiGraph
+                    tree={tree}
+                    lenses={lenses}
+                    revealedNodeIds={revealedNodeIds}
+                    selectedNodeId={selectedNodeId}
+                    suggestedNodeId={suggestion?.node_id ?? null}
+                    onSelectNode={setSelectedNodeId}
+                  />
+                </>
               ) : (
                 <div className="flex h-full min-h-[520px] items-center justify-center rounded-md border border-dashed border-black/20 bg-[#f7f6f0] p-8 text-center">
                   <p className="max-w-md text-sm leading-6 text-ink/60">
@@ -174,7 +285,13 @@ export function BonsaiApp() {
                 </div>
               )}
             </div>
-            <BonsaiInspector sessionId={sessionId} tree={tree} selectedNodeId={selectedNodeId} />
+            <BonsaiInspector
+              sessionId={sessionId}
+              tree={tree}
+              analysis={revealedAnalysis}
+              selectedNodeId={selectedNodeId}
+              revealedNodeIds={revealedNodeIds}
+            />
           </section>
         </div>
       </div>

@@ -20,8 +20,13 @@ function isKept(evaluation: AgentEvaluation | null | undefined): boolean {
   return evaluation?.decision === "keep";
 }
 
-export function shouldHideNode(node: BonsaiNode, tree: BonsaiTree, lenses: LensState): boolean {
-  if (node.node_id === tree.root_node_id) {
+export function shouldHideNode(
+  node: BonsaiNode,
+  tree: BonsaiTree,
+  lenses: LensState,
+  revealedNodeIds: ReadonlySet<string>,
+): boolean {
+  if (node.node_id === tree.root_node_id || !revealedNodeIds.has(node.node_id)) {
     return false;
   }
 
@@ -40,7 +45,11 @@ export function shouldHideNode(node: BonsaiNode, tree: BonsaiTree, lenses: LensS
   return false;
 }
 
-export function computeHiddenNodeIds(tree: BonsaiTree, lenses: LensState): Set<string> {
+export function computeHiddenNodeIds(
+  tree: BonsaiTree,
+  lenses: LensState,
+  revealedNodeIds: ReadonlySet<string>,
+): Set<string> {
   const byParent = new Map<string, BonsaiNode[]>();
   for (const node of tree.nodes) {
     if (!node.parent_id) {
@@ -51,7 +60,7 @@ export function computeHiddenNodeIds(tree: BonsaiTree, lenses: LensState): Set<s
 
   const hidden = new Set<string>();
   const visit = (node: BonsaiNode, parentHidden: boolean) => {
-    const hiddenHere = parentHidden || shouldHideNode(node, tree, lenses);
+    const hiddenHere = parentHidden || shouldHideNode(node, tree, lenses, revealedNodeIds);
     if (hiddenHere) {
       hidden.add(node.node_id);
     }

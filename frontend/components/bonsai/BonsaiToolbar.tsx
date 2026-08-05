@@ -1,8 +1,9 @@
 "use client";
 
 import type { FormEvent } from "react";
-import type { BonsaiTree } from "@/lib/types";
+import type { BonsaiSearchSuggestion, BonsaiTree } from "@/lib/types";
 import { LensControls } from "./LensControls";
+import { SearchPolicyControls, type GrowthGuidePolicy } from "./SearchPolicyControls";
 import type { LensState } from "./visibility";
 
 type BonsaiToolbarProps = {
@@ -13,12 +14,19 @@ type BonsaiToolbarProps = {
   canApply: boolean;
   isPlanting: boolean;
   isSprouting: boolean;
+  isApplying: boolean;
   applyDisabledReason: string | null;
+  growthGuidePolicy: GrowthGuidePolicy;
+  suggestion: BonsaiSearchSuggestion | null;
+  isGuidanceLoading: boolean;
+  isWaitingForEvaluation: boolean;
+  isAwaitingReveal: boolean;
   lenses: LensState;
   onSeedThesisChange: (value: string) => void;
   onCreateTree: (event: FormEvent<HTMLFormElement>) => void;
   onGrow: () => void;
   onApplyWorldviews: () => void;
+  onGrowthGuideChange: (policy: GrowthGuidePolicy) => void;
   onLensChange: (next: LensState) => void;
 };
 
@@ -30,15 +38,22 @@ export function BonsaiToolbar({
   canApply,
   isPlanting,
   isSprouting,
+  isApplying,
   applyDisabledReason,
+  growthGuidePolicy,
+  suggestion,
+  isGuidanceLoading,
+  isWaitingForEvaluation,
+  isAwaitingReveal,
   lenses,
   onSeedThesisChange,
   onCreateTree,
   onGrow,
   onApplyWorldviews,
+  onGrowthGuideChange,
   onLensChange,
 }: BonsaiToolbarProps) {
-  const isBusy = isPlanting || isSprouting;
+  const isBusy = isPlanting || isSprouting || isApplying;
 
   return (
     <section className="flex flex-col gap-4 border-b border-black/10 bg-white/80 p-4 lg:flex-row lg:items-end lg:justify-between">
@@ -62,6 +77,15 @@ export function BonsaiToolbar({
       </form>
 
       <div className="flex flex-col gap-3">
+        <SearchPolicyControls
+          policy={growthGuidePolicy}
+          suggestion={suggestion}
+          isLoading={isGuidanceLoading}
+          isWaitingForEvaluation={isWaitingForEvaluation}
+          isAwaitingReveal={isAwaitingReveal}
+          disabled={!tree || isBusy || isAwaitingReveal}
+          onChange={onGrowthGuideChange}
+        />
         <LensControls lenses={lenses} onChange={onLensChange} />
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -79,7 +103,7 @@ export function BonsaiToolbar({
             title={applyDisabledReason ?? undefined}
             className="rounded-md bg-clay px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#a45f45] disabled:cursor-not-allowed disabled:bg-clay/35"
           >
-            Apply Worldviews
+            {isApplying ? "Applying..." : "Apply Worldviews"}
           </button>
           <span className="text-xs text-ink/55">
             {selectedNodeId ? "Node selected" : "Select a green node"}

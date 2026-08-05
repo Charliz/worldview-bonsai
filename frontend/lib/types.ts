@@ -2,10 +2,16 @@ import type { z } from "zod";
 import type {
   artifactSummarySchema,
   bonsaiEdgeSchema,
+  bonsaiAnalysisSchema,
   bonsaiEvaluationStatusSchema,
   bonsaiGrowResponseSchema,
+  bonsaiNodeMetricsSchema,
   bonsaiNodeSchema,
+  bonsaiSearchPolicySchema,
+  bonsaiSearchScoreComponentsSchema,
+  bonsaiSearchSuggestionSchema,
   bonsaiTreeCreateRequestSchema,
+  bonsaiTreeMetricsSchema,
   bonsaiTreeSchema,
   evaluationDecisionSchema,
   generatorStatusSchema,
@@ -38,4 +44,10 @@ export type BonsaiEdge = z.infer<typeof bonsaiEdgeSchema>;
 export type BonsaiTree = z.infer<typeof bonsaiTreeSchema>;
 export type BonsaiTreeCreateRequest = z.infer<typeof bonsaiTreeCreateRequestSchema>;
 export type BonsaiGrowResponse = z.infer<typeof bonsaiGrowResponseSchema>;
+export type BonsaiNodeMetrics = z.infer<typeof bonsaiNodeMetricsSchema>;
+export type BonsaiTreeMetrics = z.infer<typeof bonsaiTreeMetricsSchema>;
+export type BonsaiAnalysis = z.infer<typeof bonsaiAnalysisSchema>;
+export type BonsaiSearchPolicy = z.infer<typeof bonsaiSearchPolicySchema>;
+export type BonsaiSearchScoreComponents = z.infer<typeof bonsaiSearchScoreComponentsSchema>;
+export type BonsaiSearchSuggestion = z.infer<typeof bonsaiSearchSuggestionSchema>;
 export type FlavorResponse = z.infer<typeof flavorResponseSchema>;
