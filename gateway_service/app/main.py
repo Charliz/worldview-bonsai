@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 
-from app.api import auth, bonsai, flavor, metrics, worldview
+from app.api import auth, bonsai, bonsai_experiments, flavor, metrics, worldview
 from app.db.database import database
 from app.middleware.auth_middleware import AuthMiddleware
 from app.middleware.logging_middleware import LoggingMiddleware
@@ -25,6 +25,7 @@ app.include_router(auth.router)
 app.include_router(metrics.router)
 app.include_router(worldview.router)
 app.include_router(bonsai.router)
+app.include_router(bonsai_experiments.router)
 app.include_router(flavor.router)
 
 # Apply middlewares
