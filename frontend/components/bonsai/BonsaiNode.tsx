@@ -11,6 +11,7 @@ export type BonsaiNodeData = Record<string, unknown> & {
   status: NodeDisplayStatus;
   failureLog: string;
   suggested: boolean;
+  suggestionLabel?: string;
 };
 
 export type BonsaiFlowNode = Node<BonsaiNodeData, "bonsai">;
@@ -33,7 +34,7 @@ export function BonsaiNode({ data, selected }: NodeProps<BonsaiFlowNode>) {
   const tooltipLabel = data.status === "stump"
     ? data.failureLog
     : data.suggested
-      ? "Suggested by the selected growth guide"
+      ? data.suggestionLabel ?? "Suggested by the selected growth guide"
       : statusLabel[data.status];
 
   return (

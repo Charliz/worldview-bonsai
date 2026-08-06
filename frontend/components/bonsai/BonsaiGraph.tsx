@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   Background,
   Controls,
   MiniMap,
   ReactFlow,
   ReactFlowProvider,
+  useReactFlow,
   type Edge,
   type NodeTypes,
 } from "@xyflow/react";
@@ -23,6 +24,7 @@ type BonsaiGraphProps = {
   revealedNodeIds: ReadonlySet<string>;
   selectedNodeId: string | null;
   suggestedNodeId: string | null;
+  suggestedNodeLabel?: string;
   onSelectNode: (nodeId: string) => void;
 };
 
@@ -44,6 +46,7 @@ function BonsaiGraphInner({
   revealedNodeIds,
   selectedNodeId,
   suggestedNodeId,
+  suggestedNodeLabel,
   onSelectNode,
 }: BonsaiGraphProps) {
   const graph = useMemo(() => {
@@ -63,6 +66,7 @@ function BonsaiGraphInner({
             status,
             failureLog: failureLogForNode(node),
             suggested: suggestedNodeId === node.node_id,
+            suggestionLabel: suggestedNodeId === node.node_id ? suggestedNodeLabel : undefined,
           },
         };
       });
@@ -75,7 +79,18 @@ function BonsaiGraphInner({
       style: { stroke: "#78906c", strokeWidth: 2 },
     }));
     return layoutGraph(nodes, edges);
-  }, [lenses, revealedNodeIds, selectedNodeId, suggestedNodeId, tree]);
+  }, [lenses, revealedNodeIds, selectedNodeId, suggestedNodeId, suggestedNodeLabel, tree]);
+  const { fitView } = useReactFlow();
+  const layoutSignature = graph.nodes
+    .map((node) => `${node.id}:${node.hidden ? "hidden" : "visible"}`)
+    .join("|");
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      void fitView({ padding: 0.2, duration: 300 });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [fitView, layoutSignature]);
 
   return (
     <div className="h-full min-h-[520px] overflow-hidden rounded-md border border-black/10 bg-[#f7f6f0]">

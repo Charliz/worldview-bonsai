@@ -4,6 +4,11 @@ import type {
   bonsaiEdgeSchema,
   bonsaiAnalysisSchema,
   bonsaiEvaluationStatusSchema,
+  bonsaiExperimentCreateRequestSchema,
+  bonsaiExperimentSchema,
+  bonsaiExperimentStatusSchema,
+  bonsaiExperimentStopReasonSchema,
+  bonsaiExperimentTraceStepSchema,
   bonsaiGrowResponseSchema,
   bonsaiNodeMetricsSchema,
   bonsaiNodeSchema,
@@ -50,4 +55,9 @@ export type BonsaiAnalysis = z.infer<typeof bonsaiAnalysisSchema>;
 export type BonsaiSearchPolicy = z.infer<typeof bonsaiSearchPolicySchema>;
 export type BonsaiSearchScoreComponents = z.infer<typeof bonsaiSearchScoreComponentsSchema>;
 export type BonsaiSearchSuggestion = z.infer<typeof bonsaiSearchSuggestionSchema>;
+export type BonsaiExperimentStatus = z.infer<typeof bonsaiExperimentStatusSchema>;
+export type BonsaiExperimentStopReason = z.infer<typeof bonsaiExperimentStopReasonSchema>;
+export type BonsaiExperimentCreateRequest = z.infer<typeof bonsaiExperimentCreateRequestSchema>;
+export type BonsaiExperimentTraceStep = z.infer<typeof bonsaiExperimentTraceStepSchema>;
+export type BonsaiExperiment = z.infer<typeof bonsaiExperimentSchema>;
 export type FlavorResponse = z.infer<typeof flavorResponseSchema>;

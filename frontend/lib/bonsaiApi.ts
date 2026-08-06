@@ -1,5 +1,7 @@
 import {
   bonsaiAnalysisSchema,
+  bonsaiExperimentCreateRequestSchema,
+  bonsaiExperimentSchema,
   bonsaiGrowResponseSchema,
   bonsaiSearchSuggestionSchema,
   bonsaiTreeCreateRequestSchema,
@@ -8,6 +10,8 @@ import {
 } from "./schemas";
 import type {
   BonsaiAnalysis,
+  BonsaiExperiment,
+  BonsaiExperimentCreateRequest,
   BonsaiGrowResponse,
   BonsaiSearchPolicy,
   BonsaiSearchSuggestion,
@@ -79,6 +83,34 @@ export async function getBonsaiSearchSuggestion(
   return requestJson(
     `/sessions/${sessionId}/bonsai/trees/${treeId}/analysis/suggestion?${query.toString()}`,
     bonsaiSearchSuggestionSchema,
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+}
+
+export async function createBonsaiExperiment(
+  sessionId: string,
+  payload: BonsaiExperimentCreateRequest,
+  options?: ApiClientOptions,
+): Promise<BonsaiExperiment> {
+  const body = bonsaiExperimentCreateRequestSchema.parse(payload);
+  return requestJson(`/sessions/${sessionId}/bonsai/experiments`, bonsaiExperimentSchema, {
+    ...options,
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function getBonsaiExperiment(
+  sessionId: string,
+  experimentId: string,
+  options?: ApiClientOptions,
+): Promise<BonsaiExperiment> {
+  return requestJson(
+    `/sessions/${sessionId}/bonsai/experiments/${experimentId}`,
+    bonsaiExperimentSchema,
     {
       ...options,
       method: "GET",

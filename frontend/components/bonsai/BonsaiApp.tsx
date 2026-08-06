@@ -1,21 +1,33 @@
 "use client";
 
-import type { FormEvent } from "react";
+import type { Dispatch, FormEvent, SetStateAction } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { ApiError, createSession } from "@/lib/api";
 import {
+  createBonsaiExperiment,
   createBonsaiTree,
   getBonsaiAnalysis,
+  getBonsaiExperiment,
   getBonsaiSearchSuggestion,
   getBonsaiTree,
   growBonsaiNode,
 } from "@/lib/bonsaiApi";
-import type { BonsaiAnalysis, BonsaiSearchSuggestion, BonsaiTree } from "@/lib/types";
+import type {
+  BonsaiAnalysis,
+  BonsaiExperiment,
+  BonsaiSearchPolicy,
+  BonsaiSearchSuggestion,
+  BonsaiTree,
+} from "@/lib/types";
 import { BonsaiGraph } from "./BonsaiGraph";
 import { BonsaiInspector } from "./BonsaiInspector";
 import { BonsaiMetricsPanel } from "./BonsaiMetricsPanel";
+import { BonsaiModeControl, type BonsaiMode } from "./BonsaiModeControl";
 import { BonsaiToolbar } from "./BonsaiToolbar";
 import { batchHasResolvedEvaluations, displayStatusForNode } from "./displayState";
+import { ExperimentControls } from "./ExperimentControls";
+import { ExperimentProgress } from "./ExperimentProgress";
+import { ExperimentResults } from "./ExperimentResults";
 import type { GrowthGuidePolicy } from "./SearchPolicyControls";
 import type { LensState } from "./visibility";
 import { computeHiddenNodeIds } from "./visibility";
@@ -27,8 +39,10 @@ const initialLenses: LensState = {
 };
 
 export function BonsaiApp() {
-  const [seedThesis, setSeedThesis] = useState("");
+  const [mode, setMode] = useState<BonsaiMode>("cultivate");
   const [sessionId, setSessionId] = useState<string | null>(null);
+
+  const [seedThesis, setSeedThesis] = useState("");
   const [tree, setTree] = useState<BonsaiTree | null>(null);
   const [revealedAnalysis, setRevealedAnalysis] = useState<BonsaiAnalysis | null>(null);
   const [revealedNodeIds, setRevealedNodeIds] = useState<Set<string>>(new Set());
@@ -42,6 +56,20 @@ export function BonsaiApp() {
   const [isApplying, setIsApplying] = useState(false);
   const [isGuidanceLoading, setIsGuidanceLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [experimentSeed, setExperimentSeed] = useState("");
+  const [experimentPolicy, setExperimentPolicy] = useState<BonsaiSearchPolicy>("tension_first");
+  const [experimentBudget, setExperimentBudget] = useState(12);
+  const [experiment, setExperiment] = useState<BonsaiExperiment | null>(null);
+  const [experimentTree, setExperimentTree] = useState<BonsaiTree | null>(null);
+  const [experimentAnalysis, setExperimentAnalysis] = useState<BonsaiAnalysis | null>(null);
+  const [experimentSelectedNodeId, setExperimentSelectedNodeId] = useState<string | null>(null);
+  const [experimentLenses, setExperimentLenses] = useState<LensState>(initialLenses);
+  const [completedExperiments, setCompletedExperiments] = useState<BonsaiExperiment[]>([]);
+  const [isStartingExperiment, setIsStartingExperiment] = useState(false);
+  const [loadingExperimentId, setLoadingExperimentId] = useState<string | null>(null);
+  const [experimentError, setExperimentError] = useState<string | null>(null);
+
   const hasPendingBatch = pendingBatchNodeIds.length > 0;
   const pendingBatchResolved = tree
     ? batchHasResolvedEvaluations(tree, pendingBatchNodeIds)
@@ -51,6 +79,11 @@ export function BonsaiApp() {
       hasPendingBatch &&
       (tree.evaluation_status === "evaluating" || !pendingBatchResolved),
   );
+  const isExperimentRunning = Boolean(
+    experiment && !["complete", "failed"].includes(experiment.status),
+  );
+  const activeExperimentId = isExperimentRunning ? experiment?.experiment_id ?? null : null;
+  const activeExperimentTreeId = isExperimentRunning ? experiment?.tree_id ?? null : null;
 
   useEffect(() => {
     if (!sessionId || !tree || tree.evaluation_status !== "evaluating") {
@@ -108,6 +141,62 @@ export function BonsaiApp() {
     };
   }, [growthGuidePolicy, hasPendingBatch, isWaitingForEvaluation, sessionId, tree]);
 
+  useEffect(() => {
+    if (!sessionId || !activeExperimentId || !activeExperimentTreeId) {
+      return;
+    }
+
+    let cancelled = false;
+    let timer: number | undefined;
+
+    const poll = async () => {
+      try {
+        const [nextExperiment, nextTree, nextAnalysis] = await Promise.all([
+          getBonsaiExperiment(sessionId, activeExperimentId),
+          getBonsaiTree(sessionId, activeExperimentTreeId),
+          getBonsaiAnalysis(sessionId, activeExperimentTreeId),
+        ]);
+        if (cancelled) {
+          return;
+        }
+
+        setExperiment(nextExperiment);
+        setExperimentTree(nextTree);
+        setExperimentAnalysis(nextExperiment.final_analysis ?? nextAnalysis);
+        setExperimentError(null);
+
+        if (nextExperiment.status === "complete") {
+          rememberCompletedExperiment(setCompletedExperiments, nextExperiment);
+          return;
+        }
+        if (nextExperiment.status === "failed") {
+          return;
+        }
+        timer = window.setTimeout(poll, 800);
+      } catch (nextError) {
+        if (!cancelled) {
+          setExperimentError(formatError(nextError));
+          timer = window.setTimeout(poll, 1600);
+        }
+      }
+    };
+
+    timer = window.setTimeout(poll, 500);
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+      }
+    };
+  }, [activeExperimentId, activeExperimentTreeId, sessionId]);
+
+  const activePolicyNodeId = experiment?.active_selection?.node_id ?? null;
+  useEffect(() => {
+    if (activePolicyNodeId) {
+      setExperimentSelectedNodeId(activePolicyNodeId);
+    }
+  }, [activePolicyNodeId]);
+
   const selectedNode = tree?.nodes.find((node) => node.node_id === selectedNodeId) ?? null;
   const hiddenNodeIds = useMemo(
     () => (tree ? computeHiddenNodeIds(tree, lenses, revealedNodeIds) : new Set<string>()),
@@ -117,6 +206,22 @@ export function BonsaiApp() {
     tree && selectedNode
       ? displayStatusForNode(selectedNode, tree, lenses, hiddenNodeIds, revealedNodeIds)
       : null;
+  const experimentRevealedNodeIds = useMemo(() => {
+    const revealed = new Set<string>();
+    if (experimentTree) {
+      revealed.add(experimentTree.root_node_id);
+    }
+    for (const step of experiment?.trace ?? []) {
+      for (const nodeId of step.created_node_ids) {
+        revealed.add(nodeId);
+      }
+    }
+    return revealed;
+  }, [experiment?.trace, experimentTree]);
+  const highlightedExperimentNodeId =
+    experiment?.active_selection?.node_id ??
+    experiment?.trace.at(-1)?.selection.node_id ??
+    null;
 
   const canApply = Boolean(
     tree &&
@@ -185,7 +290,10 @@ export function BonsaiApp() {
       const response = await growBonsaiNode(sessionId, tree.tree_id, selectedNodeId);
       setTree(response.tree);
       if (response.status === "anachronism_error") {
-        setError(response.error_message ?? "Reframe this idea around communication, speed of information, or public gossip.");
+        setError(
+          response.error_message ??
+            "Reframe this idea around communication, speed of information, or public gossip.",
+        );
         setSelectedNodeId(selectedNodeId);
         return;
       }
@@ -218,85 +326,224 @@ export function BonsaiApp() {
     }
   }
 
+  async function handleStartExperiment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const cleaned = experimentSeed.trim();
+    if (!cleaned) {
+      setExperimentError("Enter a seed thesis first.");
+      return;
+    }
+    if (
+      !Number.isInteger(experimentBudget) ||
+      experimentBudget < 3 ||
+      experimentBudget % 3 !== 0
+    ) {
+      setExperimentError("Node budget must be a positive multiple of three.");
+      return;
+    }
+
+    setIsStartingExperiment(true);
+    setExperimentError(null);
+    try {
+      const nextSessionId = sessionId ?? (await createSession()).session_id;
+      const nextExperiment = await createBonsaiExperiment(nextSessionId, {
+        seed_thesis: cleaned,
+        policy: experimentPolicy,
+        node_budget: experimentBudget,
+      });
+      const [nextTree, nextAnalysis] = await Promise.all([
+        getBonsaiTree(nextSessionId, nextExperiment.tree_id),
+        getBonsaiAnalysis(nextSessionId, nextExperiment.tree_id),
+      ]);
+      setSessionId(nextSessionId);
+      setExperiment(nextExperiment);
+      setExperimentTree(nextTree);
+      setExperimentAnalysis(nextAnalysis);
+      setExperimentSelectedNodeId(nextTree.root_node_id);
+      setExperimentLenses(initialLenses);
+      if (nextExperiment.status === "complete") {
+        rememberCompletedExperiment(setCompletedExperiments, nextExperiment);
+      }
+    } catch (nextError) {
+      setExperimentError(formatError(nextError));
+    } finally {
+      setIsStartingExperiment(false);
+    }
+  }
+
+  async function handleSelectExperiment(selectedExperiment: BonsaiExperiment) {
+    if (!sessionId) {
+      return;
+    }
+
+    setLoadingExperimentId(selectedExperiment.experiment_id);
+    setExperimentError(null);
+    try {
+      const [nextExperiment, nextTree, nextAnalysis] = await Promise.all([
+        getBonsaiExperiment(sessionId, selectedExperiment.experiment_id),
+        getBonsaiTree(sessionId, selectedExperiment.tree_id),
+        getBonsaiAnalysis(sessionId, selectedExperiment.tree_id),
+      ]);
+      setExperiment(nextExperiment);
+      setExperimentTree(nextTree);
+      setExperimentAnalysis(nextExperiment.final_analysis ?? nextAnalysis);
+      setExperimentSelectedNodeId(nextTree.root_node_id);
+    } catch (nextError) {
+      setExperimentError(formatError(nextError));
+    } finally {
+      setLoadingExperimentId(null);
+    }
+  }
+
+  const shownTree = mode === "cultivate" ? tree : experimentTree;
+  const shownAnalysis = mode === "cultivate" ? revealedAnalysis : experimentAnalysis;
+  const shownSelectedNodeId = mode === "cultivate" ? selectedNodeId : experimentSelectedNodeId;
+  const shownRevealedNodeIds = mode === "cultivate" ? revealedNodeIds : experimentRevealedNodeIds;
+
   return (
     <main className="min-h-screen bg-parchment text-ink">
       <div className="mx-auto flex min-h-screen max-w-[1560px] flex-col px-4 py-4 md:px-6">
-        <header className="mb-4 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+        <header className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.28em] text-clay">Project Bonsai</p>
-            <h1 className="font-display text-4xl leading-tight text-ink md:text-5xl">Cultivator Loop</h1>
+            <h1 className="font-display text-4xl leading-tight text-ink md:text-5xl">
+              {mode === "cultivate" ? "Cultivator Loop" : "Policy Experiment"}
+            </h1>
           </div>
-          <p className="max-w-2xl text-sm leading-6 text-ink/65">
-            Grow one branch at a time, then reveal which timelines survive Cambridge and Heidelberg.
-          </p>
+          <BonsaiModeControl
+            mode={mode}
+            onChange={(nextMode) => {
+              setMode(nextMode);
+              setError(null);
+              setExperimentError(null);
+            }}
+          />
         </header>
 
         <div className="flex flex-1 flex-col overflow-hidden rounded-md border border-black/10 bg-white shadow-xl shadow-black/10">
-          <BonsaiToolbar
-            seedThesis={seedThesis}
-            tree={tree}
-            selectedNodeId={selectedNodeId}
-            canGrow={canGrow}
-            canApply={canApply}
-            isPlanting={isPlanting}
-            isSprouting={isSprouting}
-            isApplying={isApplying}
-            applyDisabledReason={applyDisabledReason}
-            growthGuidePolicy={growthGuidePolicy}
-            suggestion={suggestion}
-            isGuidanceLoading={isGuidanceLoading}
-            isWaitingForEvaluation={isWaitingForEvaluation}
-            isAwaitingReveal={hasPendingBatch}
-            lenses={lenses}
-            onSeedThesisChange={setSeedThesis}
-            onCreateTree={handleCreateTree}
-            onGrow={handleGrow}
-            onApplyWorldviews={handleApplyWorldviews}
-            onGrowthGuideChange={(policy) => {
-              setGrowthGuidePolicy(policy);
-              setSuggestion(null);
-            }}
-            onLensChange={setLenses}
-          />
+          {mode === "cultivate" ? (
+            <BonsaiToolbar
+              seedThesis={seedThesis}
+              tree={tree}
+              selectedNodeId={selectedNodeId}
+              canGrow={canGrow}
+              canApply={canApply}
+              isPlanting={isPlanting}
+              isSprouting={isSprouting}
+              isApplying={isApplying}
+              applyDisabledReason={applyDisabledReason}
+              growthGuidePolicy={growthGuidePolicy}
+              suggestion={suggestion}
+              isGuidanceLoading={isGuidanceLoading}
+              isWaitingForEvaluation={isWaitingForEvaluation}
+              isAwaitingReveal={hasPendingBatch}
+              lenses={lenses}
+              onSeedThesisChange={setSeedThesis}
+              onCreateTree={handleCreateTree}
+              onGrow={handleGrow}
+              onApplyWorldviews={handleApplyWorldviews}
+              onGrowthGuideChange={(policy) => {
+                setGrowthGuidePolicy(policy);
+                setSuggestion(null);
+              }}
+              onLensChange={setLenses}
+            />
+          ) : (
+            <ExperimentControls
+              seedThesis={experimentSeed}
+              policy={experimentPolicy}
+              nodeBudget={experimentBudget}
+              lenses={experimentLenses}
+              isStarting={isStartingExperiment}
+              isRunning={isExperimentRunning}
+              onSeedThesisChange={setExperimentSeed}
+              onPolicyChange={setExperimentPolicy}
+              onNodeBudgetChange={setExperimentBudget}
+              onLensChange={setExperimentLenses}
+              onSubmit={handleStartExperiment}
+            />
+          )}
 
-          {error ? (
+          {mode === "cultivate" && error ? (
             <div className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>
+          ) : null}
+          {mode === "experiment" && experimentError ? (
+            <div className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+              {experimentError}
+            </div>
           ) : null}
 
           <section className="grid flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="flex min-h-[520px] flex-col gap-3 p-4">
-              {tree ? (
+            <div className="flex min-h-[520px] min-w-0 flex-col gap-3 p-4">
+              {mode === "experiment" ? (
+                <ExperimentProgress experiment={experiment} tree={experimentTree} />
+              ) : null}
+
+              {shownTree ? (
                 <>
-                  <BonsaiMetricsPanel analysis={revealedAnalysis} isLoading={isApplying} />
+                  <BonsaiMetricsPanel
+                    analysis={shownAnalysis}
+                    isLoading={mode === "cultivate" && isApplying}
+                  />
                   <BonsaiGraph
-                    tree={tree}
-                    lenses={lenses}
-                    revealedNodeIds={revealedNodeIds}
-                    selectedNodeId={selectedNodeId}
-                    suggestedNodeId={suggestion?.node_id ?? null}
-                    onSelectNode={setSelectedNodeId}
+                    tree={shownTree}
+                    lenses={mode === "cultivate" ? lenses : experimentLenses}
+                    revealedNodeIds={shownRevealedNodeIds}
+                    selectedNodeId={shownSelectedNodeId}
+                    suggestedNodeId={
+                      mode === "cultivate" ? suggestion?.node_id ?? null : highlightedExperimentNodeId
+                    }
+                    suggestedNodeLabel={
+                      mode === "experiment" ? "Selected by the experiment policy" : undefined
+                    }
+                    onSelectNode={
+                      mode === "cultivate" ? setSelectedNodeId : setExperimentSelectedNodeId
+                    }
                   />
                 </>
               ) : (
                 <div className="flex h-full min-h-[520px] items-center justify-center rounded-md border border-dashed border-black/20 bg-[#f7f6f0] p-8 text-center">
                   <p className="max-w-md text-sm leading-6 text-ink/60">
-                    Plant a seed thesis to create the root node, then grow branches from selected green nodes.
+                    {mode === "cultivate"
+                      ? "Plant a seed thesis to create the root node, then grow branches from selected green nodes."
+                      : "Choose a seed, policy, and node budget to run a controlled Bonsai experiment."}
                   </p>
                 </div>
               )}
+
+              {mode === "experiment" ? (
+                <ExperimentResults
+                  experiments={completedExperiments}
+                  selectedExperimentId={experiment?.experiment_id ?? null}
+                  loadingExperimentId={loadingExperimentId}
+                  onSelect={handleSelectExperiment}
+                />
+              ) : null}
             </div>
             <BonsaiInspector
               sessionId={sessionId}
-              tree={tree}
-              analysis={revealedAnalysis}
-              selectedNodeId={selectedNodeId}
-              revealedNodeIds={revealedNodeIds}
+              tree={shownTree}
+              analysis={shownAnalysis}
+              selectedNodeId={shownSelectedNodeId}
+              revealedNodeIds={shownRevealedNodeIds}
             />
           </section>
         </div>
       </div>
     </main>
   );
+}
+
+function rememberCompletedExperiment(
+  setExperiments: Dispatch<SetStateAction<BonsaiExperiment[]>>,
+  experiment: BonsaiExperiment,
+) {
+  setExperiments((current) => {
+    const withoutCurrent = current.filter(
+      (item) => item.experiment_id !== experiment.experiment_id,
+    );
+    return [experiment, ...withoutCurrent];
+  });
 }
 
 function formatError(error: unknown): string {

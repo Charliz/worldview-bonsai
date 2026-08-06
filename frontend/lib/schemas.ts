@@ -146,6 +146,51 @@ export const bonsaiSearchSuggestionSchema = z.object({
   reason: z.string(),
 });
 
+export const bonsaiExperimentStatusSchema = z.enum([
+  "pending",
+  "sprouting",
+  "evaluating",
+  "complete",
+  "failed",
+]);
+
+export const bonsaiExperimentStopReasonSchema = z.enum([
+  "budget_exhausted",
+  "frontier_exhausted",
+]);
+
+export const bonsaiExperimentCreateRequestSchema = z.object({
+  seed_thesis: z.string().trim().min(1),
+  policy: bonsaiSearchPolicySchema,
+  node_budget: z.number().int().min(3).refine((value) => value % 3 === 0, {
+    message: "Node budget must be a multiple of three.",
+  }),
+});
+
+export const bonsaiExperimentTraceStepSchema = z.object({
+  step_index: z.number().int().positive(),
+  selection: bonsaiSearchSuggestionSchema,
+  created_node_ids: z.array(z.string()).length(3),
+  created_nodes: z.array(bonsaiNodeSchema).length(3),
+  tree_metrics: bonsaiTreeMetricsSchema,
+});
+
+export const bonsaiExperimentSchema = z.object({
+  experiment_id: z.string(),
+  session_id: z.string(),
+  tree_id: z.string(),
+  seed_thesis: z.string(),
+  policy: bonsaiSearchPolicySchema,
+  node_budget: z.number().int().min(3),
+  status: bonsaiExperimentStatusSchema,
+  generated_node_count: z.number().int().nonnegative(),
+  active_selection: bonsaiSearchSuggestionSchema.nullable(),
+  trace: z.array(bonsaiExperimentTraceStepSchema),
+  final_analysis: bonsaiAnalysisSchema.nullable(),
+  stop_reason: bonsaiExperimentStopReasonSchema.nullable(),
+  error: z.string().nullable(),
+});
+
 export const flavorResponseSchema = z.object({
   cambridge: z.string(),
   heidelberg: z.string(),

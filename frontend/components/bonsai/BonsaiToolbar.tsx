@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 import type { BonsaiSearchSuggestion, BonsaiTree } from "@/lib/types";
 import { LensControls } from "./LensControls";
 import { SearchPolicyControls, type GrowthGuidePolicy } from "./SearchPolicyControls";
+import { SeedThesisPicker } from "./SeedThesisPicker";
 import type { LensState } from "./visibility";
 
 type BonsaiToolbarProps = {
@@ -58,15 +59,28 @@ export function BonsaiToolbar({
   return (
     <section className="flex flex-col gap-4 border-b border-black/10 bg-white/80 p-4 lg:flex-row lg:items-end lg:justify-between">
       <form className="flex flex-1 flex-col gap-3 md:flex-row md:items-end" onSubmit={onCreateTree}>
-        <label className="flex flex-1 flex-col gap-2">
-          <span className="text-xs font-semibold uppercase tracking-[0.22em] text-clay">Seed thesis</span>
+        <div className="flex flex-1 flex-col gap-2">
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="cultivate-seed-thesis"
+              className="text-xs font-semibold uppercase tracking-[0.22em] text-clay"
+            >
+              Seed thesis
+            </label>
+            <SeedThesisPicker
+              value={seedThesis}
+              disabled={isBusy}
+              onSelect={onSeedThesisChange}
+            />
+          </span>
           <input
+            id="cultivate-seed-thesis"
             value={seedThesis}
             onChange={(event) => onSeedThesisChange(event.target.value)}
             className="min-h-11 rounded-md border border-black/15 bg-white px-3 py-2 text-sm text-ink outline-none transition focus:border-emerald-700"
             placeholder="A society reveals itself through how it educates citizens."
           />
-        </label>
+        </div>
         <button
           type="submit"
           disabled={isBusy || !seedThesis.trim()}
