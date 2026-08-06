@@ -1,0 +1,136 @@
+# Reproducible Bonsai Experiments
+
+The Bonsai benchmark runs the same fixed seed theses through multiple search policies under the same node budget. It records raw trees and traces, then calculates aggregate policy metrics across repeated runs.
+
+The benchmark uses the existing experiment API. It does not contain a second generator, evaluator, retrieval pipeline, or policy implementation.
+
+## Current Policies
+
+| Policy | Selection behavior | What remains eligible |
+| --- | --- | --- |
+| `breadth_first` | Selects the shallowest unexpanded Master survivor. | Other survivors at that depth, followed by deeper survivors. |
+| `tension_first` | Re-ranks the complete Master frontier after every expansion using tension, novelty, and corpus resonance. | Every lower-ranked unexpanded Master survivor. |
+| `consensus_first` | Re-ranks the complete Master frontier using balanced support, novelty, and corpus resonance. | Every lower-ranked unexpanded Master survivor. |
+
+Tension First and Consensus First are **best-first frontier searches**. They select one node per growth step, but do not discard its siblings. A lower-ranked sibling may be expanded later if it becomes the highest-ranked available candidate while budget remains.
+
+Greedy Tension is deliberately not part of this baseline. It will be introduced as a separate policy that follows one winning lineage, then compared against these results.
+
+## Fixed Inputs
+
+`benchmarks/bonsai_seeds.json` contains ten versioned, historically translatable seed theses. The file is frozen benchmark input: editing it changes its SHA-256 fingerprint and creates a different benchmark condition.
+
+Every policy receives:
+
+- the same selected seeds;
+- the same node budget;
+- the same repetition count;
+- the same model and runtime configuration.
+
+LLM output can vary, so one run is useful for smoke testing but not for drawing policy-level conclusions. Use at least three repetitions for a baseline.
+
+## Prerequisites
+
+Start a gateway image containing the experiment endpoints:
+
+```bash
+docker compose --env-file .env -f docker-compose.minimal.yaml up -d --build gateway_service
+```
+
+The runner reads `ADMIN_KEY` and `MODEL_NAME` from the environment or the repo-root `.env`. It never writes those values to output.
+
+## Inspect The Cost First
+
+```bash
+python3 scripts/run_bonsai_benchmark.py --dry-run
+```
+
+Dry-run mode makes no HTTP or LLM calls. It prints the number of experiments and the maximum generator, evaluator, and total LLM calls. Actual evaluator calls may be lower because upstream pruning skips work.
+
+The documented full baseline with ten seeds, three policies, three repetitions, and budget 12 contains 90 experiments and can make up to 2,520 LLM calls. Check the dry-run output before approving it.
+
+## One-Seed Smoke Run
+
+```bash
+python3 scripts/run_bonsai_benchmark.py \
+  --seed-id education_judgment \
+  --policies tension_first \
+  --node-budget 3 \
+  --repeats 1 \
+  --run-label smoke \
+  --yes
+```
+
+## Baseline Run
+
+```bash
+python3 scripts/run_bonsai_benchmark.py \
+  --policies breadth_first tension_first consensus_first \
+  --node-budget 12 \
+  --repeats 3 \
+  --run-label baseline \
+  --yes
+```
+
+Without `--yes`, an interactive terminal asks for confirmation. Non-interactive execution requires `--yes`.
+
+Useful controls:
+
+- `--seed-id ID` selects one seed and can be repeated.
+- `--policies POLICY ...` accepts a configurable policy list.
+- `--node-budget N` requires a positive multiple of three.
+- `--experiment-timeout-seconds N` limits each experiment.
+- `--output-dir PATH` changes the generated-results location.
+
+The API remains the source of truth for supported policy names. For example, `greedy_tension` can be included after that policy is registered in the backend.
+
+## Results
+
+Each invocation writes an untracked directory:
+
+```text
+benchmarks/results/<UTC timestamp>_<optional label>/
+├── raw.json
+└── summary.json
+```
+
+`raw.json` contains every experiment response, final tree, replayable selection trace, failure, and run condition.
+
+`summary.json` groups results by policy and reports:
+
+- completed and failed run counts;
+- experiment status counts;
+- budget-exhausted and frontier-exhausted counts;
+- means for every numeric tree metric;
+- sample standard deviations when at least two completed samples exist.
+
+Failed runs remain visible but are excluded from numeric means. A sample standard deviation is `null` when only one completed sample exists.
+
+## Reproducibility Metadata
+
+Every result records:
+
+- UTC timestamp and benchmark schema version;
+- model name, policies, budget, and repetitions;
+- Git commit and whether the worktree had uncommitted changes;
+- seed-set SHA-256 fingerprint;
+- prompt SHA-256 fingerprint;
+- search-policy implementation SHA-256 fingerprint;
+- retrieval-configuration SHA-256 fingerprint.
+
+Matching fingerprints mean those exact file contents were identical. A dirty-worktree flag warns that the Git commit alone is not enough to reconstruct the run.
+
+## Comparing Greedy Tension Later
+
+Preserve the first baseline directory. After Greedy Tension is implemented, use the same seeds, model, budget, and repetitions:
+
+```bash
+python3 scripts/run_bonsai_benchmark.py \
+  --policies tension_first greedy_tension \
+  --node-budget 12 \
+  --repeats 3 \
+  --run-label tension-comparison \
+  --yes
+```
+
+The raw traces will show whether best-first Tension spreads expansions across siblings while Greedy Tension concentrates growth along one lineage. Maximum Master depth, tension metrics, survivor counts, and LLM calls provide the first quantitative comparison without inventing a single opaque “richness” score.

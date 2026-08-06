@@ -178,3 +178,6 @@ frontend/out/
 frontend/tsconfig.tsbuildinfo
 frontend/.env.local
 frontend/.env*.local
+
+# Generated benchmark output
+benchmarks/results/

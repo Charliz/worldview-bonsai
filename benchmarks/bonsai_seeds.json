@@ -1,0 +1,55 @@
+{
+  "benchmark_version": "1",
+  "seeds": [
+    {
+      "seed_id": "education_judgment",
+      "category": "education",
+      "seed_thesis": "Public education should cultivate independent judgment rather than obedience to authority."
+    },
+    {
+      "seed_id": "curriculum_values",
+      "category": "education",
+      "seed_thesis": "A society's curriculum reveals which classes, traditions, and national values it seeks to preserve."
+    },
+    {
+      "seed_id": "labor_moral_discipline",
+      "category": "labor",
+      "seed_thesis": "A culture that treats constant work as a moral virtue turns ambition into social discipline."
+    },
+    {
+      "seed_id": "industrial_efficiency",
+      "category": "labor",
+      "seed_thesis": "Industrial efficiency increases wealth but risks reducing workers to interchangeable instruments."
+    },
+    {
+      "seed_id": "unequal_education",
+      "category": "inequality",
+      "seed_thesis": "Unequal access to education reproduces economic and political hierarchy across generations."
+    },
+    {
+      "seed_id": "merit_and_inheritance",
+      "category": "inequality",
+      "seed_thesis": "A society cannot claim that merit determines success while inherited wealth controls opportunity."
+    },
+    {
+      "seed_id": "mass_communication",
+      "category": "public_life",
+      "seed_thesis": "Mass communication can widen public debate while concentrating power in those who direct attention."
+    },
+    {
+      "seed_id": "science_and_agency",
+      "category": "science_and_ideas",
+      "seed_thesis": "Scientific explanations of human behavior remain incomplete when they ignore moral agency."
+    },
+    {
+      "seed_id": "empire_and_civilization",
+      "category": "history_and_politics",
+      "seed_thesis": "Imperial expansion often presents domination as a civilizing mission."
+    },
+    {
+      "seed_id": "durable_reform",
+      "category": "history_and_politics",
+      "seed_thesis": "Political reform lasts only when institutions change alongside public ideals."
+    }
+  ]
+}
