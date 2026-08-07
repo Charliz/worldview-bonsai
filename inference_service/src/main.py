@@ -1,11 +1,11 @@
 import logging
 import os
-from typing import Any
+from typing import Any, Literal
 
 import openai
 from fastapi import FastAPI, HTTPException
 from openai import OpenAI
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 # Initialize the FastAPI app
 app = FastAPI()
@@ -44,6 +44,25 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     response: str
+
+
+class RuntimeMetadata(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
+    provider: str
+    model_name: str
+    temperature: float | None = None
+    top_p: float | None = None
+    sampling_source: Literal["explicit", "provider_default"]
+
+
+@app.get("/metadata")
+async def runtime_metadata() -> RuntimeMetadata:
+    return RuntimeMetadata(
+        provider="nebius" if client_name == "nebius" else "openai",
+        model_name=model_name or "unconfigured",
+        sampling_source="provider_default",
+    )
 
 
 @app.post("/chat/")

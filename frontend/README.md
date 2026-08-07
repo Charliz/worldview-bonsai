@@ -1,8 +1,10 @@
-# Worldview Lab Frontend
+# Project Bonsai Frontend
 
-Small Next.js shell for the Worldview Lab UI. This first PR only adds the app scaffold and typed API boundary.
+Next.js UI for the Bonsai Tree experiment. Cultivate mode provides ready-made or custom seed theses, a React Flow DAG, Grow/Apply controls, worldview lenses, and inspector AgentEvaluation views. Experiment mode runs a selected policy under a fixed node budget and preserves completed results for comparison.
 
-## Local setup
+AgentEvaluation data comes from backend Bonsai evaluation. Generated child nodes carry historical `bm25_keywords`; BM25 retrieves raw chunks from those keywords, the Bonsai retrieval layer selects short source snippets, and the inspector shows `evidence_snippet` only when a directly relevant snippet exists.
+
+## Local Setup
 
 ```bash
 cd frontend
@@ -11,12 +13,19 @@ npm install
 npm run dev
 ```
 
-The local-only admin key is read from `NEXT_PUBLIC_ADMIN_KEY` for MVP development. Move it behind a server route before treating this as a deployed public UI.
+The local-only admin key is read from `NEXT_PUBLIC_ADMIN_KEY` for MVP development. Keep real secrets out of git and use placeholders in tracked env examples.
+
+## Experiment Mode
+
+Experiment mode supports Breadth, Tension, and Consensus policies. It displays Sprouting and Evaluating separately, highlights each policy-selected branch, reuses the graph and lenses, and shows the final deterministic metrics.
+
+For repeated scripted comparisons outside the UI, see [`docs/bonsai_experiments.md`](../docs/bonsai_experiments.md).
 
 ## Validation
 
 ```bash
-npm run lint
 npm run typecheck
+npm run lint
+npm test
 npm run build
 ```

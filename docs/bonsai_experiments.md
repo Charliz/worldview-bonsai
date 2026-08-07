@@ -4,6 +4,8 @@ The Bonsai benchmark runs the same fixed seed theses through multiple search pol
 
 The benchmark uses the existing experiment API. It does not contain a second generator, evaluator, retrieval pipeline, or policy implementation.
 
+Benchmark output schema version 2 records the complete ranked candidate set at every growth step. This makes a policy decision auditable: the trace shows the selected node, every eligible alternative, and each candidate's score components.
+
 ## Current Policies
 
 | Policy | Selection behavior | What remains eligible |
@@ -74,6 +76,8 @@ python3 scripts/run_bonsai_benchmark.py \
 
 Without `--yes`, an interactive terminal asks for confirmation. Non-interactive execution requires `--yes`.
 
+The runner asks the live inference service for its provider, model, and sampling configuration before starting. `--model MODEL` is an optional assertion: the run stops if the active model is different. It does not change the model running inside Docker.
+
 Useful controls:
 
 - `--seed-id ID` selects one seed and can be repeated.
@@ -81,6 +85,7 @@ Useful controls:
 - `--node-budget N` requires a positive multiple of three.
 - `--experiment-timeout-seconds N` limits each experiment.
 - `--output-dir PATH` changes the generated-results location.
+- `--model MODEL` verifies the live model name before the first experiment.
 
 The API remains the source of truth for supported policy names. For example, `greedy_tension` can be included after that policy is registered in the backend.
 
@@ -99,12 +104,37 @@ benchmarks/results/<UTC timestamp>_<optional label>/
 `summary.json` groups results by policy and reports:
 
 - completed and failed run counts;
+- incomplete run counts while a checkpoint still contains active work;
 - experiment status counts;
 - budget-exhausted and frontier-exhausted counts;
 - means for every numeric tree metric;
 - sample standard deviations when at least two completed samples exist.
 
 Failed runs remain visible but are excluded from numeric means. A sample standard deviation is `null` when only one completed sample exists.
+
+The runner creates both files before the first experiment and replaces them atomically after an experiment starts and after it finishes. An interruption therefore leaves valid JSON containing the completed prefix and, when available, the in-flight experiment ID.
+
+Resume an interrupted run with the original arguments and result directory:
+
+```bash
+python3 scripts/run_bonsai_benchmark.py \
+  --policies breadth_first tension_first consensus_first \
+  --node-budget 12 \
+  --repeats 3 \
+  --resume benchmarks/results/<run-directory> \
+  --yes
+```
+
+Completed experiments are skipped. An in-flight experiment is polled if the gateway still holds it; if an in-memory session was lost after a gateway restart, the unfinished case is recreated. Terminal failures remain recorded unless `--retry-failed` is supplied. Retried cases retain a compact attempt history, including the failed attempt's duration and known LLM calls. Resume is rejected when the seed selection, policies, budget, model runtime, or content fingerprints differ.
+
+In addition to tree metrics, schema version 2 reports:
+
+- duration and actual generator/evaluator call counts per experiment;
+- average selected tension and priority;
+- the percentage of scored selections whose tension was zero;
+- expansions by tree depth;
+- generated-node budget utilization;
+- aggregates by policy and by seed/policy.
 
 ## Reproducibility Metadata
 
@@ -115,8 +145,11 @@ Every result records:
 - Git commit and whether the worktree had uncommitted changes;
 - seed-set SHA-256 fingerprint;
 - prompt SHA-256 fingerprint;
+- Bonsai engine and metrics implementation fingerprints;
 - search-policy implementation SHA-256 fingerprint;
-- retrieval-configuration SHA-256 fingerprint.
+- retrieval implementation and configuration fingerprints;
+- Cambridge and Heidelberg BM25 index fingerprints;
+- the provider's active model and whether sampling values are explicit or provider defaults.
 
 Matching fingerprints mean those exact file contents were identical. A dirty-worktree flag warns that the Git commit alone is not enough to reconstruct the run.
 

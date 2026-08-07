@@ -136,6 +136,13 @@ export const bonsaiSearchScoreComponentsSchema = z.object({
   corpus_resonance: z.number().min(0).max(1),
 });
 
+export const bonsaiSearchCandidateScoreSchema = z.object({
+  node_id: z.string(),
+  depth: z.number().int().nonnegative(),
+  priority_score: z.number().min(0).max(1).nullable(),
+  components: bonsaiSearchScoreComponentsSchema.nullable(),
+});
+
 export const bonsaiSearchSuggestionSchema = z.object({
   tree_id: z.string(),
   policy: bonsaiSearchPolicySchema,
@@ -143,6 +150,7 @@ export const bonsaiSearchSuggestionSchema = z.object({
   frontier_size: z.number().int().nonnegative(),
   priority_score: z.number().min(0).max(1).nullable(),
   components: bonsaiSearchScoreComponentsSchema.nullable(),
+  ranked_candidates: z.array(bonsaiSearchCandidateScoreSchema).default([]),
   reason: z.string(),
 });
 

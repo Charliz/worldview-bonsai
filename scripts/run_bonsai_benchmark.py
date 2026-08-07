@@ -24,7 +24,7 @@ DEFAULT_SEED_PATH = REPO_ROOT / "benchmarks" / "bonsai_seeds.json"
 DEFAULT_RESULTS_DIR = REPO_ROOT / "benchmarks" / "results"
 DEFAULT_POLICIES = ("breadth_first", "tension_first", "consensus_first")
 TERMINAL_STATUSES = {"complete", "failed"}
-BENCHMARK_SCHEMA_VERSION = "1"
+BENCHMARK_SCHEMA_VERSION = "2"
 POLICY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 
 FINGERPRINT_PATHS = {
@@ -38,15 +38,42 @@ FINGERPRINT_PATHS = {
     / "app"
     / "worldview"
     / "bonsai_search.py",
+    "engine_sha256": REPO_ROOT
+    / "gateway_service"
+    / "app"
+    / "worldview"
+    / "bonsai_engine.py",
+    "metrics_sha256": REPO_ROOT
+    / "gateway_service"
+    / "app"
+    / "worldview"
+    / "bonsai_metrics.py",
+    "retrieval_implementation_sha256": REPO_ROOT
+    / "gateway_service"
+    / "app"
+    / "worldview"
+    / "bonsai_retrieval.py",
     "retrieval_config_sha256": REPO_ROOT
     / "packs"
     / "_shared"
     / "retrieval_config.yaml",
+    "cambridge_index_sha256": REPO_ROOT
+    / "packs"
+    / "cambridge_1820_1914"
+    / "index"
+    / "chunks.json",
+    "heidelberg_index_sha256": REPO_ROOT
+    / "packs"
+    / "heidelberg_1840_1914"
+    / "index"
+    / "chunks.json",
 }
 
 
 class BenchmarkError(RuntimeError):
-    pass
+    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
 
 
 class BenchmarkApiClient:
@@ -63,6 +90,9 @@ class BenchmarkApiClient:
 
     def create_session(self) -> dict[str, Any]:
         return self._request_json("POST", "/sessions", {})
+
+    def get_runtime_metadata(self) -> dict[str, Any]:
+        return self._request_json("GET", "/runtime/llm")
 
     def create_experiment(
         self,
@@ -133,7 +163,8 @@ class BenchmarkApiClient:
             except json.JSONDecodeError:
                 pass
             raise BenchmarkError(
-                f"{method} {path} returned {exc.code}: {detail}"
+                f"{method} {path} returned {exc.code}: {detail}",
+                status_code=exc.code,
             ) from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise BenchmarkError(f"{method} {path} failed: {exc}") from exc
@@ -237,6 +268,9 @@ def build_run_plan(
             for policy in validated_policies:
                 plan.append(
                     {
+                        "run_id": (
+                            f"repeat-{repeat_index}__{seed['seed_id']}__{policy}"
+                        ),
                         "run_index": run_index,
                         "repeat_index": repeat_index,
                         "seed_id": seed["seed_id"],
@@ -270,38 +304,89 @@ def execute_benchmark(
     sleep: Callable[[float], None] = time.sleep,
     monotonic: Callable[[], float] = time.monotonic,
     progress: Callable[[str], None] = print,
+    existing_session_id: str | None = None,
+    existing_runs: Sequence[dict[str, Any]] = (),
+    retry_failed: bool = False,
+    checkpoint: Callable[[str, list[dict[str, Any]]], None] | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
-    session = api.create_session()
-    session_id = session.get("session_id")
-    if not isinstance(session_id, str) or not session_id:
-        raise BenchmarkError("Session response did not contain session_id")
-
+    existing_by_id = {
+        run["run_id"]: run
+        for run in existing_runs
+        if isinstance(run.get("run_id"), str)
+    }
+    session_id = existing_session_id
+    if session_id is None:
+        session_id = _create_session(api)
     runs: list[dict[str, Any]] = []
     total = len(plan)
     for case in plan:
+        previous = existing_by_id.get(case["run_id"])
+        if previous is not None and (
+            previous.get("status") == "complete"
+            or (previous.get("status") == "failed" and not retry_failed)
+        ):
+            runs.append(previous)
+            progress(
+                f"[{case['run_index']}/{total}] skipped saved "
+                f"seed={case['seed_id']} policy={case['policy']} "
+                f"status={previous.get('status')}"
+            )
+            continue
+
         progress(
             f"[{case['run_index']}/{total}] repeat={case['repeat_index']} "
             f"seed={case['seed_id']} policy={case['policy']}"
         )
-        run = dict(case)
-        run.update(
-            {
-                "status": "request_failed",
-                "experiment_id": None,
-                "tree_id": None,
-                "stop_reason": None,
-                "error": None,
-                "experiment": None,
-                "tree": None,
-            }
+        retrying_failed = (
+            previous is not None and previous.get("status") == "failed" and retry_failed
         )
+        run = _initial_run(case, previous)
+        if retrying_failed:
+            attempt_history = list(previous.get("attempt_history") or [])
+            attempt_history.append(_attempt_record(previous))
+            run["attempt_history"] = attempt_history
+            run["attempt_index"] = len(attempt_history) + 1
+            run["experiment_id"] = None
+            run["tree_id"] = None
+            run["duration_seconds"] = 0.0
+        runs.append(run)
+        started = monotonic()
         try:
-            experiment = api.create_experiment(
-                session_id=session_id,
-                seed_thesis=case["seed_thesis"],
-                policy=case["policy"],
-                node_budget=case["node_budget"],
-            )
+            experiment = None
+            experiment_id = run.get("experiment_id")
+            tree_id = run.get("tree_id")
+            if isinstance(experiment_id, str) and isinstance(tree_id, str):
+                try:
+                    experiment = api.get_experiment(
+                        session_id=session_id,
+                        experiment_id=experiment_id,
+                    )
+                except BenchmarkError as exc:
+                    if exc.status_code != 404:
+                        raise
+                    experiment_id = None
+                    tree_id = None
+
+            if experiment is None:
+                try:
+                    experiment = api.create_experiment(
+                        session_id=session_id,
+                        seed_thesis=case["seed_thesis"],
+                        policy=case["policy"],
+                        node_budget=case["node_budget"],
+                    )
+                except BenchmarkError as exc:
+                    if exc.status_code != 404 or existing_session_id is None:
+                        raise
+                    session_id = _create_session(api)
+                    existing_session_id = None
+                    experiment = api.create_experiment(
+                        session_id=session_id,
+                        seed_thesis=case["seed_thesis"],
+                        policy=case["policy"],
+                        node_budget=case["node_budget"],
+                    )
+
             experiment_id = experiment.get("experiment_id")
             tree_id = experiment.get("tree_id")
             if not isinstance(experiment_id, str) or not experiment_id:
@@ -312,6 +397,8 @@ def execute_benchmark(
                 raise BenchmarkError("Experiment response did not contain tree_id")
             run["experiment_id"] = experiment_id
             run["tree_id"] = tree_id
+            run["status"] = str(experiment.get("status", "pending"))
+            _save_checkpoint(checkpoint, session_id, runs)
 
             deadline = monotonic() + experiment_timeout_seconds
             while experiment.get("status") not in TERMINAL_STATUSES:
@@ -335,10 +422,183 @@ def execute_benchmark(
                 run["tree_fetch_error"] = str(exc)
         except BenchmarkError as exc:
             run["error"] = str(exc)
+            if run.get("experiment_id") is not None:
+                run["status"] = "runner_failed"
             progress(f"  failed: {exc}")
-        runs.append(run)
+        prior_duration = float(run.get("duration_seconds") or 0.0)
+        run["duration_seconds"] = _rounded(
+            prior_duration + max(0.0, monotonic() - started)
+        )
+        run["measurements"] = derive_run_measurements(run)
+        _save_checkpoint(checkpoint, session_id, runs)
 
     return session_id, runs
+
+
+def _create_session(api: Any) -> str:
+    session = api.create_session()
+    session_id = session.get("session_id")
+    if not isinstance(session_id, str) or not session_id:
+        raise BenchmarkError("Session response did not contain session_id")
+    return session_id
+
+
+def _initial_run(
+    case: dict[str, Any],
+    previous: dict[str, Any] | None,
+) -> dict[str, Any]:
+    run = dict(case)
+    if previous is not None:
+        run.update(previous)
+        run.update(case)
+    run.update(
+        {
+            "status": "request_failed",
+            "stop_reason": None,
+            "error": None,
+            "experiment": None,
+            "tree": None,
+            "measurements": None,
+        }
+    )
+    run.setdefault("experiment_id", None)
+    run.setdefault("tree_id", None)
+    run.setdefault("duration_seconds", 0.0)
+    run.setdefault("attempt_history", [])
+    run.setdefault("attempt_index", len(run["attempt_history"]) + 1)
+    return run
+
+
+def _attempt_record(run: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "attempt_index": run.get("attempt_index", 1),
+        "experiment_id": run.get("experiment_id"),
+        "tree_id": run.get("tree_id"),
+        "status": run.get("status"),
+        "stop_reason": run.get("stop_reason"),
+        "error": run.get("error"),
+        "duration_seconds": run.get("duration_seconds", 0.0),
+        "measurements": run.get("measurements"),
+    }
+
+
+def _save_checkpoint(
+    checkpoint: Callable[[str, list[dict[str, Any]]], None] | None,
+    session_id: str,
+    runs: list[dict[str, Any]],
+) -> None:
+    if checkpoint is not None:
+        checkpoint(session_id, runs)
+
+
+def derive_run_measurements(run: dict[str, Any]) -> dict[str, Any]:
+    experiment = run.get("experiment")
+    tree = run.get("tree")
+    trace = experiment.get("trace", []) if isinstance(experiment, dict) else []
+    nodes = tree.get("nodes", []) if isinstance(tree, dict) else []
+    depths = {
+        node.get("node_id"): node.get("depth")
+        for node in nodes
+        if isinstance(node, dict)
+    }
+
+    selected_tensions: list[float] = []
+    selected_priorities: list[float] = []
+    expansions_by_depth: Counter[str] = Counter()
+    for step in trace if isinstance(trace, list) else []:
+        if not isinstance(step, dict) or not isinstance(step.get("selection"), dict):
+            continue
+        selection = step["selection"]
+        node_id = selection.get("node_id")
+        depth = depths.get(node_id)
+        if isinstance(depth, int):
+            expansions_by_depth[str(depth)] += 1
+        components = selection.get("components")
+        if isinstance(components, dict):
+            tension = components.get("master_frontier_tension")
+            if isinstance(tension, (int, float)) and not isinstance(tension, bool):
+                selected_tensions.append(float(tension))
+        priority = selection.get("priority_score")
+        if isinstance(priority, (int, float)) and not isinstance(priority, bool):
+            selected_priorities.append(float(priority))
+
+    final_analysis = (
+        experiment.get("final_analysis") if isinstance(experiment, dict) else None
+    )
+    tree_metrics = (
+        final_analysis.get("tree_metrics", {})
+        if isinstance(final_analysis, dict)
+        else {}
+    )
+    generated = tree_metrics.get("generated_node_count")
+    budget = run.get("node_budget")
+    budget_utilization = (
+        float(generated) / float(budget)
+        if isinstance(generated, (int, float))
+        and isinstance(budget, (int, float))
+        and budget > 0
+        else None
+    )
+    zero_tension_count = sum(abs(value) <= 1e-12 for value in selected_tensions)
+    attempt_history = run.get("attempt_history")
+    prior_attempts = attempt_history if isinstance(attempt_history, list) else []
+    prior_durations = [
+        float(attempt.get("duration_seconds") or 0.0)
+        for attempt in prior_attempts
+        if isinstance(attempt, dict)
+    ]
+    current_llm_calls = tree_metrics.get("total_llm_calls")
+    prior_llm_calls = [
+        attempt.get("measurements", {}).get("actual_calls", {}).get("total_llm_calls")
+        for attempt in prior_attempts
+        if isinstance(attempt, dict)
+        and isinstance(attempt.get("measurements"), dict)
+        and isinstance(attempt["measurements"].get("actual_calls"), dict)
+    ]
+    known_llm_calls = [
+        float(value)
+        for value in [*prior_llm_calls, current_llm_calls]
+        if isinstance(value, (int, float)) and not isinstance(value, bool)
+    ]
+
+    return {
+        "duration_seconds": _rounded(float(run.get("duration_seconds") or 0.0)),
+        "attempt_count": len(prior_attempts) + 1,
+        "total_attempt_duration_seconds": _rounded(
+            sum(prior_durations) + float(run.get("duration_seconds") or 0.0)
+        ),
+        "total_attempt_llm_calls": (
+            _rounded(sum(known_llm_calls)) if known_llm_calls else None
+        ),
+        "budget_utilization": (
+            _rounded(budget_utilization) if budget_utilization is not None else None
+        ),
+        "selected_node_count": len(trace) if isinstance(trace, list) else 0,
+        "scored_selection_count": len(selected_tensions),
+        "average_selected_tension": (
+            _rounded(statistics.fmean(selected_tensions)) if selected_tensions else None
+        ),
+        "zero_tension_selection_rate": (
+            _rounded(zero_tension_count / len(selected_tensions))
+            if selected_tensions
+            else None
+        ),
+        "average_selected_priority": (
+            _rounded(statistics.fmean(selected_priorities))
+            if selected_priorities
+            else None
+        ),
+        "expansions_by_depth": dict(sorted(expansions_by_depth.items())),
+        "actual_calls": {
+            name: tree_metrics.get(name)
+            for name in (
+                "generator_calls_made",
+                "evaluator_calls_made",
+                "evaluator_calls_skipped",
+                "total_llm_calls",
+            )
+        },
+    }
 
 
 def aggregate_results(runs: Sequence[dict[str, Any]]) -> dict[str, Any]:
@@ -358,17 +618,46 @@ def aggregate_results(runs: Sequence[dict[str, Any]]) -> dict[str, Any]:
         status_counts = Counter(
             str(run.get("status", "unknown")) for run in policy_runs
         )
+        failed_count = sum(
+            run.get("status") in {"failed", "request_failed", "runner_failed"}
+            for run in policy_runs
+        )
         stop_reason_counts = Counter(
             str(run["stop_reason"])
             for run in policy_runs
             if run.get("stop_reason") is not None
         )
         metric_values: dict[str, list[float]] = defaultdict(list)
+        run_metric_values: dict[str, list[float]] = defaultdict(list)
+        depth_values: dict[str, list[float]] = defaultdict(list)
+        measured_depths = sorted(
+            {
+                key
+                for completed_run in completed
+                if isinstance(completed_run.get("measurements"), dict)
+                and isinstance(
+                    completed_run["measurements"].get("expansions_by_depth"),
+                    dict,
+                )
+                for key in completed_run["measurements"]["expansions_by_depth"]
+            }
+        )
         for run in completed:
             metrics = run["experiment"]["final_analysis"].get("tree_metrics", {})
             for name, value in metrics.items():
                 if isinstance(value, (int, float)) and not isinstance(value, bool):
                     metric_values[name].append(float(value))
+            measurements = run.get("measurements")
+            if isinstance(measurements, dict):
+                for name, value in measurements.items():
+                    if isinstance(value, (int, float)) and not isinstance(value, bool):
+                        run_metric_values[name].append(float(value))
+                expansions = measurements.get("expansions_by_depth")
+                if isinstance(expansions, dict):
+                    for depth in measured_depths:
+                        value = expansions.get(depth, 0)
+                        if isinstance(value, (int, float)):
+                            depth_values[depth].append(float(value))
 
         metrics_summary = {
             name: {
@@ -380,15 +669,48 @@ def aggregate_results(runs: Sequence[dict[str, Any]]) -> dict[str, Any]:
             }
             for name, values in sorted(metric_values.items())
         }
+        run_metrics_summary = _summarize_numeric_values(run_metric_values)
+        expansions_summary = _summarize_numeric_values(depth_values)
         summaries[policy] = {
             "total_run_count": len(policy_runs),
             "completed_run_count": len(completed),
-            "failed_run_count": len(policy_runs) - len(completed),
+            "failed_run_count": failed_count,
+            "incomplete_run_count": len(policy_runs) - len(completed) - failed_count,
             "status_counts": dict(sorted(status_counts.items())),
             "stop_reason_counts": dict(sorted(stop_reason_counts.items())),
             "metrics": metrics_summary,
+            "run_metrics": run_metrics_summary,
+            "mean_expansions_by_depth": expansions_summary,
         }
     return summaries
+
+
+def aggregate_results_by_seed_and_policy(
+    runs: Sequence[dict[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    by_seed: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for run in runs:
+        by_seed[str(run["seed_id"])].append(run)
+    return {
+        seed_id: aggregate_results(seed_runs)
+        for seed_id, seed_runs in sorted(by_seed.items())
+    }
+
+
+def _summarize_numeric_values(
+    values_by_name: dict[str, list[float]],
+) -> dict[str, Any]:
+    return {
+        name: {
+            "sample_count": len(values),
+            "mean": _rounded(statistics.fmean(values)),
+            "sample_standard_deviation": (
+                _rounded(statistics.stdev(values)) if len(values) >= 2 else None
+            ),
+        }
+        for name, values in sorted(values_by_name.items())
+        if values
+    }
 
 
 def sha256_file(path: pathlib.Path) -> str:
@@ -426,7 +748,8 @@ def build_metadata(
     *,
     seed_path: pathlib.Path,
     seed_set: dict[str, Any],
-    model_name: str,
+    selected_seed_ids: Sequence[str],
+    llm_runtime: dict[str, Any],
     policies: Sequence[str],
     node_budget: int,
     repeats: int,
@@ -441,7 +764,9 @@ def build_metadata(
         "benchmark_schema_version": BENCHMARK_SCHEMA_VERSION,
         "seed_benchmark_version": seed_set["benchmark_version"],
         "timestamp_utc": timestamp,
-        "model_name": model_name,
+        "model_name": llm_runtime["model_name"],
+        "llm_runtime": dict(llm_runtime),
+        "seed_ids": list(selected_seed_ids),
         "policies": list(policies),
         "node_budget": node_budget,
         "repeats": repeats,
@@ -458,6 +783,25 @@ def write_results(
     raw_payload: dict[str, Any],
     summary_payload: dict[str, Any],
 ) -> pathlib.Path:
+    output_dir = create_output_directory(
+        output_root=output_root,
+        timestamp=timestamp,
+        run_label=run_label,
+    )
+    write_checkpoint(
+        output_dir=output_dir,
+        raw_payload=raw_payload,
+        summary_payload=summary_payload,
+    )
+    return output_dir
+
+
+def create_output_directory(
+    *,
+    output_root: pathlib.Path,
+    timestamp: str,
+    run_label: str | None,
+) -> pathlib.Path:
     directory_name = timestamp.replace("+00:00", "Z").replace("-", "").replace(":", "")
     if run_label:
         cleaned_label = re.sub(r"[^a-zA-Z0-9_-]+", "-", run_label).strip("-")
@@ -470,9 +814,108 @@ def write_results(
     except FileExistsError as exc:
         raise BenchmarkError(f"Benchmark output already exists: {output_dir}") from exc
 
-    _write_json(output_dir / "raw.json", raw_payload)
-    _write_json(output_dir / "summary.json", summary_payload)
     return output_dir
+
+
+def write_checkpoint(
+    *,
+    output_dir: pathlib.Path,
+    raw_payload: dict[str, Any],
+    summary_payload: dict[str, Any],
+) -> None:
+    _write_json_atomic(output_dir / "raw.json", raw_payload)
+    _write_json_atomic(output_dir / "summary.json", summary_payload)
+
+
+def build_result_payloads(
+    *,
+    metadata: dict[str, Any],
+    session_id: str | None,
+    runs: Sequence[dict[str, Any]],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    raw_payload = {
+        "schema_version": BENCHMARK_SCHEMA_VERSION,
+        "metadata": metadata,
+        "session_id": session_id,
+        "runs": list(runs),
+    }
+    summary_payload = {
+        "schema_version": BENCHMARK_SCHEMA_VERSION,
+        "metadata": metadata,
+        "summary_by_policy": aggregate_results(runs),
+        "summary_by_seed_and_policy": aggregate_results_by_seed_and_policy(runs),
+    }
+    return raw_payload, summary_payload
+
+
+def load_resume_state(output_dir: pathlib.Path) -> dict[str, Any]:
+    raw_path = output_dir / "raw.json"
+    try:
+        payload = json.loads(raw_path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise BenchmarkError(f"Resume checkpoint not found: {raw_path}") from exc
+    except json.JSONDecodeError as exc:
+        raise BenchmarkError(
+            f"Resume checkpoint contains invalid JSON: {raw_path}"
+        ) from exc
+    if not isinstance(payload, dict) or not isinstance(payload.get("runs"), list):
+        raise BenchmarkError("Resume checkpoint must contain a runs array")
+    if payload.get("schema_version") != BENCHMARK_SCHEMA_VERSION:
+        raise BenchmarkError(
+            "Resume checkpoint schema does not match this benchmark runner"
+        )
+    if not isinstance(payload.get("metadata"), dict):
+        raise BenchmarkError("Resume checkpoint is missing metadata")
+    return payload
+
+
+def validate_resume_metadata(
+    saved: dict[str, Any],
+    current: dict[str, Any],
+) -> None:
+    fields = (
+        "benchmark_schema_version",
+        "seed_benchmark_version",
+        "seed_ids",
+        "model_name",
+        "llm_runtime",
+        "policies",
+        "node_budget",
+        "repeats",
+        "fingerprints",
+    )
+    mismatches = [field for field in fields if saved.get(field) != current.get(field)]
+    if mismatches:
+        raise BenchmarkError("Resume conditions changed: " + ", ".join(mismatches))
+
+
+def validate_resume_runs(
+    plan: Sequence[dict[str, Any]],
+    saved_runs: Sequence[dict[str, Any]],
+) -> None:
+    plan_by_id = {case["run_id"]: case for case in plan}
+    seen: set[str] = set()
+    for run in saved_runs:
+        run_id = run.get("run_id")
+        if not isinstance(run_id, str) or run_id not in plan_by_id:
+            raise BenchmarkError(f"Resume checkpoint contains unknown run_id: {run_id}")
+        if run_id in seen:
+            raise BenchmarkError(
+                f"Resume checkpoint contains duplicate run_id: {run_id}"
+            )
+        seen.add(run_id)
+        planned = plan_by_id[run_id]
+        for field in (
+            "seed_id",
+            "seed_thesis",
+            "policy",
+            "node_budget",
+            "repeat_index",
+        ):
+            if run.get(field) != planned.get(field):
+                raise BenchmarkError(
+                    f"Resume checkpoint run {run_id} changed field {field}"
+                )
 
 
 def utc_timestamp() -> str:
@@ -508,6 +951,16 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--request-timeout-seconds", type=float, default=30.0)
     parser.add_argument("--output-dir", type=pathlib.Path, default=DEFAULT_RESULTS_DIR)
     parser.add_argument("--run-label")
+    parser.add_argument(
+        "--resume",
+        type=pathlib.Path,
+        help="Resume an existing schema-v2 benchmark result directory.",
+    )
+    parser.add_argument(
+        "--retry-failed",
+        action="store_true",
+        help="Retry saved experiments whose terminal status is failed.",
+    )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--yes", action="store_true")
     return parser.parse_args(argv)
@@ -520,6 +973,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise BenchmarkError("poll seconds cannot be negative")
         if args.experiment_timeout_seconds <= 0 or args.request_timeout_seconds <= 0:
             raise BenchmarkError("timeout values must be positive")
+        if args.resume is not None and args.run_label:
+            raise BenchmarkError("--run-label cannot be used with --resume")
+        if args.resume is not None and args.dry_run:
+            raise BenchmarkError("--dry-run cannot be used with --resume")
 
         seed_path = args.seed_file.resolve()
         seed_set = load_seed_set(seed_path)
@@ -546,53 +1003,88 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise BenchmarkError(
                 "ADMIN_KEY must be set in the environment or repo-root .env"
             )
-        model_name = (
-            args.model_name
-            or os.getenv("MODEL_NAME")
-            or read_local_env(REPO_ROOT / ".env", "MODEL_NAME")
-        )
-        if not model_name:
-            raise BenchmarkError("MODEL_NAME must be set or passed with --model")
-
-        timestamp = utc_timestamp()
-        metadata = build_metadata(
-            seed_path=seed_path,
-            seed_set=seed_set,
-            model_name=model_name,
-            policies=policies,
-            node_budget=args.node_budget,
-            repeats=args.repeats,
-            timestamp=timestamp,
-        )
         api = BenchmarkApiClient(
             base_url=args.base_url,
             admin_key=admin_key,
             request_timeout_seconds=args.request_timeout_seconds,
         )
+        llm_runtime = api.get_runtime_metadata()
+        _validate_runtime_metadata(llm_runtime)
+        if args.model_name and args.model_name != llm_runtime["model_name"]:
+            raise BenchmarkError(
+                f"Running model is {llm_runtime['model_name']!r}, not "
+                f"the expected {args.model_name!r}"
+            )
+
+        timestamp = utc_timestamp()
+        current_metadata = build_metadata(
+            seed_path=seed_path,
+            seed_set=seed_set,
+            selected_seed_ids=[seed["seed_id"] for seed in seeds],
+            llm_runtime=llm_runtime,
+            policies=policies,
+            node_budget=args.node_budget,
+            repeats=args.repeats,
+            timestamp=timestamp,
+        )
+
+        existing_session_id = None
+        existing_runs: Sequence[dict[str, Any]] = ()
+        if args.resume is not None:
+            output_dir = args.resume.resolve()
+            saved = load_resume_state(output_dir)
+            validate_resume_metadata(saved["metadata"], current_metadata)
+            validate_resume_runs(plan, saved["runs"])
+            metadata = saved["metadata"]
+            existing_session_id = saved.get("session_id")
+            existing_runs = saved["runs"]
+        else:
+            metadata = current_metadata
+            output_dir = create_output_directory(
+                output_root=args.output_dir.resolve(),
+                timestamp=timestamp,
+                run_label=args.run_label,
+            )
+
+        def checkpoint(session_id: str, current_runs: list[dict[str, Any]]) -> None:
+            raw_payload, summary_payload = build_result_payloads(
+                metadata=metadata,
+                session_id=session_id,
+                runs=current_runs,
+            )
+            write_checkpoint(
+                output_dir=output_dir,
+                raw_payload=raw_payload,
+                summary_payload=summary_payload,
+            )
+
+        if not existing_runs:
+            raw_payload, summary_payload = build_result_payloads(
+                metadata=metadata,
+                session_id=existing_session_id,
+                runs=[],
+            )
+            write_checkpoint(
+                output_dir=output_dir,
+                raw_payload=raw_payload,
+                summary_payload=summary_payload,
+            )
+
         session_id, runs = execute_benchmark(
             api=api,
             plan=plan,
             poll_seconds=args.poll_seconds,
             experiment_timeout_seconds=args.experiment_timeout_seconds,
+            existing_session_id=(
+                existing_session_id
+                if isinstance(existing_session_id, str) and existing_session_id
+                else None
+            ),
+            existing_runs=existing_runs,
+            retry_failed=args.retry_failed,
+            checkpoint=checkpoint,
         )
-        raw_payload = {
-            "schema_version": BENCHMARK_SCHEMA_VERSION,
-            "metadata": metadata,
-            "session_id": session_id,
-            "runs": runs,
-        }
-        summary_payload = {
-            "schema_version": BENCHMARK_SCHEMA_VERSION,
-            "metadata": metadata,
-            "summary_by_policy": aggregate_results(runs),
-        }
-        output_dir = write_results(
-            output_root=args.output_dir.resolve(),
-            timestamp=timestamp,
-            run_label=args.run_label,
-            raw_payload=raw_payload,
-            summary_payload=summary_payload,
-        )
+        checkpoint(session_id, runs)
         print(f"Benchmark results written to {output_dir}")
         return 0
     except BenchmarkError as exc:
@@ -625,11 +1117,19 @@ def _confirm_execution() -> bool:
     return answer in {"y", "yes"}
 
 
-def _write_json(path: pathlib.Path, payload: dict[str, Any]) -> None:
-    path.write_text(
+def _write_json_atomic(path: pathlib.Path, payload: dict[str, Any]) -> None:
+    temporary_path = path.with_name(f".{path.name}.tmp")
+    temporary_path.write_text(
         json.dumps(payload, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
+    temporary_path.replace(path)
+
+
+def _validate_runtime_metadata(metadata: dict[str, Any]) -> None:
+    for field in ("provider", "model_name", "sampling_source"):
+        if not isinstance(metadata.get(field), str) or not metadata[field]:
+            raise BenchmarkError(f"Runtime metadata is missing {field}")
 
 
 def _rounded(value: float) -> float:

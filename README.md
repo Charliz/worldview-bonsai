@@ -1,167 +1,108 @@
-# Worldview Lab
+# Project Bonsai
 
-Worldview Lab is a local-first MVP for **historically grounded debate** between two period-locked NPCs.
+Project Bonsai, formerly Worldview Lab, is a local-first MVP for a visual Tree of Thoughts experiment. The user acts as a Cultivator: they plant a seed thesis, grow selected nodes into child branches, and apply two historical worldview evaluators to prune the tree.
 
-The user selects a curated historical artifact, starts a debate thread, and then advances the discussion in explicit two-NPC rounds. The system retrieves supporting evidence from each NPC’s own source pack, allowing them to debate the same artifact from different historical perspectives.
-It also supports clarification-aware counterfactuals, so users can test how each worldview responds to a hypothetical change without breaking historical immersion.
+The project builds on the **Nebius NPC Factory template (GPLv3)** and keeps the useful local infrastructure: FastAPI gateway, model-facing inference service, Docker Compose workflow, curated source packs, and deterministic BM25 retrieval.
 
-Worldview Lab builds on the **Nebius NPC Factory template (GPLv3)** and adds the core product and engineering layers: artifact-centered debate, retrieval-backed evidence flow, style-drift scoring, and session-based orchestration.
+## Core Idea
 
----
+- **Bonsai Engine**: state-machine orchestration for a node-based Tree of Thoughts.
+- **Cultivator Loop**: the user chooses one visible node and manually triggers `Grow`.
+- **Eager Evaluation**: generated children render as pending while Cambridge and Heidelberg evaluate them in the background.
+- **Worldview Pruning**: Cambridge and Heidelberg each return strict JSON AgentEvaluation objects, and the UI reveals survivors or stumps only when the user clicks `Apply Worldviews`.
+- **Worldview Lenses**: non-destructive toggles hide rejected nodes with cascading descendant visibility.
+- **Policy Experiments**: Breadth, Tension, and Consensus can grow separate trees under the same node budget.
+- **Reproducible Benchmark**: fixed seeds, repeated runs, raw traces, aggregate metrics, and configuration fingerprints support controlled policy comparisons.
 
-## Why this project
+This is not a chatbot. Product state must flow through Bonsai nodes and edges, not linear message history.
 
-Most historical AI experiences focus on **facts**.  
-Worldview Lab focuses on **interpretation**.
+## Components
 
-The core idea is simple:
-
-> the same artifact can produce different conclusions depending on the assumptions, institutions, and values of the speaker.
-
-This project explores that idea through:
-
-- **shared artifacts as a basis for comparison**
-- **separate historical context for each NPC**
-- **worldview-sensitive interpretation rather than fact recall**
-- **counterfactuals that preserve historical plausibility**
-
-The result is a system that aims to model differences in **worldview**, rather than just differences in factual knowledge.
-
----
-
-## Core capabilities
-
-- **Artifact-centered debate**  
-Each interaction begins from a curated historical artifact that serves as the central object of discussion.
-- **NPC-native evidence retrieval**  
-Both NPCs discuss the same artifact, but each is grounded in supporting evidence retrieved from its own source pack.
-- **Multi-agent historical interpretation**  
-Participating NPCs can reach different conclusions from the same artifact by reasoning from different institutional and cultural priors.
-- **Round-based debate engine**  
-Debates run in explicit two-turn rounds: the first NPC speaks, the second replies, and the user then chooses whether to continue, inject a counterfactual, or reset the artifact thread.
-- **Style-drift controls with quality scoring**  
-The system detects modern-term leakage and stylistic drift on generated outputs. Candidate reranking can be applied per NPC based on configured generation strategy.
-- **Moderator synthesis and steering**  
-A moderator summarizes points of agreement, disagreement, and underlying assumptions, then proposes the next user-facing question/counterfactual direction.
-- **Clarification-aware counterfactuals**  
-Counterfactuals are user interventions inside the same debate thread. When a modern concept appears, the system pauses for clarification before running the next counterfactual round.
-
----
-
-## Architecture overview
-
-### Main components
-
-- **gateway_service**  
-FastAPI application that owns the public API, session handling, artifact loading, retrieval orchestration, prompt assembly, response shaping, and artifact-scoped debate thread state. Sessions require exactly 2 NPCs, and default to Cambridge + Heidelberg when not specified.
-- **inference_service**  
-FastAPI service responsible for model-facing generation requests.
-- **packs/**  
-Pack-based content layer containing:
-  - artifacts
-  - source texts
-  - shared taboo terms
-  - retrieval configuration
-  - prebuilt retrieval indexes
-- shared NPC/prompt config files in `packs/_shared/`
-- **postgres + redis**  
-Included in the local stack. The current MVP uses in-memory state for debate threads and clarification flow; Redis remains the intended path for durable state later.
-
----
-
-### High-level request flow
-
-1. Client calls `POST /sessions/{id}/arena/respond` with an `action`
-2. Gateway resolves the current session, selected NPCs, artifact, and artifact-scoped thread state
-3. Gateway validates the requested action (`start`, `continue`, `counterfactual`, `reset`) against thread status and limits
-4. For `start`, `continue`, and completed `counterfactual`, gateway builds separate evidence bundles for each NPC:
-  - the shared artifact as primary evidence
-  - pack-specific supporting chunks as native context
-5. Gateway calls `inference_service` to generate exactly two NPC turns in fixed order for the round
-6. Gateway computes style drift, runs moderator synthesis, and updates thread state
-7. Client receives:
-  - the two new NPC turns
-  - evidence references
-  - moderator output
-  - clarification or counterfactual analysis fields when relevant
-  - updated thread status and remaining budgets
-
----
+- **gateway_service**
+  FastAPI app for sessions, Bonsai tree state, grow/evaluation orchestration, retrieval, flavor reads, auth, metrics, and middleware.
+- **inference_service**
+  FastAPI service that forwards structured model requests to OpenAI or Nebius-compatible APIs.
+- **frontend**
+  Next.js UI using React Flow and dagre for a visual DAG.
+- **packs/**
+  Curated Cambridge and Heidelberg source packs with prebuilt BM25 chunk indexes.
+- **postgres + redis**
+  Included in the local stack. Bonsai tree state is currently in-memory for the MVP.
 
 ## API
 
-Main endpoints:
+Public MVP endpoints:
 
 - `GET /health`
 - `GET /packs`
-- `POST /sessions` (session `npc_ids` must exist in `packs/_shared/npc_profiles.yaml`)
-- `GET /sessions/{id}/artifacts`
-- `POST /sessions/{id}/arena/respond`
+- `POST /sessions`
+- `GET /sessions/{session_id}/artifacts`
+- `POST /sessions/{session_id}/bonsai/trees`
+- `GET /sessions/{session_id}/bonsai/trees/{tree_id}`
+- `POST /sessions/{session_id}/bonsai/trees/{tree_id}/nodes/{node_id}/grow`
+- `GET /sessions/{session_id}/bonsai/trees/{tree_id}/analysis`
+- `GET /sessions/{session_id}/bonsai/trees/{tree_id}/analysis/suggestion`
+- `POST /sessions/{session_id}/bonsai/experiments`
+- `GET /sessions/{session_id}/bonsai/experiments/{experiment_id}`
+- `POST /sessions/{session_id}/bonsai/trees/{tree_id}/nodes/{node_id}/flavor`
 
-Example request:
-
-`POST /sessions/{id}/arena/respond`
+Create a tree:
 
 ```json
 {
-  "artifact_id": "cambridge_built_for_the_few",
-  "action": "start",
-  "user_message": "Debate whether strict discipline improves education."
+  "seed_thesis": "A society reveals itself through how it educates citizens."
 }
 ```
 
-Arena actions:
+AgentEvaluation objects are stored as permanent node data:
 
-- `start`  
-Begin a fresh debate on the selected artifact. Requires `user_message`.
-- `continue`  
-Advance the debate by one more round. Does not accept `user_message`.
-- `counterfactual`  
-Inject a hypothetical change into the current debate thread. Requires `user_message`.
-- `reset`  
-Clear artifact-scoped thread state. Does not accept `user_message`.
+```json
+{
+  "cambridge": {
+    "agent_id": "cambridge",
+    "decision": "keep",
+    "rule": "Logical_Sequencing",
+    "evidence_snippet": null,
+    "reason": "The claim follows cautiously from the retrieved context."
+  },
+  "heidelberg": {
+    "agent_id": "heidelberg",
+    "decision": "prune",
+    "rule": "Anti_Reductionism",
+    "evidence_snippet": null,
+    "reason": "It reduces social formation to material mechanism."
+  }
+}
+```
 
-Responses return:
+`skipped` is assigned only by the backend when an upstream parent was already pruned for that agent.
 
-- `npc_turns`  
-Exactly two new NPC turns for `start`, `continue`, and completed `counterfactual` rounds.
-- `moderator`  
-A lightweight synthesis plus a suggested next move.
-- thread state fields such as:
-  - `status`
-  - `round_index`
-  - `max_rounds`
-  - `counterfactuals_used`
-  - `max_counterfactuals`
-  - `remaining_rounds`
-  - `remaining_counterfactuals`
+Grow responses include a generator status:
 
-For a full walkthrough, see `docs/demo.md`.
+```json
+{
+  "status": "success",
+  "error_message": null,
+  "created_node_ids": ["node_..."]
+}
+```
 
----
+If the seed relies on unmappable post-1950 digital technology, `status` may be `anachronism_error`, `created_node_ids` will be empty, and the root thesis remains unchanged.
 
 ## Retrieval
 
-Worldview Lab uses a lightweight retrieval pipeline built around **precomputed chunk caches**. Historical source texts are preprocessed into pack-specific chunks and stored as JSON indexes. Retrieval is performed with **BM25Okapi** (via `rank_bm25`) over those chunks, which keeps the system grounded, reproducible, and easy to inspect.
-
-### Evidence model
-
-- The **artifact** is always the primary evidence under discussion.
-- Each NPC receives **supporting chunks from its own pack** as native context.
-- If retrieval returns no supporting chunks, the system still proceeds using the artifact text alone.
-
-### Retrieval abstraction
-
-Retrieval is accessed through the `RetrievalStore` abstraction so the backend can be replaced later without changing application orchestration.
-
-### Current index locations
+Retrieval goes through `RetrievalStore`; the current implementation is deterministic BM25 using `rank_bm25` over prebuilt chunk caches:
 
 - `packs/cambridge_1820_1914/index/chunks.json`
 - `packs/heidelberg_1840_1914/index/chunks.json`
 
-## Local Run (Docker Compose, Minimal)
+For Bonsai evaluation, BM25 first retrieves broader raw chunks. Generated child nodes carry `bm25_keywords` translated into 19th-century terminology, and the backend uses those keywords for historical search instead of the raw display text. The Bonsai retrieval layer then extracts and ranks short source snippets from those chunks before the evaluator sees them. Agents return `AgentEvaluation.evidence_snippet` only when the source snippet directly supports or refutes the candidate thesis; otherwise `evidence_snippet` should be `null`.
 
-1. Create local env file (do not commit):
+Cambridge and Heidelberg evaluators are grounded in their own packs. The retrieval abstraction is intentionally preserved for a later RAPTOR or semantic retrieval backend.
+
+## Local Run
+
+1. Create a local env file:
 
 ```bash
 cp .env.example .env
@@ -169,19 +110,17 @@ cp .env.example .env
 
 1. Set required values in `.env`:
 
-- `ADMIN_KEY` (secret)
-- at least one model provider path must be configured for inference_service:`OPENAI_API_KEY` (or `CLIENT_NAME=nebius` + `NEBIUS_API_KEY`)
-- optional `MODEL_NAME` (defaults in compose)
+- `ADMIN_KEY`
+- `OPENAI_API_KEY` or `CLIENT_NAME=nebius` plus `NEBIUS_API_KEY`
+- optional `MODEL_NAME`
 
-1. Rebuild indexes
+1. Rebuild retrieval indexes:
 
 ```bash
 python3 scripts/rebuild_indexes.py
 ```
 
-The runtime debate engine is action-based; no special setup is needed beyond indexes, env, and the minimal compose stack.
-
-1. Start minimal stack:
+1. Start the minimal stack:
 
 ```bash
 docker compose --env-file .env -f docker-compose.minimal.yaml up -d --build
@@ -193,20 +132,62 @@ docker compose --env-file .env -f docker-compose.minimal.yaml up -d --build
 docker compose --env-file .env -f docker-compose.minimal.yaml ps
 ```
 
+1. Run the frontend:
+
+```bash
+cd frontend
+cp .env.example .env.local
+npm install
+npm run dev
+```
+
+## Smoke Test
+
+See `docs/demo.md` or run:
+
+```bash
+scripts/demo_worldview_lab.sh
+```
+
+The script creates a session, plants a Bonsai seed thesis, grows the root node, and polls the tree until eager evaluation resolves.
+
+## Reproducible Benchmarks
+
+Inspect the benchmark matrix and maximum LLM-call count without contacting the gateway:
+
+```bash
+python3 scripts/run_bonsai_benchmark.py --dry-run
+```
+
+Run a small API smoke benchmark:
+
+```bash
+python3 scripts/run_bonsai_benchmark.py \
+  --seed-id education_judgment \
+  --policies tension_first \
+  --node-budget 3 \
+  --repeats 1 \
+  --run-label smoke \
+  --yes
+```
+
+Generated results are written under ignored `benchmarks/results/`. See [docs/bonsai_experiments.md](docs/bonsai_experiments.md) for the full baseline protocol, policy semantics, output fields, and cost warning.
+
+## Validation
+
+```bash
+python3 scripts/rebuild_indexes.py
+python3 scripts/run_bonsai_benchmark.py --dry-run
+cd gateway_service && poetry run python -m unittest discover -s tests
+cd frontend && npm run typecheck && npm run lint
+```
+
 ## Limitations
 
-- Retrieval is keyword BM25 over prebuilt chunk caches, not semantic/hierarchical RAG yet.
-- Counterfactual clarification state is in-memory (not persisted across process restarts).
-- Debate/thread state is in-memory, so active rounds reset on process restart.
-- London judge score is optional and can be `null`.
-- Inference model selection is container-level via env (`MODEL_NAME`), not per-request.
-
-## Next Steps
-
-- V2 retrieval upgrade: RAPTOR index/retriever behind existing `RetrievalStore` interface.
-- Move counterfactual state to Redis for durability.
-- Improve generation robustness and moderation with stricter structured decoding.
-- Add frontend/demo UI.
+- Bonsai state is in-memory and resets on gateway restart.
+- Generation and evaluation depend on the configured inference provider.
+- React Flow visualization is an MVP DAG view, not a full experiment analytics dashboard.
+- Flavor text is manually triggered from the inspector and never blocks grow/evaluation.
 
 ## Attribution & License
 

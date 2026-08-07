@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from app.schemas.bonsai import BonsaiNode, BonsaiTree
 from app.schemas.bonsai_analysis import (
     BonsaiNodeMetrics,
+    BonsaiSearchCandidateScore,
     BonsaiSearchPolicy,
     BonsaiSearchScoreComponents,
     BonsaiSearchSuggestion,
@@ -34,6 +35,9 @@ def suggest_next_node(
             policy=policy,
             node_id=root.node_id,
             frontier_size=1,
+            ranked_candidates=[
+                BonsaiSearchCandidateScore(node_id=root.node_id, depth=root.depth)
+            ],
             reason="The root is the only branch available for initial growth.",
         )
 
@@ -59,13 +63,17 @@ def suggest_next_node(
         )
 
     if policy == BonsaiSearchPolicy.breadth_first:
-        selected = min(frontier, key=lambda item: (item.node.depth, item.position))
+        ranked = sorted(frontier, key=lambda item: (item.node.depth, item.position))
+        selected = ranked[0]
         return _suggestion(
             tree=tree,
             policy=policy,
             selected=selected,
             frontier_size=len(frontier),
             priority_score=None,
+            ranked_candidates=[
+                _candidate_score(candidate, None) for candidate in ranked
+            ],
             reason="Selected the shallowest unexpanded Master Bonsai branch.",
         )
 
@@ -73,16 +81,21 @@ def suggest_next_node(
         scored = [
             (_tension_priority(candidate.metrics), candidate) for candidate in frontier
         ]
-        priority, selected = min(
+        ranked = sorted(
             scored,
             key=lambda item: (-item[0], item[1].node.depth, item[1].position),
         )
+        priority, selected = ranked[0]
         return _suggestion(
             tree=tree,
             policy=policy,
             selected=selected,
             frontier_size=len(frontier),
             priority_score=priority,
+            ranked_candidates=[
+                _candidate_score(candidate, candidate_priority)
+                for candidate_priority, candidate in ranked
+            ],
             reason="Selected the branch with the strongest tension, novelty, and corpus resonance.",
         )
 
@@ -91,16 +104,21 @@ def suggest_next_node(
             (_consensus_priority(candidate.metrics), candidate)
             for candidate in frontier
         ]
-        priority, selected = min(
+        ranked = sorted(
             scored,
             key=lambda item: (-item[0], item[1].node.depth, item[1].position),
         )
+        priority, selected = ranked[0]
         return _suggestion(
             tree=tree,
             policy=policy,
             selected=selected,
             frontier_size=len(frontier),
             priority_score=priority,
+            ranked_candidates=[
+                _candidate_score(candidate, candidate_priority)
+                for candidate_priority, candidate in ranked
+            ],
             reason="Selected the branch with the strongest shared alignment, novelty, and corpus resonance.",
         )
 
@@ -114,6 +132,7 @@ def _suggestion(
     selected: _SearchCandidate,
     frontier_size: int,
     priority_score: float | None,
+    ranked_candidates: list[BonsaiSearchCandidateScore],
     reason: str,
 ) -> BonsaiSearchSuggestion:
     return BonsaiSearchSuggestion(
@@ -123,7 +142,20 @@ def _suggestion(
         frontier_size=frontier_size,
         priority_score=priority_score,
         components=_score_components(selected.metrics),
+        ranked_candidates=ranked_candidates,
         reason=reason,
+    )
+
+
+def _candidate_score(
+    candidate: _SearchCandidate,
+    priority_score: float | None,
+) -> BonsaiSearchCandidateScore:
+    return BonsaiSearchCandidateScore(
+        node_id=candidate.node.node_id,
+        depth=candidate.node.depth,
+        priority_score=priority_score,
+        components=_score_components(candidate.metrics),
     )
 
 

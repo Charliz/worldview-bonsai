@@ -210,6 +210,7 @@ class TestBonsaiBenchmark(unittest.TestCase):
         self.assertEqual(summary["total_run_count"], 3)
         self.assertEqual(summary["completed_run_count"], 2)
         self.assertEqual(summary["failed_run_count"], 1)
+        self.assertEqual(summary["incomplete_run_count"], 0)
         self.assertEqual(summary["status_counts"], {"complete": 2, "failed": 1})
         self.assertEqual(
             summary["stop_reason_counts"],
@@ -218,6 +219,49 @@ class TestBonsaiBenchmark(unittest.TestCase):
         self.assertEqual(tension["mean"], 0.4)
         self.assertEqual(tension["sample_standard_deviation"], 0.282843)
         self.assertEqual(tension["sample_count"], 2)
+
+    def test_aggregation_reports_selection_metrics_by_seed_and_policy(self) -> None:
+        run = completed_run(
+            policy="tension_first",
+            tension=0.4,
+            stop_reason="budget_exhausted",
+        )
+        run.update(
+            {
+                "seed_id": "education_judgment",
+                "measurements": {
+                    "duration_seconds": 12.0,
+                    "budget_utilization": 1.0,
+                    "average_selected_tension": 0.25,
+                    "zero_tension_selection_rate": 0.5,
+                    "expansions_by_depth": {"0": 1, "1": 2},
+                },
+            }
+        )
+
+        summary = benchmark.aggregate_results_by_seed_and_policy([run])
+        policy = summary["education_judgment"]["tension_first"]
+
+        self.assertEqual(
+            policy["run_metrics"]["average_selected_tension"]["mean"],
+            0.25,
+        )
+        self.assertEqual(policy["mean_expansions_by_depth"]["1"]["mean"], 2.0)
+
+    def test_in_progress_checkpoint_is_not_counted_as_failed(self) -> None:
+        summary = benchmark.aggregate_results(
+            [
+                {
+                    "policy": "breadth_first",
+                    "status": "evaluating",
+                    "stop_reason": None,
+                    "experiment": None,
+                }
+            ]
+        )["breadth_first"]
+
+        self.assertEqual(summary["failed_run_count"], 0)
+        self.assertEqual(summary["incomplete_run_count"], 1)
 
     def test_metadata_records_content_fingerprints(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -236,7 +280,14 @@ class TestBonsaiBenchmark(unittest.TestCase):
             metadata = benchmark.build_metadata(
                 seed_path=seed_path,
                 seed_set={"benchmark_version": "1"},
-                model_name="test-model",
+                selected_seed_ids=["education_judgment"],
+                llm_runtime={
+                    "provider": "nebius",
+                    "model_name": "test-model",
+                    "temperature": None,
+                    "top_p": None,
+                    "sampling_source": "provider_default",
+                },
                 policies=["breadth_first"],
                 node_budget=3,
                 repeats=1,
@@ -251,6 +302,8 @@ class TestBonsaiBenchmark(unittest.TestCase):
 
         self.assertEqual(metadata["git"]["commit"], "abc123")
         self.assertTrue(metadata["git"]["dirty_worktree"])
+        self.assertEqual(metadata["llm_runtime"]["provider"], "nebius")
+        self.assertEqual(metadata["seed_ids"], ["education_judgment"])
         self.assertEqual(
             metadata["fingerprints"]["prompt_sha256"],
             hashlib.sha256(b"prompt").hexdigest(),
@@ -278,6 +331,193 @@ class TestBonsaiBenchmark(unittest.TestCase):
                 json.loads((output_dir / "summary.json").read_text()),
                 {"summary_by_policy": {}},
             )
+            self.assertFalse((output_dir / ".raw.json.tmp").exists())
+
+    def test_interruption_leaves_resumable_in_flight_checkpoint(self) -> None:
+        class InterruptingApi(FakeBenchmarkApi):
+            def get_experiment(self, *, session_id: str, experiment_id: str) -> dict:
+                raise KeyboardInterrupt
+
+        plan = benchmark.build_run_plan(
+            seeds=[
+                {
+                    "seed_id": "education_judgment",
+                    "category": "education",
+                    "seed_thesis": "Education shapes judgment.",
+                }
+            ],
+            policies=["breadth_first"],
+            repeats=1,
+            node_budget=3,
+        )
+        checkpoints: list[list[dict]] = []
+
+        with self.assertRaises(KeyboardInterrupt):
+            benchmark.execute_benchmark(
+                api=InterruptingApi(),
+                plan=plan,
+                poll_seconds=0,
+                experiment_timeout_seconds=5,
+                sleep=lambda _: None,
+                checkpoint=lambda _session_id, runs: checkpoints.append(
+                    json.loads(json.dumps(runs))
+                ),
+            )
+
+        self.assertEqual(checkpoints[-1][0]["experiment_id"], "experiment_1")
+        self.assertEqual(checkpoints[-1][0]["status"], "pending")
+
+    def test_resume_skips_completed_case_and_runs_only_remaining_case(self) -> None:
+        api = FakeBenchmarkApi()
+        seed = {
+            "seed_id": "education_judgment",
+            "category": "education",
+            "seed_thesis": "Education shapes judgment.",
+        }
+        plan = benchmark.build_run_plan(
+            seeds=[seed],
+            policies=["breadth_first", "tension_first"],
+            repeats=1,
+            node_budget=3,
+        )
+        saved = {
+            **plan[0],
+            **completed_run(
+                policy="breadth_first",
+                tension=0.1,
+                stop_reason="budget_exhausted",
+            ),
+        }
+
+        session_id, runs = benchmark.execute_benchmark(
+            api=api,
+            plan=plan,
+            poll_seconds=0,
+            experiment_timeout_seconds=5,
+            sleep=lambda _: None,
+            progress=lambda _: None,
+            existing_session_id="session_benchmark",
+            existing_runs=[saved],
+        )
+
+        self.assertEqual(session_id, "session_benchmark")
+        self.assertEqual(len(api.created), 1)
+        self.assertEqual([run["status"] for run in runs], ["complete", "complete"])
+
+    def test_retry_preserves_failed_attempt_cost(self) -> None:
+        api = FakeBenchmarkApi()
+        seed = {
+            "seed_id": "education_judgment",
+            "category": "education",
+            "seed_thesis": "Education shapes judgment.",
+        }
+        plan = benchmark.build_run_plan(
+            seeds=[seed],
+            policies=["breadth_first"],
+            repeats=1,
+            node_budget=3,
+        )
+        failed = {
+            **plan[0],
+            "status": "failed",
+            "experiment_id": "failed_experiment",
+            "tree_id": "failed_tree",
+            "duration_seconds": 2.0,
+            "measurements": {
+                "actual_calls": {"total_llm_calls": 3},
+            },
+        }
+
+        _, runs = benchmark.execute_benchmark(
+            api=api,
+            plan=plan,
+            poll_seconds=0,
+            experiment_timeout_seconds=5,
+            sleep=lambda _: None,
+            progress=lambda _: None,
+            existing_session_id="session_benchmark",
+            existing_runs=[failed],
+            retry_failed=True,
+        )
+
+        self.assertEqual(runs[0]["status"], "complete")
+        self.assertEqual(runs[0]["attempt_index"], 2)
+        self.assertEqual(runs[0]["attempt_history"][0]["status"], "failed")
+        self.assertEqual(runs[0]["measurements"]["attempt_count"], 2)
+        self.assertEqual(runs[0]["measurements"]["total_attempt_llm_calls"], 10.0)
+
+    def test_resume_rejects_changed_conditions(self) -> None:
+        saved = {
+            "benchmark_schema_version": "2",
+            "model_name": "model-a",
+            "policies": ["breadth_first"],
+        }
+        current = {**saved, "model_name": "model-b"}
+
+        with self.assertRaisesRegex(benchmark.BenchmarkError, "model_name"):
+            benchmark.validate_resume_metadata(saved, current)
+
+    def test_resume_rejects_a_run_that_does_not_match_the_plan(self) -> None:
+        plan = [
+            {
+                "run_id": "repeat-1__seed__breadth_first",
+                "seed_id": "seed",
+                "seed_thesis": "Original thesis.",
+                "policy": "breadth_first",
+                "node_budget": 3,
+                "repeat_index": 1,
+            }
+        ]
+        changed = [{**plan[0], "node_budget": 6}]
+
+        with self.assertRaisesRegex(benchmark.BenchmarkError, "node_budget"):
+            benchmark.validate_resume_runs(plan, changed)
+
+    def test_run_measurements_capture_selection_behavior_and_actual_calls(self) -> None:
+        experiment = completed_experiment(policy="tension_first", tension=0.4)
+        experiment["trace"] = [
+            {
+                "selection": {
+                    "node_id": "root",
+                    "priority_score": None,
+                    "components": None,
+                }
+            },
+            {
+                "selection": {
+                    "node_id": "child",
+                    "priority_score": 0.25,
+                    "components": {"master_frontier_tension": 0.0},
+                }
+            },
+        ]
+        experiment["final_analysis"]["tree_metrics"].update(
+            {
+                "generated_node_count": 6,
+                "generator_calls_made": 2,
+                "evaluator_calls_made": 10,
+                "evaluator_calls_skipped": 2,
+            }
+        )
+        run = {
+            "node_budget": 6,
+            "duration_seconds": 4.5,
+            "experiment": experiment,
+            "tree": {
+                "nodes": [
+                    {"node_id": "root", "depth": 0},
+                    {"node_id": "child", "depth": 1},
+                ]
+            },
+        }
+
+        measurements = benchmark.derive_run_measurements(run)
+
+        self.assertEqual(measurements["budget_utilization"], 1.0)
+        self.assertEqual(measurements["average_selected_tension"], 0.0)
+        self.assertEqual(measurements["zero_tension_selection_rate"], 1.0)
+        self.assertEqual(measurements["expansions_by_depth"], {"0": 1, "1": 1})
+        self.assertEqual(measurements["actual_calls"]["evaluator_calls_skipped"], 2)
 
     def test_dry_run_does_not_require_secrets(self) -> None:
         with redirect_stdout(io.StringIO()):

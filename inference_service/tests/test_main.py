@@ -31,7 +31,11 @@ class TestInferenceService(unittest.TestCase):
                         type(
                             "Choice",
                             (),
-                            {"message": type("Message", (), {"content": '{"message_text":"ok"}'})()},
+                            {
+                                "message": type(
+                                    "Message", (), {"content": '{"message_text":"ok"}'}
+                                )()
+                            },
                         )()
                     ]
                 },
@@ -50,6 +54,15 @@ class TestInferenceService(unittest.TestCase):
         _, kwargs = create.call_args
         self.assertEqual(kwargs["response_format"], {"type": "json_schema"})
         self.assertEqual(kwargs["max_tokens"], 321)
+
+    def test_metadata_reports_actual_runtime_configuration(self) -> None:
+        response = self.client.get("/metadata")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["model_name"], "test-model")
+        self.assertEqual(response.json()["provider"], "openai")
+        self.assertEqual(response.json()["sampling_source"], "provider_default")
+        self.assertIsNone(response.json()["temperature"])
 
 
 if __name__ == "__main__":

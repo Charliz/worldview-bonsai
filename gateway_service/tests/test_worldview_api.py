@@ -1,6 +1,7 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import AsyncMock, patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -13,6 +14,7 @@ from app.api.worldview import router
 from app.core.security import verify_token
 from app.worldview.artifact_service import session_artifact_store
 from app.worldview.session_store import session_store
+from app.schemas.runtime import LlmRuntimeMetadata
 
 
 def _test_app() -> FastAPI:
@@ -37,6 +39,22 @@ class TestWorldviewApi(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "ok"})
 
+    def test_llm_runtime_returns_verified_inference_configuration(self) -> None:
+        metadata = LlmRuntimeMetadata(
+            provider="nebius",
+            model_name="test-model",
+            sampling_source="provider_default",
+        )
+        with patch(
+            "app.api.worldview.get_llm_runtime_metadata",
+            new=AsyncMock(return_value=metadata),
+        ):
+            response = self.client.get("/runtime/llm")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["provider"], "nebius")
+        self.assertEqual(response.json()["model_name"], "test-model")
+
     def test_packs_returns_expected_ids(self) -> None:
         response = self.client.get("/packs")
         self.assertEqual(response.status_code, 200)
@@ -60,7 +78,9 @@ class TestWorldviewApi(unittest.TestCase):
         self.assertEqual(response.json()["npc_ids"], ["cambridge", "heidelberg"])
 
     def test_get_artifacts_scoped_to_session_npcs(self) -> None:
-        session_id = self.client.post("/sessions", json={"npc_ids": ["cambridge", "heidelberg"]}).json()["session_id"]
+        session_id = self.client.post(
+            "/sessions", json={"npc_ids": ["cambridge", "heidelberg"]}
+        ).json()["session_id"]
         response = self.client.get(f"/sessions/{session_id}/artifacts")
         self.assertEqual(response.status_code, 200)
         pack_ids = {item["pack_id"] for item in response.json()["artifacts"]}

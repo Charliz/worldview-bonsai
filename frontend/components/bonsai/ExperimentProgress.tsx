@@ -61,6 +61,12 @@ export function ExperimentProgress({ experiment, tree }: ExperimentProgressProps
             <p className="mt-1 text-xs leading-5 text-ink/55">
               {experiment.active_selection.reason}
             </p>
+            <p className="mt-1 text-xs text-ink/40">
+              {formatCandidateCount(
+                experiment.active_selection.ranked_candidates.length ||
+                  experiment.active_selection.frontier_size,
+              )}
+            </p>
           </div>
         </div>
       ) : null}
@@ -86,6 +92,9 @@ export function ExperimentProgress({ experiment, tree }: ExperimentProgressProps
                   {step.selection.priority_score === null
                     ? ""
                     : ` | priority ${step.selection.priority_score.toFixed(2)}`}
+                  {` | ${formatCandidateCount(
+                    step.selection.ranked_candidates.length || step.selection.frontier_size,
+                  )}`}
                 </p>
                 <p className="mt-1 line-clamp-2 text-xs leading-5 text-ink/55">
                   {step.selection.reason}
@@ -114,4 +123,8 @@ function formatPolicy(policy: BonsaiExperiment["policy"]): string {
 
 function formatStopReason(reason: NonNullable<BonsaiExperiment["stop_reason"]>): string {
   return reason === "budget_exhausted" ? "Budget exhausted" : "Frontier exhausted";
+}
+
+function formatCandidateCount(count: number): string {
+  return `${count} eligible ${count === 1 ? "branch" : "branches"}`;
 }

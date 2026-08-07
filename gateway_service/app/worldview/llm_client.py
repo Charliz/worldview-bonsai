@@ -10,6 +10,7 @@ from app.core.config import (
     WORLDVIEW_HTTP_TIMEOUT_SECONDS,
     WORLDVIEW_MODEL,
 )
+from app.schemas.runtime import LlmRuntimeMetadata
 from fastapi import HTTPException
 from pydantic import BaseModel
 
@@ -23,7 +24,37 @@ def get_inference_service_url(model: str) -> str:
     return f"http://{service_name}:8000"
 
 
-def json_schema_response_format(model: type[BaseModel], *, name: str | None = None) -> dict[str, Any]:
+async def get_llm_runtime_metadata() -> LlmRuntimeMetadata:
+    inference_service_url = get_inference_service_url(WORLDVIEW_MODEL)
+    async with httpx.AsyncClient(
+        timeout=httpx.Timeout(WORLDVIEW_HTTP_TIMEOUT_SECONDS)
+    ) as client:
+        try:
+            response = await client.get(f"{inference_service_url}/metadata")
+        except httpx.ConnectError as exc:
+            raise HTTPException(
+                status_code=502, detail="Failed to connect to inference service"
+            ) from exc
+        except httpx.ReadTimeout as exc:
+            raise HTTPException(
+                status_code=504, detail="Inference service timeout"
+            ) from exc
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=502, detail="Inference service metadata unavailable"
+        )
+    try:
+        return LlmRuntimeMetadata.model_validate(response.json())
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(
+            status_code=502, detail="Inference service returned invalid metadata"
+        ) from exc
+
+
+def json_schema_response_format(
+    model: type[BaseModel], *, name: str | None = None
+) -> dict[str, Any]:
     return {
         "type": "json_schema",
         "json_schema": {
@@ -44,7 +75,9 @@ async def generate_text(
 ) -> str:
     inference_service_url = get_inference_service_url(model or WORLDVIEW_MODEL)
 
-    async with httpx.AsyncClient(timeout=httpx.Timeout(WORLDVIEW_HTTP_TIMEOUT_SECONDS)) as client:
+    async with httpx.AsyncClient(
+        timeout=httpx.Timeout(WORLDVIEW_HTTP_TIMEOUT_SECONDS)
+    ) as client:
         try:
             payload: dict[str, Any] = {
                 "message": user_prompt,
@@ -61,9 +94,13 @@ async def generate_text(
                 json=payload,
             )
         except httpx.ConnectError as exc:
-            raise HTTPException(status_code=502, detail="Failed to connect to inference service") from exc
+            raise HTTPException(
+                status_code=502, detail="Failed to connect to inference service"
+            ) from exc
         except httpx.ReadTimeout as exc:
-            raise HTTPException(status_code=504, detail="Inference service timeout") from exc
+            raise HTTPException(
+                status_code=504, detail="Inference service timeout"
+            ) from exc
 
     if response.status_code != 200:
         raise HTTPException(status_code=502, detail="Inference service error")

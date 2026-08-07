@@ -8,6 +8,7 @@ from app.schemas.worldview import (
     SessionCreateRequest,
     SessionCreateResponse,
 )
+from app.schemas.runtime import LlmRuntimeMetadata
 from app.worldview.artifact_service import (
     ArtifactValidationError,
     list_supported_packs,
@@ -15,6 +16,7 @@ from app.worldview.artifact_service import (
     session_artifact_store,
 )
 from app.worldview.session_store import session_store
+from app.worldview.llm_client import get_llm_runtime_metadata
 from fastapi import APIRouter, Depends, HTTPException
 
 router = APIRouter()
@@ -25,18 +27,35 @@ async def health() -> HealthResponse:
     return HealthResponse(status="ok")
 
 
+@router.get(
+    "/runtime/llm",
+    response_model=LlmRuntimeMetadata,
+    dependencies=[Depends(verify_token)],
+)
+async def llm_runtime() -> LlmRuntimeMetadata:
+    return await get_llm_runtime_metadata()
+
+
 @router.get("/packs", response_model=PacksResponse)
 async def packs() -> PacksResponse:
     try:
         return PacksResponse(packs=list_supported_packs())
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Failed to list packs: {exc}") from exc
+        raise HTTPException(
+            status_code=500, detail=f"Failed to list packs: {exc}"
+        ) from exc
 
 
-@router.post("/sessions", response_model=SessionCreateResponse, dependencies=[Depends(verify_token)])
+@router.post(
+    "/sessions",
+    response_model=SessionCreateResponse,
+    dependencies=[Depends(verify_token)],
+)
 async def create_session(payload: SessionCreateRequest) -> SessionCreateResponse:
     try:
-        session = session_store.create(payload.npc_ids, payload.period_hint.value if payload.period_hint else None)
+        session = session_store.create(
+            payload.npc_ids, payload.period_hint.value if payload.period_hint else None
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -72,6 +91,9 @@ async def session_artifacts(session_id: str) -> SessionArtifactsResponse:
                 "teaser": artifact.teaser,
                 "tags": artifact.tags,
             }
-            for artifact in [*artifacts, *session_artifact_store.list_for_session(session_id)]
+            for artifact in [
+                *artifacts,
+                *session_artifact_store.list_for_session(session_id),
+            ]
         ],
     )

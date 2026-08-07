@@ -61,6 +61,15 @@ class BonsaiSearchScoreComponents(BaseModel):
     corpus_resonance: float = Field(ge=0.0, le=1.0)
 
 
+class BonsaiSearchCandidateScore(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    node_id: str
+    depth: int = Field(ge=0)
+    priority_score: float | None = Field(default=None, ge=0.0, le=1.0)
+    components: BonsaiSearchScoreComponents | None = None
+
+
 class BonsaiSearchSuggestion(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -70,4 +79,5 @@ class BonsaiSearchSuggestion(BaseModel):
     frontier_size: int = Field(ge=0)
     priority_score: float | None = Field(default=None, ge=0.0, le=1.0)
     components: BonsaiSearchScoreComponents | None = None
+    ranked_candidates: list[BonsaiSearchCandidateScore] = Field(default_factory=list)
     reason: str

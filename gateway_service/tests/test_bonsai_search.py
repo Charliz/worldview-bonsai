@@ -64,6 +64,10 @@ class TestBonsaiSearch(unittest.TestCase):
             self.assertEqual(suggestion.frontier_size, 1)
             self.assertIsNone(suggestion.priority_score)
             self.assertIsNone(suggestion.components)
+            self.assertEqual(
+                [candidate.node_id for candidate in suggestion.ranked_candidates],
+                [tree.root_node_id],
+            )
 
     def test_policies_rank_the_same_master_frontier_differently(self) -> None:
         store, tree_id, children = self._evaluated_tree()
@@ -83,6 +87,20 @@ class TestBonsaiSearch(unittest.TestCase):
         self.assertIsNone(breadth.priority_score)
         self.assertEqual(tension.priority_score, 0.925)
         self.assertEqual(consensus.priority_score, 0.525)
+        self.assertEqual(
+            [candidate.node_id for candidate in tension.ranked_candidates],
+            [children[0], children[1]],
+        )
+        self.assertEqual(
+            [candidate.node_id for candidate in consensus.ranked_candidates],
+            [children[1], children[0]],
+        )
+        self.assertTrue(
+            all(
+                candidate.components is not None
+                for candidate in breadth.ranked_candidates
+            )
+        )
         assert tension.components is not None
         self.assertEqual(tension.components.master_frontier_tension, 1.0)
         self.assertEqual(tension.components.average_alignment, 0.5)
