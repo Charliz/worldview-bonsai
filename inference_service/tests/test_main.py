@@ -54,6 +54,8 @@ class TestInferenceService(unittest.TestCase):
         _, kwargs = create.call_args
         self.assertEqual(kwargs["response_format"], {"type": "json_schema"})
         self.assertEqual(kwargs["max_tokens"], 321)
+        self.assertEqual(kwargs["temperature"], 0.0)
+        self.assertEqual(kwargs["top_p"], 1.0)
 
     def test_metadata_reports_actual_runtime_configuration(self) -> None:
         response = self.client.get("/metadata")
@@ -61,8 +63,19 @@ class TestInferenceService(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["model_name"], "test-model")
         self.assertEqual(response.json()["provider"], "openai")
-        self.assertEqual(response.json()["sampling_source"], "provider_default")
-        self.assertIsNone(response.json()["temperature"])
+        self.assertEqual(response.json()["sampling_source"], "explicit")
+        self.assertEqual(response.json()["temperature"], 0.0)
+        self.assertEqual(response.json()["top_p"], 1.0)
+
+    def test_sampling_configuration_rejects_out_of_range_values(self) -> None:
+        with patch.dict(os.environ, {"TEST_SAMPLING_VALUE": "3"}):
+            with self.assertRaisesRegex(RuntimeError, "between 0.0 and 2.0"):
+                main.read_bounded_float(
+                    "TEST_SAMPLING_VALUE",
+                    default=0.0,
+                    minimum=0.0,
+                    maximum=2.0,
+                )
 
 
 if __name__ == "__main__":

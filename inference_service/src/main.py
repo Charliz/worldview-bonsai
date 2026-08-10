@@ -14,6 +14,24 @@ app = FastAPI()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+
+def read_bounded_float(
+    name: str,
+    *,
+    default: float,
+    minimum: float,
+    maximum: float,
+) -> float:
+    raw_value = os.getenv(name, str(default))
+    try:
+        value = float(raw_value)
+    except ValueError as exc:
+        raise RuntimeError(f"{name} must be a number") from exc
+    if not minimum <= value <= maximum:
+        raise RuntimeError(f"{name} must be between {minimum} and {maximum}")
+    return value
+
+
 # Set API client
 client_name = os.getenv("CLIENT_NAME")
 if client_name == "nebius":
@@ -28,6 +46,18 @@ else:
 
 # Set model name
 model_name = os.getenv("MODEL_NAME")
+temperature = read_bounded_float(
+    "LLM_TEMPERATURE",
+    default=0.0,
+    minimum=0.0,
+    maximum=2.0,
+)
+top_p = read_bounded_float(
+    "LLM_TOP_P",
+    default=1.0,
+    minimum=0.0,
+    maximum=1.0,
+)
 
 
 class Message(BaseModel):
@@ -61,7 +91,9 @@ async def runtime_metadata() -> RuntimeMetadata:
     return RuntimeMetadata(
         provider="nebius" if client_name == "nebius" else "openai",
         model_name=model_name or "unconfigured",
-        sampling_source="provider_default",
+        temperature=temperature,
+        top_p=top_p,
+        sampling_source="explicit",
     )
 
 
@@ -70,6 +102,8 @@ async def chat_gpt(chat_request: ChatRequest) -> ChatResponse:
     try:
         request_kwargs: dict[str, Any] = {
             "model": model_name,
+            "temperature": temperature,
+            "top_p": top_p,
             "messages": [
                 {"role": "system", "content": "You are a helpful assistant."},
                 *[

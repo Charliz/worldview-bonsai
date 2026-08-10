@@ -30,6 +30,8 @@ services:
       NEBIUS_API_KEY: ${NEBIUS_API_KEY}
       CLIENT_NAME: ${CLIENT_NAME:-}
       MODEL_NAME: ${MODEL_NAME:-openai/gpt-oss-20b}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0}
+      LLM_TOP_P: ${LLM_TOP_P:-1}
 
   gateway_service:
     build: ./gateway_service

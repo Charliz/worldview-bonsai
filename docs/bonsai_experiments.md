@@ -76,7 +76,7 @@ python3 scripts/run_bonsai_benchmark.py \
 
 Without `--yes`, an interactive terminal asks for confirmation. Non-interactive execution requires `--yes`.
 
-The runner asks the live inference service for its provider, model, and sampling configuration before starting. `--model MODEL` is an optional assertion: the run stops if the active model is different. It does not change the model running inside Docker.
+The runner asks the live inference service for its provider, model, and sampling configuration before starting. Bonsai defaults to explicit `temperature=0` and `top_p=1` so a baseline does not depend on changing provider defaults. Override them with `LLM_TEMPERATURE` and `LLM_TOP_P` only when intentionally creating a new benchmark condition. `--model MODEL` is an optional assertion: the run stops if the active model is different. It does not change the model running inside Docker.
 
 Useful controls:
 
