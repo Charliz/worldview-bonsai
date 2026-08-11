@@ -14,20 +14,23 @@ export function BonsaiMetricsPanel({ analysis, isLoading }: BonsaiMetricsPanelPr
     ["Heidelberg only", formatInteger(metrics?.heidelberg_only_survivor_count)],
     ["LLM calls", formatInteger(metrics?.total_llm_calls)],
     ["Calls saved", formatInteger(metrics?.evaluator_calls_skipped)],
+    ["Cambridge prune", formatPercent(metrics?.cambridge_prune_rate)],
+    ["Heidelberg prune", formatPercent(metrics?.heidelberg_prune_rate)],
+    ["Disagreement", formatPercent(metrics?.agent_disagreement_rate)],
     ["Max tension", formatPercent(metrics?.maximum_worldview_tension)],
   ];
 
   return (
     <dl
       className={[
-        "grid grid-cols-2 gap-x-4 gap-y-3 border-y border-black/10 py-3 sm:grid-cols-4 xl:grid-cols-7",
+        "grid grid-cols-2 gap-x-4 gap-y-3 border-y border-black/10 py-3 sm:grid-cols-3 xl:grid-cols-5",
         isLoading ? "opacity-55" : "",
       ].join(" ")}
       aria-label="Bonsai metrics"
     >
       {values.map(([label, value]) => (
         <div key={label} className="min-w-0">
-          <dt className="truncate text-xs font-semibold uppercase text-ink/40">{label}</dt>
+          <dt className="text-xs font-semibold uppercase text-ink/40">{label}</dt>
           <dd className="mt-1 text-lg font-semibold text-ink">{value}</dd>
         </div>
       ))}

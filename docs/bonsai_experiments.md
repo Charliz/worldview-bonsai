@@ -18,6 +18,19 @@ Tension First and Consensus First are **best-first frontier searches**. They sel
 
 Greedy Tension is deliberately not part of this baseline. It will be introduced as a separate policy that follows one winning lineage, then compared against these results.
 
+## Evaluator Calibration
+
+Before recording a baseline, run the fixed symmetric calibration against the live model:
+
+```bash
+cd gateway_service
+poetry run python ../scripts/run_evaluator_calibration.py
+```
+
+The calibration makes 14 evaluator calls: one clear support and one clear contradiction for each Cambridge and Heidelberg rule, plus one neutral case per agent. Support and contradiction scores are matched exactly. Neutral cases pass with any non-negative scores and a `keep` decision, while still reporting the observed scores. It uses the production prompts, structured output schema, and backend decision parser, but deliberately omits retrieval snippets so it measures rule interpretation rather than corpus coverage.
+
+Every case should pass before a baseline is recorded. This is a consistency check, not a prune quota: the evaluator is never told to target a particular prune or disagreement rate.
+
 ## Fixed Inputs
 
 `benchmarks/bonsai_seeds.json` contains ten versioned, historically translatable seed theses. The file is frozen benchmark input: editing it changes its SHA-256 fingerprint and creates a different benchmark condition.
@@ -109,6 +122,8 @@ benchmarks/results/<UTC timestamp>_<optional label>/
 - budget-exhausted and frontier-exhausted counts;
 - means for every numeric tree metric;
 - sample standard deviations when at least two completed samples exist.
+
+The tree metrics include each agent's direct prune rate and their final-decision disagreement rate. Evaluations skipped because an upstream parent was pruned are excluded from these rates.
 
 Failed runs remain visible but are excluded from numeric means. A sample standard deviation is `null` when only one completed sample exists.
 

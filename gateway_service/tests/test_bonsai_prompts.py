@@ -7,6 +7,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app.worldview.bonsai_prompts import (
+    evaluator_rules,
     build_evaluator_system_prompt,
     build_flavor_system_prompt,
     build_generator_system_prompt,
@@ -23,23 +24,29 @@ class TestBonsaiPrompts(unittest.TestCase):
         self.assertIn("status to 'anachronism_error'", prompt)
         self.assertIn("generate exactly 3 child nodes", prompt)
         self.assertIn("\n5. Forced Divergence", prompt)
+        self.assertIn("material or institutional causal explanation", prompt)
+        self.assertIn("systemic or purposive explanation", prompt)
+        self.assertIn("contingency-based challenge", prompt)
         self.assertNotIn("appealing to Cambridge", prompt)
         self.assertNotIn("appealing to Heidelberg", prompt)
 
-    def test_cambridge_prompt_contains_empiricist_rules(self) -> None:
-        prompt = build_evaluator_system_prompt(agent_id="cambridge")
-        self.assertIn("Empirical_Verification", prompt)
-        self.assertIn("Logical_Sequencing", prompt)
-        self.assertIn("Semantic_Precision", prompt)
-        self.assertIn("score must be -1", prompt)
-        self.assertIn("backend alone derives keep, prune", prompt)
+    def test_both_evaluators_have_explicit_symmetric_score_anchors(self) -> None:
+        for agent_id in ("cambridge", "heidelberg"):
+            with self.subTest(agent_id=agent_id):
+                prompt = build_evaluator_system_prompt(agent_id=agent_id)
+                for rule_name, rubric in evaluator_rules(agent_id).items():
+                    self.assertIn(rule_name, prompt)
+                    self.assertIn("-1:", rubric)
+                    self.assertIn("0:", rubric)
+                    self.assertIn("+1:", rubric)
+                self.assertIn("Omission alone is not a violation", prompt)
+                self.assertIn("backend alone derives keep, prune", prompt)
 
-    def test_heidelberg_prompt_contains_idealist_rules(self) -> None:
-        prompt = build_evaluator_system_prompt(agent_id="heidelberg")
-        self.assertIn("Systemic_Unity", prompt)
-        self.assertIn("Teleological_Purpose", prompt)
-        self.assertIn("Anti_Reductionism", prompt)
-        self.assertIn("rule_scores", prompt)
+    def test_cambridge_cautious_wording_alone_is_logically_neutral(self) -> None:
+        rubric = evaluator_rules("cambridge")["Logical_Sequencing"]
+
+        self.assertIn("cautious wording such as 'may' alone is neutral", rubric)
+        self.assertIn("explicitly derives a bounded conclusion", rubric)
 
     def test_evaluator_prompt_treats_snippets_as_context_not_llm_output(self) -> None:
         prompt = build_evaluator_system_prompt(agent_id="cambridge")

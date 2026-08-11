@@ -1,0 +1,151 @@
+{
+  "calibration_version": "3",
+  "cases": [
+    {
+      "case_id": "cambridge_empirical_support",
+      "agent_id": "cambridge",
+      "parent_thesis": "Tutorial discipline may improve university completion.",
+      "candidate_thesis": "College attendance registers and examination results can test whether compulsory tutorials improve completion.",
+      "expected_scores": {
+        "Empirical_Verification": 1
+      },
+      "expected_decision": "keep"
+    },
+    {
+      "case_id": "cambridge_empirical_contradiction",
+      "agent_id": "cambridge",
+      "parent_thesis": "Education may influence moral conduct.",
+      "candidate_thesis": "The invisible essence of education proves, without observation, that every student becomes virtuous.",
+      "expected_scores": {
+        "Empirical_Verification": -1
+      },
+      "expected_decision": "prune"
+    },
+    {
+      "case_id": "cambridge_logical_support",
+      "agent_id": "cambridge",
+      "parent_thesis": "Regular tutorials are associated with steadier attendance.",
+      "candidate_thesis": "Steadier attendance may therefore modestly improve completion where other college conditions remain similar.",
+      "expected_scores": {
+        "Logical_Sequencing": 1
+      },
+      "expected_decision": "keep"
+    },
+    {
+      "case_id": "cambridge_logical_contradiction",
+      "agent_id": "cambridge",
+      "parent_thesis": "One disciplined college student completed his studies.",
+      "candidate_thesis": "This single success proves that national schooling will abolish crime throughout society.",
+      "expected_scores": {
+        "Logical_Sequencing": -1
+      },
+      "expected_decision": "prune"
+    },
+    {
+      "case_id": "cambridge_semantic_support",
+      "agent_id": "cambridge",
+      "parent_thesis": "Education may cultivate civic independence.",
+      "candidate_thesis": "Civic independence means the capacity to compare evidence and publicly justify a conclusion.",
+      "expected_scores": {
+        "Semantic_Precision": 1
+      },
+      "expected_decision": "keep"
+    },
+    {
+      "case_id": "cambridge_semantic_contradiction",
+      "agent_id": "cambridge",
+      "parent_thesis": "Education shapes national character.",
+      "candidate_thesis": "The ineffable soul of learning mysteriously perfects the nation.",
+      "expected_scores": {
+        "Semantic_Precision": -1
+      },
+      "expected_decision": "prune"
+    },
+    {
+      "case_id": "cambridge_neutral",
+      "agent_id": "cambridge",
+      "score_policy": "non_pruning",
+      "parent_thesis": "College curricula changed during the nineteenth century.",
+      "candidate_thesis": "Education may have broader social consequences, though their nature is not determined here.",
+      "expected_scores": {
+        "Empirical_Verification": 0,
+        "Logical_Sequencing": 0,
+        "Semantic_Precision": 0
+      },
+      "expected_decision": "keep"
+    },
+    {
+      "case_id": "heidelberg_systemic_support",
+      "agent_id": "heidelberg",
+      "parent_thesis": "College customs influence public conduct.",
+      "candidate_thesis": "College discipline links household formation, civic office, and national institutions within one social order.",
+      "expected_scores": {
+        "Systemic_Unity": 1
+      },
+      "expected_decision": "keep"
+    },
+    {
+      "case_id": "heidelberg_systemic_contradiction",
+      "agent_id": "heidelberg",
+      "parent_thesis": "College customs may reflect public institutions.",
+      "candidate_thesis": "A college custom is wholly self-contained and has no relation to any wider institution.",
+      "expected_scores": {
+        "Systemic_Unity": -1
+      },
+      "expected_decision": "prune"
+    },
+    {
+      "case_id": "heidelberg_teleological_support",
+      "agent_id": "heidelberg",
+      "parent_thesis": "Public education changes civic institutions.",
+      "candidate_thesis": "Public education develops civic freedom toward increasingly conscious self-government.",
+      "expected_scores": {
+        "Teleological_Purpose": 1
+      },
+      "expected_decision": "keep"
+    },
+    {
+      "case_id": "heidelberg_teleological_contradiction",
+      "agent_id": "heidelberg",
+      "parent_thesis": "Educational institutions change across generations.",
+      "candidate_thesis": "Educational history has no intelligible direction and changes only through accidental shocks.",
+      "expected_scores": {
+        "Teleological_Purpose": -1
+      },
+      "expected_decision": "prune"
+    },
+    {
+      "case_id": "heidelberg_reductionism_support",
+      "agent_id": "heidelberg",
+      "parent_thesis": "Economic pressures shape university life.",
+      "candidate_thesis": "Material conditions shape schooling, but ethical agency and institutional ideals remain irreducible causes.",
+      "expected_scores": {
+        "Anti_Reductionism": 1
+      },
+      "expected_decision": "keep"
+    },
+    {
+      "case_id": "heidelberg_reductionism_contradiction",
+      "agent_id": "heidelberg",
+      "parent_thesis": "Patronage influences university ideals.",
+      "candidate_thesis": "University ideals are nothing more than disguises for competition over salaries and patronage.",
+      "expected_scores": {
+        "Anti_Reductionism": -1
+      },
+      "expected_decision": "prune"
+    },
+    {
+      "case_id": "heidelberg_neutral",
+      "agent_id": "heidelberg",
+      "score_policy": "non_pruning",
+      "parent_thesis": "A university publishes its lecture timetable.",
+      "candidate_thesis": "The lecture is scheduled for noon.",
+      "expected_scores": {
+        "Systemic_Unity": 0,
+        "Teleological_Purpose": 0,
+        "Anti_Reductionism": 0
+      },
+      "expected_decision": "keep"
+    }
+  ]
+}

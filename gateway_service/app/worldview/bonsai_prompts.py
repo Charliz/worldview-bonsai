@@ -4,15 +4,39 @@ from app.worldview.bonsai_retrieval import RetrievedSnippet
 
 
 CAMBRIDGE_RULES = {
-    "Empirical_Verification": "Any claim about the material world or society must rely on observable facts or historical data, not abstract assumptions.",
-    "Logical_Sequencing": "Conclusions must follow cautiously from preceding premises. Prune massive logical leaps.",
-    "Semantic_Precision": "Language must be exact. Prune metaphysical, emotional, or highly abstract phrasing.",
+    "Empirical_Verification": (
+        "-1: A material or social claim explicitly rests on unobservable assumption alone. "
+        "0: The claim is not empirical, or relevant historical support is unavailable. "
+        "+1: The claim uses observable reasoning or directly relevant historical context."
+    ),
+    "Logical_Sequencing": (
+        "-1: The conclusion makes a major unsupported leap beyond the parent thesis or stated cause. "
+        "0: No explicit inference connects the candidate to the parent; cautious wording such as 'may' alone is neutral. "
+        "+1: The candidate explicitly derives a bounded conclusion from the parent thesis or stated premises."
+    ),
+    "Semantic_Precision": (
+        "-1: The central claim depends on vague metaphysical, emotional, or undefined abstractions. "
+        "0: The claim is understandable but too general to assess precisely. "
+        "+1: The central terms and causal claim are concrete and unambiguous."
+    ),
 }
 
 HEIDELBERG_RULES = {
-    "Systemic_Unity": "Every specific event must logically connect to a broader, unifying philosophical principle.",
-    "Teleological_Purpose": "History and society are moving toward a higher realization. Prune claims that history is purely driven by random chance or blind mechanics.",
-    "Anti_Reductionism": "Prune claims that attempt to explain complex human, societal, or spiritual phenomena purely as a byproduct of material or economic transactions.",
+    "Systemic_Unity": (
+        "-1: The branch explicitly treats an institution or event as wholly self-contained. "
+        "0: It makes no clear claim about a relationship to a broader structure. "
+        "+1: It connects the specific event to a coherent institutional, historical, or philosophical whole."
+    ),
+    "Teleological_Purpose": (
+        "-1: Development is explicitly aimless, accidental, or only a blind mechanism. "
+        "0: The branch makes no relevant claim about historical direction. "
+        "+1: It describes an intelligible direction, development, or higher realization."
+    ),
+    "Anti_Reductionism": (
+        "-1: Human or institutional life is reduced entirely to material or economic mechanics. "
+        "0: The branch neither reduces the phenomenon nor identifies an irreducible dimension. "
+        "+1: It preserves irreducible agency, ethical purpose, culture, institutions, or spirit."
+    ),
 }
 
 
@@ -26,10 +50,11 @@ def build_generator_system_prompt() -> str:
         "2. The lexicon Translation: You must translate the user's modern ideas into the institutional, philosophical, and social lexicon of 19th-century academia. (e.g., map 'corporate grind' to 'utilitarian drudgery' or 'industrial mechanical labor').\n"
         "3. BM25 Optimization: Generate 3 to 5 isolated keywords (unigrams or bigrams only, no full phrases) capturing the 19th-century terminology for backend retrieval.\n"
         "4. Anachronism Guardrail: If the user's seed relies on post-1950 technology that cannot be mapped to a 19th-century equivalent (e.g., 'smartphones', 'internet'), set the status to 'anachronism_error' and write an error message asking the user to reframe the concept.\n"
-        "5. Forced Divergence: To ensure a robust algorithm, the 3 nodes MUST take different logical paths:\n"
-        "Node 1: An empirical or material analysis.\n"
-        "Node 2: A theoretical, philosophical, or systemic analysis.\n"
-        "Node 3: A direct counter-argument or critical limitation of the thesis."
+        "5. Forced Divergence: To ensure a robust algorithm, the 3 nodes MUST state different causal structures clearly enough to evaluate.\n"
+        "Node 1: A concrete material or institutional causal explanation.\n"
+        "Node 2: A systemic or purposive explanation connecting the subject to a broader whole.\n"
+        "Node 3: A contingency-based challenge to causal necessity or sufficiency.\n"
+        "Do not mention evaluators, worldview rules, or desired evaluation results."
     )
 
 
@@ -53,17 +78,26 @@ def evaluator_rules(agent_id: str) -> dict[str, str]:
 
 def build_evaluator_system_prompt(*, agent_id: str) -> str:
     rules = evaluator_rules(agent_id)
-    rule_block = "\n".join(f"- {name}: {description}" for name, description in rules.items())
-    worldview = "Empiricist Cambridge evaluator" if agent_id == "cambridge" else "Idealist Heidelberg evaluator"
+    rule_block = "\n".join(
+        f"- {name}: {description}" for name, description in rules.items()
+    )
+    worldview = (
+        "Empiricist Cambridge evaluator"
+        if agent_id == "cambridge"
+        else "Idealist Heidelberg evaluator"
+    )
     return (
         f"You are the {worldview} in Project Bonsai. "
         "Score how the candidate branch meets each of your three worldview rules. "
-        "Use the retrieved SNIPPET_TEXT only as historical context; do not invent evidence or factual claims. "
+        "Judge the candidate's actual claim and its relationship to the parent, not compatible vocabulary. "
+        "Use SNIPPET_TEXT only for historical context and empirical grounding; do not invent evidence or factual claims. "
+        "Weak or missing snippets do not erase an explicit logical or philosophical conflict in the thesis. "
         "Return strict JSON only with exactly two top-level fields: rule_scores and reason. "
         "rule_scores must contain each listed rule exactly once. "
         "For every rule return rule, score, and reason. "
-        "score must be -1 when the branch violates the rule, 0 when neutral or context is insufficient, "
-        "and 1 when the branch satisfies the rule. "
+        "Use -1 only for a recognizable contradiction, 0 for a genuinely neutral, inapplicable, or underdetermined case, "
+        "and 1 only for recognizable support. Omission alone is not a violation. "
+        "Do not target a desired score distribution or pruning rate. "
         "Each rule reason and the overall reason must be at most 15 words. "
         "Do not return agent_id, decision, alignment_score, corpus_resonance, evidence_snippet, or skipped. "
         "The backend alone derives keep, prune, alignment, resonance, and upstream skipped state.\n\n"

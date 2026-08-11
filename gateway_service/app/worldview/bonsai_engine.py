@@ -58,7 +58,9 @@ class BonsaiEngine:
     ) -> None:
         self.state_store = state_store or bonsai_state_store
         self.retrieval_store = retrieval_store or KeywordRetrievalStore()
-        self.bonsai_retrieval = BonsaiRetrievalService(retrieval_store=self.retrieval_store)
+        self.bonsai_retrieval = BonsaiRetrievalService(
+            retrieval_store=self.retrieval_store
+        )
         self.generator = generator
 
     async def grow(
@@ -78,7 +80,9 @@ class BonsaiEngine:
         if parent.children_ids:
             raise ValueError("Node has already been expanded")
 
-        generator_result = await self._generate_child_nodes(parent_thesis=parent.thesis, depth=parent.depth)
+        generator_result = await self._generate_child_nodes(
+            parent_thesis=parent.thesis, depth=parent.depth
+        )
         if generator_result.status == "anachronism_error":
             return BonsaiGrowResult(
                 created_node_ids=[],
@@ -112,20 +116,28 @@ class BonsaiEngine:
             error_message=None,
         )
 
-    async def evaluate_nodes(self, *, session_id: str, tree_id: str, node_ids: list[str]) -> None:
+    async def evaluate_nodes(
+        self, *, session_id: str, tree_id: str, node_ids: list[str]
+    ) -> None:
         try:
             await asyncio.gather(
                 *[
-                    self._evaluate_node(session_id=session_id, tree_id=tree_id, node_id=node_id)
+                    self._evaluate_node(
+                        session_id=session_id, tree_id=tree_id, node_id=node_id
+                    )
                     for node_id in node_ids
                 ]
             )
         except Exception as exc:  # pragma: no cover - defensive logging path
             logger.warning("bonsai_evaluation_failed tree_id=%s error=%s", tree_id, exc)
-            self.state_store.mark_evaluation_failed(session_id=session_id, tree_id=tree_id, error=str(exc))
+            self.state_store.mark_evaluation_failed(
+                session_id=session_id, tree_id=tree_id, error=str(exc)
+            )
             return
 
-        self.state_store.mark_evaluation_complete(session_id=session_id, tree_id=tree_id)
+        self.state_store.mark_evaluation_complete(
+            session_id=session_id, tree_id=tree_id
+        )
 
     async def _generate_child_nodes(
         self,
@@ -136,13 +148,17 @@ class BonsaiEngine:
         raw = await self.generator(
             build_generator_system_prompt(),
             build_generator_user_prompt(parent_thesis=parent_thesis, depth=depth),
-            response_format=json_schema_response_format(GeneratorResultSchema, name="GeneratorResult"),
+            response_format=json_schema_response_format(
+                GeneratorResultSchema, name="GeneratorResult"
+            ),
             max_tokens=700,
         )
         parsed = _parse_json_object(raw)
         return GeneratorResultSchema.model_validate(parsed).root
 
-    async def _evaluate_node(self, *, session_id: str, tree_id: str, node_id: str) -> None:
+    async def _evaluate_node(
+        self, *, session_id: str, tree_id: str, node_id: str
+    ) -> None:
         tree = self.state_store.get_tree(session_id=session_id, tree_id=tree_id)
         if tree is None:
             raise ValueError("Tree not found")
@@ -153,7 +169,9 @@ class BonsaiEngine:
         if node.parent_id is None:
             return
 
-        parent = next((item for item in tree.nodes if item.node_id == node.parent_id), None)
+        parent = next(
+            (item for item in tree.nodes if item.node_id == node.parent_id), None
+        )
         if parent is None:
             raise ValueError("Parent node not found")
 
@@ -230,10 +248,12 @@ class BonsaiEngine:
                 candidate_thesis=candidate_thesis,
                 retrieved_snippets=retrieved_snippets,
             ),
-            response_format=json_schema_response_format(EvaluatorResult, name="EvaluatorResult"),
+            response_format=json_schema_response_format(
+                EvaluatorResult, name="EvaluatorResult"
+            ),
             max_tokens=500,
         )
-        evaluation = self._parse_evaluation(
+        evaluation = parse_agent_evaluation(
             agent_id=agent_id,
             raw=raw,
             corpus_resonance=corpus_resonance,
@@ -244,46 +264,6 @@ class BonsaiEngine:
             node_id=candidate_node_id,
             agent_id=agent_id,
             evaluation=evaluation,
-        )
-
-    @staticmethod
-    def _parse_evaluation(
-        *,
-        agent_id: AgentId,
-        raw: str,
-        corpus_resonance: float = 0.0,
-    ) -> AgentEvaluation:
-        result = EvaluatorResult.model_validate(_parse_json_object(raw))
-        expected_rules = evaluator_rules(agent_id)
-        scores_by_rule = {item.rule: item for item in result.rule_scores}
-        if set(scores_by_rule) != set(expected_rules):
-            raise ValueError(f"Evaluator must score each {agent_id} rule exactly once")
-
-        ordered_scores = [
-            AgentRuleScore(
-                rule=rule,
-                score=scores_by_rule[rule].score,
-                reason=_truncate_words(scores_by_rule[rule].reason, limit=15),
-            )
-            for rule in expected_rules
-        ]
-        alignment_score = round(
-            sum(item.score for item in ordered_scores) / len(ordered_scores),
-            6,
-        )
-        decision = (
-            EvaluationDecision.prune
-            if any(item.score == -1 for item in ordered_scores)
-            else EvaluationDecision.keep
-        )
-
-        return AgentEvaluation(
-            agent_id=agent_id,
-            decision=decision,
-            alignment_score=alignment_score,
-            rule_scores=ordered_scores,
-            corpus_resonance=corpus_resonance,
-            reason=_truncate_words(result.reason, limit=15),
         )
 
 
@@ -302,6 +282,46 @@ def _truncate_words(value: str, *, limit: int) -> str:
     if not cleaned:
         raise ValueError("Evaluator reason cannot be empty")
     return " ".join(cleaned.split()[:limit])
+
+
+def parse_agent_evaluation(
+    *,
+    agent_id: AgentId,
+    raw: str,
+    corpus_resonance: float = 0.0,
+) -> AgentEvaluation:
+    result = EvaluatorResult.model_validate(_parse_json_object(raw))
+    expected_rules = evaluator_rules(agent_id)
+    scores_by_rule = {item.rule: item for item in result.rule_scores}
+    if set(scores_by_rule) != set(expected_rules):
+        raise ValueError(f"Evaluator must score each {agent_id} rule exactly once")
+
+    ordered_scores = [
+        AgentRuleScore(
+            rule=rule,
+            score=scores_by_rule[rule].score,
+            reason=_truncate_words(scores_by_rule[rule].reason, limit=15),
+        )
+        for rule in expected_rules
+    ]
+    alignment_score = round(
+        sum(item.score for item in ordered_scores) / len(ordered_scores),
+        6,
+    )
+    decision = (
+        EvaluationDecision.prune
+        if any(item.score == -1 for item in ordered_scores)
+        else EvaluationDecision.keep
+    )
+
+    return AgentEvaluation(
+        agent_id=agent_id,
+        decision=decision,
+        alignment_score=alignment_score,
+        rule_scores=ordered_scores,
+        corpus_resonance=corpus_resonance,
+        reason=_truncate_words(result.reason, limit=15),
+    )
 
 
 bonsai_engine = BonsaiEngine()

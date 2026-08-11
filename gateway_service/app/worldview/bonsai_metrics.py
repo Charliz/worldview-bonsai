@@ -2,8 +2,17 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from app.schemas.bonsai import AgentEvaluation, BonsaiNode, BonsaiTree, EvaluationDecision
-from app.schemas.bonsai_analysis import BonsaiAnalysis, BonsaiNodeMetrics, BonsaiTreeMetrics
+from app.schemas.bonsai import (
+    AgentEvaluation,
+    BonsaiNode,
+    BonsaiTree,
+    EvaluationDecision,
+)
+from app.schemas.bonsai_analysis import (
+    BonsaiAnalysis,
+    BonsaiNodeMetrics,
+    BonsaiTreeMetrics,
+)
 from app.worldview.bonsai_retrieval import meaningful_terms
 
 
@@ -18,42 +27,45 @@ def analyze_bonsai_tree(tree: BonsaiTree) -> BonsaiAnalysis:
     node_metrics = [
         calculate_node_metrics(
             node=node,
-            siblings=siblings_by_parent.get(node.parent_id, []) if node.parent_id else [],
+            siblings=(
+                siblings_by_parent.get(node.parent_id, []) if node.parent_id else []
+            ),
         )
         for node in tree.nodes
     ]
     metrics_by_id = {metrics.node_id: metrics for metrics in node_metrics}
 
-    generated_nodes = [
-        node
-        for node in tree.nodes
-        if node.node_id != tree.root_node_id
-    ]
+    generated_nodes = [node for node in tree.nodes if node.node_id != tree.root_node_id]
     settled_nodes = [
         node
         for node in generated_nodes
-        if node.evaluations.cambridge is not None and node.evaluations.heidelberg is not None
+        if node.evaluations.cambridge is not None
+        and node.evaluations.heidelberg is not None
     ]
 
     master_survivors = [
         node
         for node in settled_nodes
-        if _is_kept(node.evaluations.cambridge) and _is_kept(node.evaluations.heidelberg)
+        if _is_kept(node.evaluations.cambridge)
+        and _is_kept(node.evaluations.heidelberg)
     ]
     cambridge_only = [
         node
         for node in settled_nodes
-        if _is_kept(node.evaluations.cambridge) and not _is_kept(node.evaluations.heidelberg)
+        if _is_kept(node.evaluations.cambridge)
+        and not _is_kept(node.evaluations.heidelberg)
     ]
     heidelberg_only = [
         node
         for node in settled_nodes
-        if not _is_kept(node.evaluations.cambridge) and _is_kept(node.evaluations.heidelberg)
+        if not _is_kept(node.evaluations.cambridge)
+        and _is_kept(node.evaluations.heidelberg)
     ]
     rejected_by_both = [
         node
         for node in settled_nodes
-        if not _is_kept(node.evaluations.cambridge) and not _is_kept(node.evaluations.heidelberg)
+        if not _is_kept(node.evaluations.cambridge)
+        and not _is_kept(node.evaluations.heidelberg)
     ]
 
     all_evaluations = [
@@ -70,6 +82,22 @@ def analyze_bonsai_tree(tree: BonsaiTree) -> BonsaiAnalysis:
         evaluation.decision == EvaluationDecision.skipped
         for evaluation in all_evaluations
     )
+    cambridge_decisions = [
+        decision
+        for node in generated_nodes
+        if (decision := _direct_decision(node.evaluations.cambridge)) is not None
+    ]
+    heidelberg_decisions = [
+        decision
+        for node in generated_nodes
+        if (decision := _direct_decision(node.evaluations.heidelberg)) is not None
+    ]
+    paired_decisions = [
+        (cambridge, heidelberg)
+        for node in generated_nodes
+        if (cambridge := _direct_decision(node.evaluations.cambridge)) is not None
+        and (heidelberg := _direct_decision(node.evaluations.heidelberg)) is not None
+    ]
     generator_calls_made = sum(bool(node.children_ids) for node in tree.nodes)
     total_llm_calls = generator_calls_made + evaluator_calls_made
 
@@ -92,14 +120,39 @@ def analyze_bonsai_tree(tree: BonsaiTree) -> BonsaiAnalysis:
             cambridge_only_survivor_count=len(cambridge_only),
             heidelberg_only_survivor_count=len(heidelberg_only),
             rejected_by_both_count=len(rejected_by_both),
-            maximum_master_depth=max((node.depth for node in master_survivors), default=0),
+            maximum_master_depth=max(
+                (node.depth for node in master_survivors), default=0
+            ),
             generator_calls_made=generator_calls_made,
             evaluator_calls_made=evaluator_calls_made,
             evaluator_calls_skipped=evaluator_calls_skipped,
             total_llm_calls=total_llm_calls,
+            cambridge_prune_rate=_rate(
+                sum(
+                    decision == EvaluationDecision.prune
+                    for decision in cambridge_decisions
+                ),
+                len(cambridge_decisions),
+            ),
+            heidelberg_prune_rate=_rate(
+                sum(
+                    decision == EvaluationDecision.prune
+                    for decision in heidelberg_decisions
+                ),
+                len(heidelberg_decisions),
+            ),
+            agent_disagreement_rate=_rate(
+                sum(
+                    cambridge != heidelberg
+                    for cambridge, heidelberg in paired_decisions
+                ),
+                len(paired_decisions),
+            ),
             average_worldview_tension=_rounded(average_tension),
             maximum_worldview_tension=_rounded(maximum_tension),
-            tension_per_llm_call=_rounded(tension_sum / total_llm_calls) if total_llm_calls else 0.0,
+            tension_per_llm_call=(
+                _rounded(tension_sum / total_llm_calls) if total_llm_calls else 0.0
+            ),
         ),
     )
 
@@ -125,7 +178,9 @@ def calculate_node_metrics(
         for evaluation in (cambridge, heidelberg)
         if evaluation is not None and evaluation.corpus_resonance is not None
     ]
-    corpus_resonance = _rounded(sum(resonances) / len(resonances)) if resonances else None
+    corpus_resonance = (
+        _rounded(sum(resonances) / len(resonances)) if resonances else None
+    )
 
     return BonsaiNodeMetrics(
         node_id=node.node_id,
@@ -149,8 +204,20 @@ def _is_kept(evaluation: AgentEvaluation | None) -> bool:
     return evaluation is not None and evaluation.decision == EvaluationDecision.keep
 
 
+def _direct_decision(evaluation: AgentEvaluation | None) -> EvaluationDecision | None:
+    if evaluation is None or evaluation.decision == EvaluationDecision.skipped:
+        return None
+    return evaluation.decision
+
+
+def _rate(numerator: int, denominator: int) -> float:
+    return _rounded(numerator / denominator) if denominator else 0.0
+
+
 def _novelty(*, node: BonsaiNode, siblings: list[BonsaiNode]) -> float:
-    other_siblings = [sibling for sibling in siblings if sibling.node_id != node.node_id]
+    other_siblings = [
+        sibling for sibling in siblings if sibling.node_id != node.node_id
+    ]
     if not other_siblings:
         return 1.0
 

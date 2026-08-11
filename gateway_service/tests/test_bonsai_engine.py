@@ -14,7 +14,7 @@ from app.schemas.bonsai import (
     EvaluationDecision,
     GeneratedChildNode,
 )
-from app.worldview.bonsai_engine import BonsaiEngine
+from app.worldview.bonsai_engine import BonsaiEngine, parse_agent_evaluation
 from app.worldview.bonsai_state import BonsaiStateStore
 
 
@@ -80,10 +80,14 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
                 '"bm25_keywords":["rank","station","classical education"]},'
                 '{"display_text":"Mechanical instruction may narrow education to industrial utility.",'
                 '"bm25_keywords":["mechanical instruction","industry","utility"]}'
-                ']}'
+                "]}"
             )
 
-        engine = BonsaiEngine(state_store=store, retrieval_store=FakeRetrievalStore(), generator=fake_generator)
+        engine = BonsaiEngine(
+            state_store=store,
+            retrieval_store=FakeRetrievalStore(),
+            generator=fake_generator,
+        )
         result = await engine.grow(
             session_id="s1",
             tree_id=tree.tree_id,
@@ -97,12 +101,19 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
         assert updated is not None
         self.assertEqual(len(updated.nodes), 4)
         self.assertEqual(updated.nodes[0].thesis, "Root thesis")
-        self.assertEqual(updated.nodes[1].thesis, "College discipline trains obedience through daily instruction.")
-        self.assertEqual(updated.nodes[1].bm25_keywords, ["discipline", "college", "instruction"])
+        self.assertEqual(
+            updated.nodes[1].thesis,
+            "College discipline trains obedience through daily instruction.",
+        )
+        self.assertEqual(
+            updated.nodes[1].bm25_keywords, ["discipline", "college", "instruction"]
+        )
 
     async def test_grow_anachronism_error_does_not_add_children(self) -> None:
         store = BonsaiStateStore()
-        tree = store.create_tree(session_id="s1", seed_thesis="TikTok algorithms shape attention.")
+        tree = store.create_tree(
+            session_id="s1", seed_thesis="TikTok algorithms shape attention."
+        )
 
         async def fake_generator(*args, **kwargs):
             return (
@@ -111,7 +122,11 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
                 '"child_nodes":[]}'
             )
 
-        engine = BonsaiEngine(state_store=store, retrieval_store=FakeRetrievalStore(), generator=fake_generator)
+        engine = BonsaiEngine(
+            state_store=store,
+            retrieval_store=FakeRetrievalStore(),
+            generator=fake_generator,
+        )
         result = await engine.grow(
             session_id="s1",
             tree_id=tree.tree_id,
@@ -167,9 +182,19 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
                 decision=EvaluationDecision.prune,
                 alignment_score=0.333333,
                 rule_scores=[
-                    AgentRuleScore(rule="Empirical_Verification", score=1, reason="Uses observable context."),
-                    AgentRuleScore(rule="Logical_Sequencing", score=-1, reason="Makes a logical leap."),
-                    AgentRuleScore(rule="Semantic_Precision", score=1, reason="Uses precise terms."),
+                    AgentRuleScore(
+                        rule="Empirical_Verification",
+                        score=1,
+                        reason="Uses observable context.",
+                    ),
+                    AgentRuleScore(
+                        rule="Logical_Sequencing",
+                        score=-1,
+                        reason="Makes a logical leap.",
+                    ),
+                    AgentRuleScore(
+                        rule="Semantic_Precision", score=1, reason="Uses precise terms."
+                    ),
                 ],
                 corpus_resonance=0.0,
                 reason="Too large a leap.",
@@ -190,15 +215,25 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
             return evaluator_json("heidelberg")
 
         retrieval = FakeRetrievalStore()
-        engine = BonsaiEngine(state_store=store, retrieval_store=retrieval, generator=fake_generator)
-        await engine.evaluate_nodes(session_id="s1", tree_id=tree.tree_id, node_ids=created)
+        engine = BonsaiEngine(
+            state_store=store, retrieval_store=retrieval, generator=fake_generator
+        )
+        await engine.evaluate_nodes(
+            session_id="s1", tree_id=tree.tree_id, node_ids=created
+        )
 
-        child = store.get_node(session_id="s1", tree_id=tree.tree_id, node_id=created[0])
+        child = store.get_node(
+            session_id="s1", tree_id=tree.tree_id, node_id=created[0]
+        )
         assert child is not None
-        self.assertEqual(child.evaluations.cambridge.decision, EvaluationDecision.skipped)
+        self.assertEqual(
+            child.evaluations.cambridge.decision, EvaluationDecision.skipped
+        )
         self.assertEqual(child.evaluations.heidelberg.decision, EvaluationDecision.keep)
         self.assertEqual(len(calls), 1)
-        self.assertEqual([call[0] for call in retrieval.calls], ["heidelberg_1840_1914"])
+        self.assertEqual(
+            [call[0] for call in retrieval.calls], ["heidelberg_1840_1914"]
+        )
 
     async def test_retrieval_uses_agent_pack_ids(self) -> None:
         store = BonsaiStateStore()
@@ -213,11 +248,19 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
 
         async def fake_generator(system_prompt, *args, **kwargs):
             self.assertEqual(kwargs["response_format"]["type"], "json_schema")
-            agent_id = "cambridge" if "Empirical_Verification" in system_prompt else "heidelberg"
+            agent_id = (
+                "cambridge"
+                if "Empirical_Verification" in system_prompt
+                else "heidelberg"
+            )
             return evaluator_json(agent_id)
 
-        engine = BonsaiEngine(state_store=store, retrieval_store=retrieval, generator=fake_generator)
-        await engine.evaluate_nodes(session_id="s1", tree_id=tree.tree_id, node_ids=created)
+        engine = BonsaiEngine(
+            state_store=store, retrieval_store=retrieval, generator=fake_generator
+        )
+        await engine.evaluate_nodes(
+            session_id="s1", tree_id=tree.tree_id, node_ids=created
+        )
 
         pack_ids = {call[0] for call in retrieval.calls}
         self.assertEqual(pack_ids, {"cambridge_1820_1914", "heidelberg_1840_1914"})
@@ -238,8 +281,14 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
         async def fake_generator(*args, **kwargs):
             return "not json"
 
-        engine = BonsaiEngine(state_store=store, retrieval_store=FakeRetrievalStore(), generator=fake_generator)
-        await engine.evaluate_nodes(session_id="s1", tree_id=tree.tree_id, node_ids=created)
+        engine = BonsaiEngine(
+            state_store=store,
+            retrieval_store=FakeRetrievalStore(),
+            generator=fake_generator,
+        )
+        await engine.evaluate_nodes(
+            session_id="s1", tree_id=tree.tree_id, node_ids=created
+        )
 
         updated = store.get_tree(session_id="s1", tree_id=tree.tree_id)
         assert updated is not None
@@ -248,7 +297,7 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
 
     def test_evaluator_rejects_backend_owned_fields_from_llm(self) -> None:
         with self.assertRaises(ValueError):
-            BonsaiEngine._parse_evaluation(
+            parse_agent_evaluation(
                 agent_id="cambridge",
                 raw=json.dumps(
                     {
@@ -259,7 +308,7 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
             )
 
     def test_evaluator_derives_keep_and_alignment_from_rule_scores(self) -> None:
-        evaluation = BonsaiEngine._parse_evaluation(
+        evaluation = parse_agent_evaluation(
             agent_id="cambridge",
             raw=evaluator_json("cambridge", scores=(1, 0, 1)),
             corpus_resonance=0.75,
@@ -268,10 +317,12 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(evaluation.decision, EvaluationDecision.keep)
         self.assertEqual(evaluation.alignment_score, 0.666667)
         self.assertEqual(evaluation.corpus_resonance, 0.75)
-        self.assertEqual([item.rule for item in evaluation.rule_scores], AGENT_RULES["cambridge"])
+        self.assertEqual(
+            [item.rule for item in evaluation.rule_scores], AGENT_RULES["cambridge"]
+        )
 
     def test_evaluator_derives_prune_when_any_rule_score_is_negative(self) -> None:
-        evaluation = BonsaiEngine._parse_evaluation(
+        evaluation = parse_agent_evaluation(
             agent_id="heidelberg",
             raw=evaluator_json("heidelberg", scores=(1, -1, 1)),
         )
@@ -281,7 +332,7 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
 
     def test_evaluator_rejects_wrong_agent_rule_set(self) -> None:
         with self.assertRaisesRegex(ValueError, "must score each cambridge rule"):
-            BonsaiEngine._parse_evaluation(
+            parse_agent_evaluation(
                 agent_id="cambridge",
                 raw=evaluator_json("heidelberg"),
             )

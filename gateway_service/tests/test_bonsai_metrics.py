@@ -63,7 +63,9 @@ def skipped(agent_id: str) -> AgentEvaluation:
 class TestBonsaiMetrics(unittest.TestCase):
     def test_root_only_tree_has_zero_cost_and_full_novelty(self) -> None:
         store = BonsaiStateStore()
-        tree = store.create_tree(session_id="s1", seed_thesis="Education shapes civic judgment.")
+        tree = store.create_tree(
+            session_id="s1", seed_thesis="Education shapes civic judgment."
+        )
 
         analysis = analyze_bonsai_tree(tree)
 
@@ -74,11 +76,16 @@ class TestBonsaiMetrics(unittest.TestCase):
         self.assertIsNone(analysis.node_metrics[0].worldview_tension)
         self.assertEqual(analysis.tree_metrics.generated_node_count, 0)
         self.assertEqual(analysis.tree_metrics.total_llm_calls, 0)
+        self.assertEqual(analysis.tree_metrics.cambridge_prune_rate, 0.0)
+        self.assertEqual(analysis.tree_metrics.heidelberg_prune_rate, 0.0)
+        self.assertEqual(analysis.tree_metrics.agent_disagreement_rate, 0.0)
         self.assertEqual(analysis.tree_metrics.average_worldview_tension, 0.0)
 
     def test_global_tension_normalizes_full_negative_to_positive_range(self) -> None:
         store = BonsaiStateStore()
-        tree = store.create_tree(session_id="s1", seed_thesis="Education shapes civic judgment.")
+        tree = store.create_tree(
+            session_id="s1", seed_thesis="Education shapes civic judgment."
+        )
         _, children = store.add_children(
             session_id="s1",
             tree_id=tree.tree_id,
@@ -111,7 +118,9 @@ class TestBonsaiMetrics(unittest.TestCase):
 
     def test_tree_metrics_measure_survival_tension_and_call_cost(self) -> None:
         store = BonsaiStateStore()
-        tree = store.create_tree(session_id="s1", seed_thesis="Education shapes civic judgment.")
+        tree = store.create_tree(
+            session_id="s1", seed_thesis="Education shapes civic judgment."
+        )
         _, children = store.add_children(
             session_id="s1",
             tree_id=tree.tree_id,
@@ -189,6 +198,9 @@ class TestBonsaiMetrics(unittest.TestCase):
         self.assertEqual(metrics.evaluator_calls_made, 7)
         self.assertEqual(metrics.evaluator_calls_skipped, 1)
         self.assertEqual(metrics.total_llm_calls, 9)
+        self.assertEqual(metrics.cambridge_prune_rate, 0.25)
+        self.assertEqual(metrics.heidelberg_prune_rate, 0.666667)
+        self.assertEqual(metrics.agent_disagreement_rate, 0.333333)
         self.assertEqual(metrics.average_worldview_tension, 0.111111)
         self.assertEqual(metrics.maximum_worldview_tension, 0.166667)
         self.assertEqual(metrics.tension_per_llm_call, 0.037037)
@@ -205,7 +217,9 @@ class TestBonsaiMetrics(unittest.TestCase):
 
     def test_analysis_is_deterministic_and_does_not_mutate_tree(self) -> None:
         store = BonsaiStateStore()
-        tree = store.create_tree(session_id="s1", seed_thesis="Universities shape civic judgment.")
+        tree = store.create_tree(
+            session_id="s1", seed_thesis="Universities shape civic judgment."
+        )
         before = tree.model_dump()
 
         first = analyze_bonsai_tree(tree)
