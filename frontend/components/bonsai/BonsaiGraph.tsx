@@ -3,7 +3,6 @@
 import { useEffect, useMemo } from "react";
 import {
   Background,
-  Controls,
   MiniMap,
   ReactFlow,
   ReactFlowProvider,
@@ -17,6 +16,7 @@ import type { LensState } from "./visibility";
 import { computeHiddenNodeIds } from "./visibility";
 import { layoutGraph } from "./layout";
 import { BonsaiNode, type BonsaiFlowNode } from "./BonsaiNode";
+import { BonsaiGraphControls } from "./BonsaiGraphControls";
 
 type BonsaiGraphProps = {
   tree: BonsaiTree;
@@ -26,6 +26,8 @@ type BonsaiGraphProps = {
   suggestedNodeId: string | null;
   suggestedNodeLabel?: string;
   onSelectNode: (nodeId: string) => void;
+  expanded?: boolean;
+  onToggleExpanded?: () => void;
 };
 
 const nodeTypes: NodeTypes = {
@@ -48,6 +50,8 @@ function BonsaiGraphInner({
   suggestedNodeId,
   suggestedNodeLabel,
   onSelectNode,
+  expanded = false,
+  onToggleExpanded,
 }: BonsaiGraphProps) {
   const graph = useMemo(() => {
     const hidden = computeHiddenNodeIds(tree, lenses, revealedNodeIds);
@@ -80,20 +84,29 @@ function BonsaiGraphInner({
     }));
     return layoutGraph(nodes, edges);
   }, [lenses, revealedNodeIds, selectedNodeId, suggestedNodeId, suggestedNodeLabel, tree]);
-  const { fitView } = useReactFlow();
+  const { fitView, zoomIn, zoomOut } = useReactFlow();
   const layoutSignature = graph.nodes
     .map((node) => `${node.id}:${node.hidden ? "hidden" : "visible"}`)
     .join("|");
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      void fitView({ padding: 0.2, duration: 300 });
+      void fitView({ padding: expanded ? 0.12 : 0.2, duration: 300 });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [fitView, layoutSignature]);
+  }, [expanded, fitView, layoutSignature]);
+
+  const fitEntireTree = () => {
+    void fitView({ padding: expanded ? 0.12 : 0.2, duration: 300 });
+  };
 
   return (
-    <div className="h-full min-h-[520px] overflow-hidden rounded-md border border-black/10 bg-[#f7f6f0]">
+    <div
+      className={[
+        "relative h-full overflow-hidden bg-[#f7f6f0]",
+        expanded ? "min-h-0" : "min-h-[520px] rounded-md border border-black/10",
+      ].join(" ")}
+    >
       <ReactFlow
         nodes={graph.nodes}
         edges={graph.edges}
@@ -102,11 +115,19 @@ function BonsaiGraphInner({
         nodesConnectable={false}
         fitView
         fitViewOptions={{ padding: 0.2 }}
+        minZoom={0.1}
+        maxZoom={2}
         onNodeClick={(_, node) => onSelectNode(node.id)}
       >
         <Background color="#c9c9bd" gap={22} />
-        <Controls showInteractive={false} />
         <MiniMap pannable zoomable nodeStrokeWidth={3} />
+        <BonsaiGraphControls
+          expanded={expanded}
+          onFit={fitEntireTree}
+          onZoomIn={() => void zoomIn({ duration: 200 })}
+          onZoomOut={() => void zoomOut({ duration: 200 })}
+          onToggleExpanded={onToggleExpanded}
+        />
       </ReactFlow>
     </div>
   );

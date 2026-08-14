@@ -20,6 +20,7 @@ import type {
   BonsaiTree,
 } from "@/lib/types";
 import { BonsaiGraph } from "./BonsaiGraph";
+import { BonsaiGraphViewer } from "./BonsaiGraphViewer";
 import { BonsaiInspector } from "./BonsaiInspector";
 import { BonsaiMetricsPanel } from "./BonsaiMetricsPanel";
 import { BonsaiModeControl, type BonsaiMode } from "./BonsaiModeControl";
@@ -40,6 +41,7 @@ const initialLenses: LensState = {
 
 export function BonsaiApp() {
   const [mode, setMode] = useState<BonsaiMode>("cultivate");
+  const [isGraphExpanded, setIsGraphExpanded] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
 
   const [seedThesis, setSeedThesis] = useState("");
@@ -399,9 +401,17 @@ export function BonsaiApp() {
   const shownAnalysis = mode === "cultivate" ? revealedAnalysis : experimentAnalysis;
   const shownSelectedNodeId = mode === "cultivate" ? selectedNodeId : experimentSelectedNodeId;
   const shownRevealedNodeIds = mode === "cultivate" ? revealedNodeIds : experimentRevealedNodeIds;
+  const shownLenses = mode === "cultivate" ? lenses : experimentLenses;
+  const handleShownLensChange = mode === "cultivate" ? setLenses : setExperimentLenses;
+  const handleShownNodeSelect = mode === "cultivate" ? setSelectedNodeId : setExperimentSelectedNodeId;
+  const shownSuggestedNodeId =
+    mode === "cultivate" ? suggestion?.node_id ?? null : highlightedExperimentNodeId;
+  const shownSuggestedNodeLabel =
+    mode === "experiment" ? "Selected by the experiment policy" : undefined;
 
   return (
-    <main className="min-h-screen bg-parchment text-ink">
+    <>
+      <main className="min-h-screen bg-parchment text-ink">
       <div className="mx-auto flex min-h-screen max-w-[1560px] flex-col px-4 py-4 md:px-6">
         <header className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
@@ -487,18 +497,13 @@ export function BonsaiApp() {
                   />
                   <BonsaiGraph
                     tree={shownTree}
-                    lenses={mode === "cultivate" ? lenses : experimentLenses}
+                    lenses={shownLenses}
                     revealedNodeIds={shownRevealedNodeIds}
                     selectedNodeId={shownSelectedNodeId}
-                    suggestedNodeId={
-                      mode === "cultivate" ? suggestion?.node_id ?? null : highlightedExperimentNodeId
-                    }
-                    suggestedNodeLabel={
-                      mode === "experiment" ? "Selected by the experiment policy" : undefined
-                    }
-                    onSelectNode={
-                      mode === "cultivate" ? setSelectedNodeId : setExperimentSelectedNodeId
-                    }
+                    suggestedNodeId={shownSuggestedNodeId}
+                    suggestedNodeLabel={shownSuggestedNodeLabel}
+                    onSelectNode={handleShownNodeSelect}
+                    onToggleExpanded={() => setIsGraphExpanded(true)}
                   />
                 </>
               ) : (
@@ -530,7 +535,24 @@ export function BonsaiApp() {
           </section>
         </div>
       </div>
-    </main>
+      </main>
+
+      {isGraphExpanded && shownTree ? (
+        <BonsaiGraphViewer
+          sessionId={sessionId}
+          tree={shownTree}
+          analysis={shownAnalysis}
+          lenses={shownLenses}
+          revealedNodeIds={shownRevealedNodeIds}
+          selectedNodeId={shownSelectedNodeId}
+          suggestedNodeId={shownSuggestedNodeId}
+          suggestedNodeLabel={shownSuggestedNodeLabel}
+          onSelectNode={handleShownNodeSelect}
+          onLensChange={handleShownLensChange}
+          onClose={() => setIsGraphExpanded(false)}
+        />
+      ) : null}
+    </>
   );
 }
 

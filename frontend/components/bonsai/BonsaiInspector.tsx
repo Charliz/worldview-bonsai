@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import type { BonsaiAnalysis, BonsaiNode, BonsaiNodeMetrics, BonsaiTree } from "@/lib/types";
 import { AgentEvaluationView } from "./AgentEvaluationView";
 import { FlavorPanel } from "./FlavorPanel";
@@ -11,6 +12,8 @@ type BonsaiInspectorProps = {
   analysis: BonsaiAnalysis | null;
   selectedNodeId: string | null;
   revealedNodeIds: ReadonlySet<string>;
+  presentation?: "panel" | "drawer";
+  onClose?: () => void;
 };
 
 export function BonsaiInspector({
@@ -19,6 +22,8 @@ export function BonsaiInspector({
   analysis,
   selectedNodeId,
   revealedNodeIds,
+  presentation = "panel",
+  onClose,
 }: BonsaiInspectorProps) {
   const node = tree && selectedNodeId ? tree.nodes.find((item) => item.node_id === selectedNodeId) : null;
   const nodeMetrics = analysis?.node_metrics.find((item) => item.node_id === selectedNodeId) ?? null;
@@ -27,10 +32,28 @@ export function BonsaiInspector({
   );
 
   return (
-    <aside className="flex h-full min-h-[520px] flex-col gap-4 overflow-y-auto border-l border-black/10 bg-white/75 p-4">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-clay">Inspector</p>
-        <h2 className="mt-2 font-display text-2xl leading-tight text-ink">Node analysis</h2>
+    <aside
+      className={[
+        "flex h-full flex-col gap-4 overflow-y-auto border-l border-black/10 bg-white/95 p-4",
+        presentation === "panel" ? "min-h-[520px]" : "min-h-0",
+      ].join(" ")}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-clay">Inspector</p>
+          <h2 className="mt-2 font-display text-2xl leading-tight text-ink">Node analysis</h2>
+        </div>
+        {presentation === "drawer" && onClose ? (
+          <button
+            type="button"
+            aria-label="Close Inspector"
+            title="Close Inspector"
+            onClick={onClose}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-black/10 text-ink/60 transition hover:border-black/25 hover:bg-black/[0.03] hover:text-ink"
+          >
+            <X aria-hidden="true" size={18} />
+          </button>
+        ) : null}
       </div>
 
       {node ? (

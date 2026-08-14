@@ -12,3 +12,43 @@ body {
   min-height: 100vh;
   background: #f6f0e4;
 }
+
+body.bonsai-viewer-open {
+  overflow: hidden;
+}
+
+.bonsai-viewer-inspector {
+  animation: bonsai-inspector-in 180ms ease-out;
+}
+
+@keyframes bonsai-inspector-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 639px) {
+  .bonsai-viewer-inspector {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    height: min(68vh, 620px);
+    animation-name: bonsai-inspector-in-mobile;
+  }
+
+  @keyframes bonsai-inspector-in-mobile {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}

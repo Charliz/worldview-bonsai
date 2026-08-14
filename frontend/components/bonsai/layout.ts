@@ -15,10 +15,10 @@ export function layoutGraph(nodes: Node[], edges: Edge[]): { nodes: Node[]; edge
     marginy: 32,
   });
 
-  for (const node of nodes) {
+  for (const node of nodes.filter((item) => !item.hidden)) {
     graph.setNode(node.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
   }
-  for (const edge of edges) {
+  for (const edge of edges.filter((item) => !item.hidden)) {
     graph.setEdge(edge.source, edge.target);
   }
 
@@ -27,6 +27,9 @@ export function layoutGraph(nodes: Node[], edges: Edge[]): { nodes: Node[]; edge
   return {
     nodes: nodes.map((node) => {
       const position = graph.node(node.id);
+      if (!position) {
+        return node;
+      }
       return {
         ...node,
         position: {
