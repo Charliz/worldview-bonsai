@@ -23,8 +23,10 @@ class _SearchCandidate:
 def suggest_next_node(
     tree: BonsaiTree,
     policy: BonsaiSearchPolicy,
+    *,
+    lineage_parent_id: str | None = None,
 ) -> BonsaiSearchSuggestion:
-    """Select one unexpanded Master Bonsai node without changing tree state."""
+    """Select one unexpanded Master node; Greedy requires its active parent."""
 
     root = next(
         (node for node in tree.nodes if node.node_id == tree.root_node_id), None
@@ -43,6 +45,49 @@ def suggest_next_node(
 
     analysis = analyze_bonsai_tree(tree)
     metrics_by_id = {metrics.node_id: metrics for metrics in analysis.node_metrics}
+
+    if policy == BonsaiSearchPolicy.greedy_tension:
+        if lineage_parent_id is None:
+            raise ValueError("Greedy Tension requires an active lineage parent")
+        if not any(node.node_id == lineage_parent_id for node in tree.nodes):
+            raise ValueError("Greedy Tension lineage parent not found")
+
+        lineage_frontier = [
+            _SearchCandidate(
+                node=node, metrics=metrics_by_id[node.node_id], position=position
+            )
+            for position, node in enumerate(tree.nodes)
+            if node.parent_id == lineage_parent_id
+            and not node.children_ids
+            and metrics_by_id[node.node_id].master_survivor
+        ]
+        if not lineage_frontier:
+            return BonsaiSearchSuggestion(
+                tree_id=tree.tree_id,
+                policy=policy,
+                node_id=None,
+                frontier_size=0,
+                reason="The active Greedy Tension lineage has no unexpanded Master-surviving child.",
+            )
+
+        ranked = _rank_by_tension(lineage_frontier)
+        priority, selected = ranked[0]
+        return _suggestion(
+            tree=tree,
+            policy=policy,
+            selected=selected,
+            frontier_size=len(lineage_frontier),
+            priority_score=priority,
+            ranked_candidates=[
+                _candidate_score(candidate, candidate_priority)
+                for candidate_priority, candidate in ranked
+            ],
+            reason=(
+                "Selected the highest-priority Master child within the active "
+                "Greedy Tension lineage."
+            ),
+        )
+
     frontier = [
         _SearchCandidate(
             node=node, metrics=metrics_by_id[node.node_id], position=position
@@ -78,13 +123,7 @@ def suggest_next_node(
         )
 
     if policy == BonsaiSearchPolicy.tension_first:
-        scored = [
-            (_tension_priority(candidate.metrics), candidate) for candidate in frontier
-        ]
-        ranked = sorted(
-            scored,
-            key=lambda item: (-item[0], item[1].node.depth, item[1].position),
-        )
+        ranked = _rank_by_tension(frontier, prefer_shallow_ties=True)
         priority, selected = ranked[0]
         return _suggestion(
             tree=tree,
@@ -190,6 +229,24 @@ def _tension_priority(metrics: BonsaiNodeMetrics) -> float:
         0.60 * components.master_frontier_tension
         + 0.25 * components.novelty
         + 0.15 * components.corpus_resonance
+    )
+
+
+def _rank_by_tension(
+    candidates: list[_SearchCandidate],
+    *,
+    prefer_shallow_ties: bool = False,
+) -> list[tuple[float, _SearchCandidate]]:
+    scored = [
+        (_tension_priority(candidate.metrics), candidate) for candidate in candidates
+    ]
+    return sorted(
+        scored,
+        key=lambda item: (
+            -item[0],
+            item[1].node.depth if prefer_shallow_ties else 0,
+            item[1].position,
+        ),
     )
 
 

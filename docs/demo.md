@@ -138,7 +138,7 @@ Expected:
 
 ### 8. Experiment And Benchmark Smoke
 
-In the frontend, switch from `Cultivate` to `Experiment`, choose a ready-made seed, select a policy, set a node budget, and run the experiment. The progress view separates Sprouting from Evaluating and records every selected branch.
+In the frontend, switch from `Cultivate` to `Experiment`, choose a ready-made seed, select a policy, set a node budget, and run the experiment. The progress view separates Sprouting from Evaluating and records every selected branch. Greedy Tension follows one selected lineage and reports `Lineage exhausted` if that line has no Master-surviving child.
 
 Before running a scripted benchmark, inspect its size and maximum LLM-call count:
 
@@ -150,3 +150,5 @@ python3 scripts/run_bonsai_benchmark.py --dry-run \
 ```
 
 This dry run does not contact the gateway. See `docs/bonsai_experiments.md` for the one-seed API smoke command and complete repeated-run protocol.
+
+To compare global Tension First with lineage-bound Greedy Tension, pass both policies with the same seed, budget, and repetition count.

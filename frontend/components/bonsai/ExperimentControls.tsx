@@ -36,6 +36,11 @@ const policies: Array<{ value: BonsaiSearchPolicy; label: string; title: string 
     label: "Consensus",
     title: "Prioritize balanced support from both worldviews",
   },
+  {
+    value: "greedy_tension",
+    label: "Greedy",
+    title: "Follow the highest-tension Master child without returning to sibling branches",
+  },
 ];
 
 export function ExperimentControls({

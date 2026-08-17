@@ -66,7 +66,7 @@ class TestBonsaiExperimentApi(unittest.TestCase):
                 f"/sessions/{session_id}/bonsai/experiments",
                 json={
                     "seed_thesis": "Education shapes civic judgment.",
-                    "policy": "tension_first",
+                    "policy": "greedy_tension",
                     "node_budget": 12,
                 },
             )
@@ -76,7 +76,7 @@ class TestBonsaiExperimentApi(unittest.TestCase):
         self.assertTrue(payload["experiment_id"])
         self.assertTrue(payload["tree_id"])
         self.assertEqual(payload["session_id"], session_id)
-        self.assertEqual(payload["policy"], "tension_first")
+        self.assertEqual(payload["policy"], "greedy_tension")
         self.assertEqual(payload["node_budget"], 12)
         self.assertEqual(payload["status"], "pending")
         self.assertEqual(payload["trace"], [])

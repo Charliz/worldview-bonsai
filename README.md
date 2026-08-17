@@ -173,6 +173,17 @@ python3 scripts/run_bonsai_benchmark.py \
 
 Generated results are written under ignored `benchmarks/results/`. See [docs/bonsai_experiments.md](docs/bonsai_experiments.md) for the full baseline protocol, policy semantics, output fields, and cost warning.
 
+After validating the original baseline, compare global and single-lineage tension search under matched conditions:
+
+```bash
+python3 scripts/run_bonsai_benchmark.py \
+  --policies tension_first greedy_tension \
+  --node-budget 12 \
+  --repeats 3 \
+  --run-label tension-comparison \
+  --yes
+```
+
 ## Validation
 
 ```bash

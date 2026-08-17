@@ -52,6 +52,7 @@ class BonsaiSearchPolicy(str, Enum):
     breadth_first = "breadth_first"
     tension_first = "tension_first"
     consensus_first = "consensus_first"
+    greedy_tension = "greedy_tension"
 
 
 class BonsaiSearchScoreComponents(BaseModel):

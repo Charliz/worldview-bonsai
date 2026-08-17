@@ -129,6 +129,7 @@ export const bonsaiSearchPolicySchema = z.enum([
   "breadth_first",
   "tension_first",
   "consensus_first",
+  "greedy_tension",
 ]);
 
 export const bonsaiSearchScoreComponentsSchema = z.object({
@@ -168,6 +169,7 @@ export const bonsaiExperimentStatusSchema = z.enum([
 export const bonsaiExperimentStopReasonSchema = z.enum([
   "budget_exhausted",
   "frontier_exhausted",
+  "lineage_exhausted",
 ]);
 
 export const bonsaiExperimentCreateRequestSchema = z.object({

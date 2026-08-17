@@ -13,10 +13,13 @@ Benchmark output schema version 2 records the complete ranked candidate set at e
 | `breadth_first` | Selects the shallowest unexpanded Master survivor. | Other survivors at that depth, followed by deeper survivors. |
 | `tension_first` | Re-ranks the complete Master frontier after every expansion using tension, novelty, and corpus resonance. | Every lower-ranked unexpanded Master survivor. |
 | `consensus_first` | Re-ranks the complete Master frontier using balanced support, novelty, and corpus resonance. | Every lower-ranked unexpanded Master survivor. |
+| `greedy_tension` | Selects the highest-priority Master child of the branch chosen in the previous step. | Only surviving children in that one lineage. |
 
 Tension First and Consensus First are **best-first frontier searches**. They select one node per growth step, but do not discard its siblings. A lower-ranked sibling may be expanded later if it becomes the highest-ranked available candidate while budget remains.
 
-Greedy Tension is deliberately not part of this baseline. It will be introduced as a separate policy that follows one winning lineage, then compared against these results.
+Greedy Tension is a **single-lineage search**. It uses the same priority formula as Tension First, but after choosing a node it considers only that node's Master-surviving children. It never returns to siblings. If the chosen lineage dies, the experiment stops with `lineage_exhausted`, even when other Master branches remain elsewhere in the tree.
+
+Greedy Tension remains outside the original three-policy baseline so that baseline stays reproducible. Include it explicitly when recording a new comparison.
 
 ## Evaluator Calibration
 
@@ -100,7 +103,7 @@ Useful controls:
 - `--output-dir PATH` changes the generated-results location.
 - `--model MODEL` verifies the live model name before the first experiment.
 
-The API remains the source of truth for supported policy names. For example, `greedy_tension` can be included after that policy is registered in the backend.
+The API remains the source of truth for supported policy names. Include `greedy_tension` explicitly when comparing single-lineage search with the original baseline policies.
 
 ## Results
 
@@ -119,7 +122,7 @@ benchmarks/results/<UTC timestamp>_<optional label>/
 - completed and failed run counts;
 - incomplete run counts while a checkpoint still contains active work;
 - experiment status counts;
-- budget-exhausted and frontier-exhausted counts;
+- budget-exhausted, frontier-exhausted, and lineage-exhausted counts when present;
 - means for every numeric tree metric;
 - sample standard deviations when at least two completed samples exist.
 
@@ -168,9 +171,9 @@ Every result records:
 
 Matching fingerprints mean those exact file contents were identical. A dirty-worktree flag warns that the Git commit alone is not enough to reconstruct the run.
 
-## Comparing Greedy Tension Later
+## Comparing Greedy Tension
 
-Preserve the first baseline directory. After Greedy Tension is implemented, use the same seeds, model, budget, and repetitions:
+Preserve the first baseline directory. Compare Tension First and Greedy Tension with the same seeds, model, budget, and repetitions:
 
 ```bash
 python3 scripts/run_bonsai_benchmark.py \
@@ -181,4 +184,4 @@ python3 scripts/run_bonsai_benchmark.py \
   --yes
 ```
 
-The raw traces will show whether best-first Tension spreads expansions across siblings while Greedy Tension concentrates growth along one lineage. Maximum Master depth, tension metrics, survivor counts, and LLM calls provide the first quantitative comparison without inventing a single opaque “richness” score.
+The raw traces show whether best-first Tension spreads expansions across siblings while Greedy Tension concentrates growth along one lineage. Maximum Master depth, tension metrics, survivor counts, stop reasons, budget utilization, and LLM calls provide the first quantitative comparison without inventing a single opaque “richness” score.

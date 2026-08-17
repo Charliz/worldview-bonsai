@@ -122,7 +122,12 @@ function formatPolicy(policy: BonsaiExperiment["policy"]): string {
 }
 
 function formatStopReason(reason: NonNullable<BonsaiExperiment["stop_reason"]>): string {
-  return reason === "budget_exhausted" ? "Budget exhausted" : "Frontier exhausted";
+  const labels: Record<NonNullable<BonsaiExperiment["stop_reason"]>, string> = {
+    budget_exhausted: "Budget exhausted",
+    frontier_exhausted: "Frontier exhausted",
+    lineage_exhausted: "Lineage exhausted",
+  };
+  return labels[reason];
 }
 
 function formatCandidateCount(count: number): string {

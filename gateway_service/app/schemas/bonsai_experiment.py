@@ -24,6 +24,7 @@ class BonsaiExperimentStatus(str, Enum):
 class BonsaiExperimentStopReason(str, Enum):
     budget_exhausted = "budget_exhausted"
     frontier_exhausted = "frontier_exhausted"
+    lineage_exhausted = "lineage_exhausted"
 
 
 class BonsaiExperimentCreateRequest(BaseModel):

@@ -114,6 +114,21 @@ class TestBonsaiApi(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 422)
 
+    def test_get_search_suggestion_rejects_experiment_only_greedy_policy(self) -> None:
+        session_id = self.client.post("/sessions", json={}).json()["session_id"]
+        tree = self.client.post(
+            f"/sessions/{session_id}/bonsai/trees",
+            json={"seed_thesis": "Education trains public judgment."},
+        ).json()
+
+        response = self.client.get(
+            f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}/analysis/suggestion",
+            params={"policy": "greedy_tension"},
+        )
+
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("automated experiments", response.json()["detail"])
+
     def test_grow_returns_created_node_ids(self) -> None:
         session_id = self.client.post("/sessions", json={}).json()["session_id"]
         tree = self.client.post(

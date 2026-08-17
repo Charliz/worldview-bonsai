@@ -4,6 +4,7 @@ import asyncio
 import logging
 
 from app.schemas.bonsai import BonsaiEvaluationStatus, BonsaiTree, GeneratorStatus
+from app.schemas.bonsai_analysis import BonsaiSearchPolicy
 from app.schemas.bonsai_experiment import (
     BonsaiExperiment,
     BonsaiExperimentCreateRequest,
@@ -96,12 +97,27 @@ class BonsaiExperimentRunner:
         try:
             while experiment.generated_node_count < experiment.node_budget:
                 tree = self._require_tree(experiment)
-                selection = suggest_next_node(tree, experiment.policy)
+                lineage_parent_id = (
+                    experiment.trace[-1].selection.node_id
+                    if experiment.policy == BonsaiSearchPolicy.greedy_tension
+                    and experiment.trace
+                    else None
+                )
+                selection = suggest_next_node(
+                    tree,
+                    experiment.policy,
+                    lineage_parent_id=lineage_parent_id,
+                )
                 if selection.node_id is None:
+                    stop_reason = (
+                        BonsaiExperimentStopReason.lineage_exhausted
+                        if experiment.policy == BonsaiSearchPolicy.greedy_tension
+                        else BonsaiExperimentStopReason.frontier_exhausted
+                    )
                     self._complete(
                         experiment=experiment,
                         tree=tree,
-                        stop_reason=BonsaiExperimentStopReason.frontier_exhausted,
+                        stop_reason=stop_reason,
                     )
                     return
 

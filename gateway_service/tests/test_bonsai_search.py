@@ -132,6 +132,118 @@ class TestBonsaiSearch(unittest.TestCase):
         self.assertEqual(suggestion.node_id, children[1])
         self.assertEqual(suggestion.frontier_size, 1)
 
+    def test_greedy_tension_ranks_only_children_in_the_active_lineage(self) -> None:
+        store, tree_id, children = self._evaluated_tree()
+        _, descendants = store.add_children(
+            session_id="s1",
+            tree_id=tree_id,
+            parent_id=children[0],
+            child_nodes=[
+                GeneratedChildNode(
+                    display_text="Local custom preserves established collegiate order.",
+                    bm25_keywords=["custom", "college", "order"],
+                ),
+                GeneratedChildNode(
+                    display_text="Empirical discipline conflicts with speculative unity.",
+                    bm25_keywords=["discipline", "speculation", "unity"],
+                ),
+                GeneratedChildNode(
+                    display_text="Mechanical instruction reduces education to utility.",
+                    bm25_keywords=["mechanical", "instruction", "utility"],
+                ),
+            ],
+        )
+        descendant_evaluations = [
+            (
+                evaluation("cambridge", (0, 0, 0)),
+                evaluation("heidelberg", (0, 0, 0)),
+            ),
+            (
+                evaluation("cambridge", (1, 1, 1)),
+                evaluation("heidelberg", (0, 0, 0)),
+            ),
+            (
+                evaluation("cambridge", (1, 0, 0)),
+                evaluation("heidelberg", (1, -1, 0)),
+            ),
+        ]
+        for node_id, (cambridge, heidelberg) in zip(
+            descendants, descendant_evaluations
+        ):
+            store.set_evaluation(
+                session_id="s1",
+                tree_id=tree_id,
+                node_id=node_id,
+                agent_id="cambridge",
+                evaluation=cambridge,
+            )
+            store.set_evaluation(
+                session_id="s1",
+                tree_id=tree_id,
+                node_id=node_id,
+                agent_id="heidelberg",
+                evaluation=heidelberg,
+            )
+        tree = store.get_tree(session_id="s1", tree_id=tree_id)
+        assert tree is not None
+
+        suggestion = suggest_next_node(
+            tree,
+            BonsaiSearchPolicy.greedy_tension,
+            lineage_parent_id=children[0],
+        )
+
+        self.assertEqual(suggestion.node_id, descendants[1])
+        self.assertEqual(suggestion.frontier_size, 2)
+        self.assertEqual(
+            [candidate.node_id for candidate in suggestion.ranked_candidates],
+            [descendants[1], descendants[0]],
+        )
+        self.assertNotIn(
+            children[1],
+            [candidate.node_id for candidate in suggestion.ranked_candidates],
+        )
+
+    def test_greedy_tension_stops_when_its_lineage_has_no_master_child(self) -> None:
+        store, tree_id, children = self._evaluated_tree()
+        _, descendants = store.add_children(
+            session_id="s1",
+            tree_id=tree_id,
+            parent_id=children[0],
+            child_nodes=[
+                GeneratedChildNode(
+                    display_text="A rejected continuation.",
+                    bm25_keywords=["rejected", "continuation", "education"],
+                )
+            ],
+        )
+        store.set_evaluation(
+            session_id="s1",
+            tree_id=tree_id,
+            node_id=descendants[0],
+            agent_id="cambridge",
+            evaluation=evaluation("cambridge", (-1, 0, 0)),
+        )
+        store.set_evaluation(
+            session_id="s1",
+            tree_id=tree_id,
+            node_id=descendants[0],
+            agent_id="heidelberg",
+            evaluation=evaluation("heidelberg", (1, 0, 0)),
+        )
+        tree = store.get_tree(session_id="s1", tree_id=tree_id)
+        assert tree is not None
+
+        suggestion = suggest_next_node(
+            tree,
+            BonsaiSearchPolicy.greedy_tension,
+            lineage_parent_id=children[0],
+        )
+
+        self.assertIsNone(suggestion.node_id)
+        self.assertEqual(suggestion.frontier_size, 0)
+        self.assertIn("active Greedy Tension lineage", suggestion.reason)
+
     def test_pending_nodes_do_not_enter_master_frontier(self) -> None:
         store = BonsaiStateStore()
         tree = store.create_tree(

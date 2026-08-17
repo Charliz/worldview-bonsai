@@ -72,6 +72,14 @@ async def get_bonsai_search_suggestion(
     tree = bonsai_state_store.get_tree(session_id=session_id, tree_id=tree_id)
     if tree is None:
         raise HTTPException(status_code=404, detail="Tree not found")
+    if policy == BonsaiSearchPolicy.greedy_tension:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Greedy Tension is available only in automated experiments "
+                "because it requires lineage state."
+            ),
+        )
     return suggest_next_node(tree, policy)
 
 
