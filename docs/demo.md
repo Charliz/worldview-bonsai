@@ -138,7 +138,7 @@ Expected:
 
 ### 8. Experiment And Benchmark Smoke
 
-In the frontend, switch from `Cultivate` to `Experiment`, choose a ready-made seed, select a policy, set a node budget, and run the experiment. The progress view separates Sprouting from Evaluating and records every selected branch. Greedy Tension follows one selected lineage and reports `Lineage exhausted` if that line has no Master-surviving child.
+In the frontend, switch from `Cultivate` to `Experiment`, choose a ready-made seed, select a policy, set a node budget, and run the experiment. The progress view separates Sprouting from Evaluating and records every selected branch. Greedy Tension follows one selected lineage and reports `Lineage exhausted` if that line has no Master-surviving child. When the budget is exhausted, the graph marks the next policy choice without growing it; click any node to see its Priority and Policy status in the Inspector.
 
 Before running a scripted benchmark, inspect its size and maximum LLM-call count:
 

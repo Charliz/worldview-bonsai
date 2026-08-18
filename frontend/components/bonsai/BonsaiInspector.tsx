@@ -1,10 +1,18 @@
 "use client";
 
 import { X } from "lucide-react";
-import type { BonsaiAnalysis, BonsaiNode, BonsaiNodeMetrics, BonsaiTree } from "@/lib/types";
+import type {
+  BonsaiAnalysis,
+  BonsaiExperiment,
+  BonsaiNode,
+  BonsaiNodeMetrics,
+  BonsaiTree,
+} from "@/lib/types";
 import { AgentEvaluationView } from "./AgentEvaluationView";
+import { ExperimentPolicyView } from "./ExperimentPolicyView";
 import { FlavorPanel } from "./FlavorPanel";
 import { NodeMetricsView } from "./NodeMetricsView";
+import { policyContextForNode } from "./experimentPolicyContext";
 
 type BonsaiInspectorProps = {
   sessionId: string | null;
@@ -12,6 +20,7 @@ type BonsaiInspectorProps = {
   analysis: BonsaiAnalysis | null;
   selectedNodeId: string | null;
   revealedNodeIds: ReadonlySet<string>;
+  experiment?: BonsaiExperiment | null;
   presentation?: "panel" | "drawer";
   onClose?: () => void;
 };
@@ -22,11 +31,15 @@ export function BonsaiInspector({
   analysis,
   selectedNodeId,
   revealedNodeIds,
+  experiment = null,
   presentation = "panel",
   onClose,
 }: BonsaiInspectorProps) {
   const node = tree && selectedNodeId ? tree.nodes.find((item) => item.node_id === selectedNodeId) : null;
   const nodeMetrics = analysis?.node_metrics.find((item) => item.node_id === selectedNodeId) ?? null;
+  const policyContext = experiment && selectedNodeId
+    ? policyContextForNode(experiment, selectedNodeId)
+    : null;
   const isRevealed = Boolean(
     node && (node.node_id === tree?.root_node_id || revealedNodeIds.has(node.node_id)),
   );
@@ -62,6 +75,7 @@ export function BonsaiInspector({
           tree={tree}
           node={node}
           nodeMetrics={nodeMetrics}
+          policyContext={policyContext}
           isRevealed={isRevealed}
         />
       ) : (
@@ -76,12 +90,14 @@ function InspectorBody({
   tree,
   node,
   nodeMetrics,
+  policyContext,
   isRevealed,
 }: {
   sessionId: string | null;
   tree: BonsaiTree | null;
   node: BonsaiNode;
   nodeMetrics: BonsaiNodeMetrics | null;
+  policyContext: ReturnType<typeof policyContextForNode> | null;
   isRevealed: boolean;
 }) {
   const evaluationsComplete = Boolean(
@@ -104,6 +120,7 @@ function InspectorBody({
       ) : (
         <>
           <NodeMetricsView metrics={nodeMetrics} isRoot={!node.parent_id} />
+          {policyContext ? <ExperimentPolicyView context={policyContext} /> : null}
 
           {node.parent_id ? (
             <>

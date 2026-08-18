@@ -25,6 +25,9 @@ export function ExperimentProgress({ experiment, tree }: ExperimentProgressProps
   const activeNode = experiment.active_selection?.node_id
     ? tree?.nodes.find((node) => node.node_id === experiment.active_selection?.node_id)
     : null;
+  const nextChoiceNode = experiment.next_choice?.node_id
+    ? tree?.nodes.find((node) => node.node_id === experiment.next_choice?.node_id)
+    : null;
 
   return (
     <section className="border-y border-black/10 py-3" aria-live="polite">
@@ -102,6 +105,28 @@ export function ExperimentProgress({ experiment, tree }: ExperimentProgressProps
               </li>
             );
           })}
+          {experiment.next_choice?.node_id ? (
+            <li className="min-w-0 border-l-2 border-dashed border-[#b7862c] pl-3">
+              <p className="text-xs font-semibold uppercase text-[#8b651f]">
+                Next choice
+              </p>
+              <p className="mt-1 truncate text-sm font-semibold text-ink">
+                {nextChoiceNode?.thesis ?? experiment.next_choice.node_id}
+              </p>
+              <p className="mt-1 text-xs text-ink/50">
+                {experiment.next_choice.priority_score === null
+                  ? "Priority not scored"
+                  : `Priority ${experiment.next_choice.priority_score.toFixed(2)}`}
+                {` | ${formatCandidateCount(
+                  experiment.next_choice.ranked_candidates.length
+                    || experiment.next_choice.frontier_size,
+                )}`}
+              </p>
+              <p className="mt-1 text-xs leading-5 text-ink/55">
+                Next policy choice; not expanded.
+              </p>
+            </li>
+          ) : null}
         </ol>
       ) : null}
     </section>

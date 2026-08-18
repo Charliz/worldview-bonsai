@@ -199,6 +199,7 @@ export const bonsaiExperimentSchema = z.object({
   generated_node_count: z.number().int().nonnegative(),
   active_selection: bonsaiSearchSuggestionSchema.nullable(),
   trace: z.array(bonsaiExperimentTraceStepSchema),
+  next_choice: bonsaiSearchSuggestionSchema.nullable().default(null),
   final_analysis: bonsaiAnalysisSchema.nullable(),
   stop_reason: bonsaiExperimentStopReasonSchema.nullable(),
   error: z.string().nullable(),

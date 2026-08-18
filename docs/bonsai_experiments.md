@@ -4,7 +4,7 @@ The Bonsai benchmark runs the same fixed seed theses through multiple search pol
 
 The benchmark uses the existing experiment API. It does not contain a second generator, evaluator, retrieval pipeline, or policy implementation.
 
-Benchmark output schema version 2 records the complete ranked candidate set at every growth step. This makes a policy decision auditable: the trace shows the selected node, every eligible alternative, and each candidate's score components.
+Benchmark output schema version 4 records the complete ranked candidate set at every growth step and the policy's next choice after budget exhaustion. This makes a policy decision auditable: the trace shows actual expansions, while `next_choice` shows where the policy would go next without growing another node.
 
 ## Current Policies
 
@@ -145,14 +145,17 @@ python3 scripts/run_bonsai_benchmark.py \
 
 Completed experiments are skipped. An in-flight experiment is polled if the gateway still holds it; if an in-memory session was lost after a gateway restart, the unfinished case is recreated. Terminal failures remain recorded unless `--retry-failed` is supplied. Retried cases retain a compact attempt history, including the failed attempt's duration and known LLM calls. Resume is rejected when the seed selection, policies, budget, model runtime, or content fingerprints differ.
 
-In addition to tree metrics, schema version 2 reports:
+In addition to tree metrics, schema version 4 reports:
 
 - duration and actual generator/evaluator call counts per experiment;
 - average selected tension and priority;
 - the percentage of scored selections whose tension was zero;
 - expansions by tree depth;
 - generated-node budget utilization;
+- next-choice priority, alignment gap, agent alignments, and depth in a separate section;
 - aggregates by policy and by seed/policy.
+
+Next-choice values do not change selected-node counts, expansion averages, budget utilization, or LLM-call counts. The next-choice node was ranked but never expanded. All evaluated leaves still contribute normally to final tree metrics.
 
 ## Reproducibility Metadata
 

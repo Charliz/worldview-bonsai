@@ -11,7 +11,7 @@ The project builds on the **Nebius NPC Factory template (GPLv3)** and keeps the 
 - **Eager Evaluation**: generated children render as pending while Cambridge and Heidelberg evaluate them in the background.
 - **Worldview Pruning**: Cambridge and Heidelberg each return strict JSON AgentEvaluation objects, and the UI reveals survivors or stumps only when the user clicks `Apply Worldviews`.
 - **Worldview Lenses**: non-destructive toggles hide rejected nodes with cascading descendant visibility.
-- **Policy Experiments**: Breadth, Tension, and Consensus can grow separate trees under the same node budget.
+- **Policy Experiments**: Breadth, Tension, Consensus, and Greedy Tension can grow separate trees under the same node budget.
 - **Reproducible Benchmark**: fixed seeds, repeated runs, raw traces, aggregate metrics, and configuration fingerprints support controlled policy comparisons.
 
 This is not a chatbot. Product state must flow through Bonsai nodes and edges, not linear message history.

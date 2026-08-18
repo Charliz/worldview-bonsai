@@ -98,6 +98,7 @@ class BonsaiExperimentStateStore:
         experiment_id: str,
         final_analysis: BonsaiAnalysis,
         stop_reason: BonsaiExperimentStopReason,
+        next_choice: BonsaiSearchSuggestion | None = None,
     ) -> bool:
         with self._lock:
             experiment = self.experiments.get((session_id, experiment_id))
@@ -108,6 +109,7 @@ class BonsaiExperimentStateStore:
                 final_analysis.tree_metrics.generated_node_count
             )
             experiment.active_selection = None
+            experiment.next_choice = next_choice
             experiment.final_analysis = final_analysis
             experiment.stop_reason = stop_reason
             experiment.error = None

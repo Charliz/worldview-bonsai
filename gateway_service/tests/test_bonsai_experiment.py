@@ -193,6 +193,7 @@ class TestBonsaiExperimentRunner(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(len(engine.grow_calls), 2)
         self.assertEqual(len(engine.evaluation_calls), 2)
+        self.assertIsNotNone(completed.next_choice)
 
     async def test_runner_stops_when_master_frontier_is_exhausted(self) -> None:
         engine = FakeExperimentEngine(self.tree_store, prune_all=True)
@@ -219,6 +220,7 @@ class TestBonsaiExperimentRunner(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(completed.generated_node_count, 3)
         self.assertEqual(len(completed.trace), 1)
         self.assertEqual(len(engine.grow_calls), 1)
+        self.assertIsNone(completed.next_choice)
 
     async def test_trace_keeps_policy_selection_reason_and_scores(self) -> None:
         runner = self._runner(FakeExperimentEngine(self.tree_store))
@@ -244,7 +246,8 @@ class TestBonsaiExperimentRunner(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(ranked_selection.components)
 
     async def test_greedy_tension_follows_one_parent_child_lineage(self) -> None:
-        runner = self._runner(FakeExperimentEngine(self.tree_store))
+        engine = FakeExperimentEngine(self.tree_store)
+        runner = self._runner(engine)
         experiment = runner.create_experiment(
             session_id="s1",
             request=self._request(policy="greedy_tension", node_budget=9),
@@ -276,6 +279,15 @@ class TestBonsaiExperimentRunner(unittest.IsolatedAsyncioTestCase):
             completed.trace[1].selection.policy,
             BonsaiSearchPolicy.greedy_tension,
         )
+        next_choice = completed.next_choice
+        assert next_choice is not None and next_choice.node_id is not None
+        self.assertEqual(
+            nodes_by_id[next_choice.node_id].parent_id,
+            selected_ids[-1],
+        )
+        self.assertEqual(len(next_choice.ranked_candidates), 3)
+        self.assertEqual(len(engine.grow_calls), 3)
+        self.assertEqual(len(engine.evaluation_calls), 3)
 
     async def test_greedy_tension_stops_without_backtracking_to_siblings(self) -> None:
         engine = FakeExperimentEngine(
@@ -317,6 +329,7 @@ class TestBonsaiExperimentRunner(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(completed.trace), 2)
         self.assertEqual(len(engine.grow_calls), 2)
         self.assertEqual(len(unexpanded_root_siblings), 2)
+        self.assertIsNone(completed.next_choice)
 
     async def test_runner_records_evaluation_failure(self) -> None:
         runner = self._runner(

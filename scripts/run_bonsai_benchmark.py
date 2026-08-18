@@ -24,7 +24,7 @@ DEFAULT_SEED_PATH = REPO_ROOT / "benchmarks" / "bonsai_seeds.json"
 DEFAULT_RESULTS_DIR = REPO_ROOT / "benchmarks" / "results"
 DEFAULT_POLICIES = ("breadth_first", "tension_first", "consensus_first")
 TERMINAL_STATUSES = {"complete", "failed"}
-BENCHMARK_SCHEMA_VERSION = "2"
+BENCHMARK_SCHEMA_VERSION = "4"
 POLICY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 
 FINGERPRINT_PATHS = {
@@ -530,6 +530,45 @@ def derive_run_measurements(run: dict[str, Any]) -> dict[str, Any]:
         if isinstance(final_analysis, dict)
         else {}
     )
+    node_metrics = (
+        final_analysis.get("node_metrics", [])
+        if isinstance(final_analysis, dict)
+        else []
+    )
+    metrics_by_node_id = {
+        metrics.get("node_id"): metrics
+        for metrics in node_metrics
+        if isinstance(metrics, dict) and isinstance(metrics.get("node_id"), str)
+    }
+    next_choice_measurement = None
+    next_choice = (
+        experiment.get("next_choice")
+        if isinstance(experiment, dict)
+        else None
+    )
+    if isinstance(next_choice, dict):
+        next_choice_node_id = next_choice.get("node_id")
+        if isinstance(next_choice_node_id, str):
+            components = next_choice.get("components")
+            next_choice_node_metrics = metrics_by_node_id.get(next_choice_node_id, {})
+            next_choice_measurement = {
+                "node_id": next_choice_node_id,
+                "depth": depths.get(next_choice_node_id),
+                "priority": _optional_number(
+                    next_choice.get("priority_score")
+                ),
+                "master_frontier_tension": _optional_number(
+                    components.get("master_frontier_tension")
+                    if isinstance(components, dict)
+                    else None
+                ),
+                "cambridge_alignment": _optional_number(
+                    next_choice_node_metrics.get("cambridge_alignment")
+                ),
+                "heidelberg_alignment": _optional_number(
+                    next_choice_node_metrics.get("heidelberg_alignment")
+                ),
+            }
     generated = tree_metrics.get("generated_node_count")
     budget = run.get("node_budget")
     budget_utilization = (
@@ -588,6 +627,7 @@ def derive_run_measurements(run: dict[str, Any]) -> dict[str, Any]:
             if selected_priorities
             else None
         ),
+        "next_choice": next_choice_measurement,
         "expansions_by_depth": dict(sorted(expansions_by_depth.items())),
         "actual_calls": {
             name: tree_metrics.get(name)
@@ -629,6 +669,7 @@ def aggregate_results(runs: Sequence[dict[str, Any]]) -> dict[str, Any]:
         )
         metric_values: dict[str, list[float]] = defaultdict(list)
         run_metric_values: dict[str, list[float]] = defaultdict(list)
+        next_choice_metric_values: dict[str, list[float]] = defaultdict(list)
         depth_values: dict[str, list[float]] = defaultdict(list)
         measured_depths = sorted(
             {
@@ -658,6 +699,13 @@ def aggregate_results(runs: Sequence[dict[str, Any]]) -> dict[str, Any]:
                         value = expansions.get(depth, 0)
                         if isinstance(value, (int, float)):
                             depth_values[depth].append(float(value))
+                next_choice = measurements.get("next_choice")
+                if isinstance(next_choice, dict):
+                    for name, value in next_choice.items():
+                        if isinstance(value, (int, float)) and not isinstance(
+                            value, bool
+                        ):
+                            next_choice_metric_values[name].append(float(value))
 
         metrics_summary = {
             name: {
@@ -680,6 +728,9 @@ def aggregate_results(runs: Sequence[dict[str, Any]]) -> dict[str, Any]:
             "stop_reason_counts": dict(sorted(stop_reason_counts.items())),
             "metrics": metrics_summary,
             "run_metrics": run_metrics_summary,
+            "next_choice_metrics": _summarize_numeric_values(
+                next_choice_metric_values
+            ),
             "mean_expansions_by_depth": expansions_summary,
         }
     return summaries
@@ -711,6 +762,12 @@ def _summarize_numeric_values(
         for name, values in sorted(values_by_name.items())
         if values
     }
+
+
+def _optional_number(value: Any) -> float | None:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
+    return None
 
 
 def sha256_file(path: pathlib.Path) -> str:

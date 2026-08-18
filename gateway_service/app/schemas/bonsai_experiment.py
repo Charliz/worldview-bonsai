@@ -73,6 +73,7 @@ class BonsaiExperiment(BaseModel):
     generated_node_count: int = Field(default=0, ge=0)
     active_selection: BonsaiSearchSuggestion | None = None
     trace: list[BonsaiExperimentTraceStep] = Field(default_factory=list)
+    next_choice: BonsaiSearchSuggestion | None = None
     final_analysis: BonsaiAnalysis | None = None
     stop_reason: BonsaiExperimentStopReason | None = None
     error: str | None = None

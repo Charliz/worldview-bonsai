@@ -17,7 +17,7 @@ The local-only admin key is read from `NEXT_PUBLIC_ADMIN_KEY` for MVP developmen
 
 ## Experiment Mode
 
-Experiment mode supports Breadth, Tension, and Consensus policies. It displays Sprouting and Evaluating separately, highlights each policy-selected branch, reuses the graph and lenses, and shows the final deterministic metrics.
+Experiment mode supports Breadth, Tension, Consensus, and Greedy Tension policies. It displays Sprouting and Evaluating separately, highlights each policy-selected branch, and marks the next choice that would be expanded if the budget continued. The Node Inspector shows each node's experiment priority and whether it was selected, ranked as a candidate, marked as the next choice, or not ranked.
 
 For repeated scripted comparisons outside the UI, see [`docs/bonsai_experiments.md`](../docs/bonsai_experiments.md).
 

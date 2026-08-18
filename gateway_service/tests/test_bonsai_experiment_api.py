@@ -80,6 +80,7 @@ class TestBonsaiExperimentApi(unittest.TestCase):
         self.assertEqual(payload["node_budget"], 12)
         self.assertEqual(payload["status"], "pending")
         self.assertEqual(payload["trace"], [])
+        self.assertIsNone(payload["next_choice"])
 
     def test_get_experiment_returns_session_scoped_record(self) -> None:
         session_id = self.client.post("/sessions", json={}).json()["session_id"]

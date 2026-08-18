@@ -222,8 +222,12 @@ export function BonsaiApp() {
   }, [experiment?.trace, experimentTree]);
   const highlightedExperimentNodeId =
     experiment?.active_selection?.node_id ??
+    experiment?.next_choice?.node_id ??
     experiment?.trace.at(-1)?.selection.node_id ??
     null;
+  const highlightedExperimentNodeIsNextChoice = Boolean(
+    !experiment?.active_selection && experiment?.next_choice?.node_id,
+  );
 
   const canApply = Boolean(
     tree &&
@@ -407,7 +411,11 @@ export function BonsaiApp() {
   const shownSuggestedNodeId =
     mode === "cultivate" ? suggestion?.node_id ?? null : highlightedExperimentNodeId;
   const shownSuggestedNodeLabel =
-    mode === "experiment" ? "Selected by the experiment policy" : undefined;
+    mode === "experiment"
+      ? highlightedExperimentNodeIsNextChoice
+        ? "Next policy choice"
+        : "Selected by the experiment policy"
+      : undefined;
 
   return (
     <>
@@ -531,6 +539,7 @@ export function BonsaiApp() {
               analysis={shownAnalysis}
               selectedNodeId={shownSelectedNodeId}
               revealedNodeIds={shownRevealedNodeIds}
+              experiment={mode === "experiment" ? experiment : null}
             />
           </section>
         </div>
@@ -542,6 +551,7 @@ export function BonsaiApp() {
           sessionId={sessionId}
           tree={shownTree}
           analysis={shownAnalysis}
+          experiment={mode === "experiment" ? experiment : null}
           lenses={shownLenses}
           revealedNodeIds={shownRevealedNodeIds}
           selectedNodeId={shownSelectedNodeId}

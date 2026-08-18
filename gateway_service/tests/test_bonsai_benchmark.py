@@ -234,6 +234,14 @@ class TestBonsaiBenchmark(unittest.TestCase):
                     "budget_utilization": 1.0,
                     "average_selected_tension": 0.25,
                     "zero_tension_selection_rate": 0.5,
+                    "next_choice": {
+                        "node_id": "leaf",
+                        "depth": 3,
+                        "priority": 0.7,
+                        "master_frontier_tension": 0.5,
+                        "cambridge_alignment": 1.0,
+                        "heidelberg_alignment": 0.5,
+                    },
                     "expansions_by_depth": {"0": 1, "1": 2},
                 },
             }
@@ -247,6 +255,7 @@ class TestBonsaiBenchmark(unittest.TestCase):
             0.25,
         )
         self.assertEqual(policy["mean_expansions_by_depth"]["1"]["mean"], 2.0)
+        self.assertEqual(policy["next_choice_metrics"]["priority"]["mean"], 0.7)
 
     def test_in_progress_checkpoint_is_not_counted_as_failed(self) -> None:
         summary = benchmark.aggregate_results(
@@ -448,7 +457,7 @@ class TestBonsaiBenchmark(unittest.TestCase):
 
     def test_resume_rejects_changed_conditions(self) -> None:
         saved = {
-            "benchmark_schema_version": "2",
+            "benchmark_schema_version": "4",
             "model_name": "model-a",
             "policies": ["breadth_first"],
         }
@@ -499,6 +508,18 @@ class TestBonsaiBenchmark(unittest.TestCase):
                 "evaluator_calls_skipped": 2,
             }
         )
+        experiment["final_analysis"]["node_metrics"] = [
+            {
+                "node_id": "next-choice",
+                "cambridge_alignment": 1.0,
+                "heidelberg_alignment": 0.5,
+            }
+        ]
+        experiment["next_choice"] = {
+            "node_id": "next-choice",
+            "priority_score": 0.8,
+            "components": {"master_frontier_tension": 0.5},
+        }
         run = {
             "node_budget": 6,
             "duration_seconds": 4.5,
@@ -507,6 +528,7 @@ class TestBonsaiBenchmark(unittest.TestCase):
                 "nodes": [
                     {"node_id": "root", "depth": 0},
                     {"node_id": "child", "depth": 1},
+                    {"node_id": "next-choice", "depth": 2},
                 ]
             },
         }
@@ -515,9 +537,21 @@ class TestBonsaiBenchmark(unittest.TestCase):
 
         self.assertEqual(measurements["budget_utilization"], 1.0)
         self.assertEqual(measurements["average_selected_tension"], 0.0)
+        self.assertEqual(measurements["selected_node_count"], 2)
         self.assertEqual(measurements["zero_tension_selection_rate"], 1.0)
         self.assertEqual(measurements["expansions_by_depth"], {"0": 1, "1": 1})
         self.assertEqual(measurements["actual_calls"]["evaluator_calls_skipped"], 2)
+        self.assertEqual(
+            measurements["next_choice"],
+            {
+                "node_id": "next-choice",
+                "depth": 2,
+                "priority": 0.8,
+                "master_frontier_tension": 0.5,
+                "cambridge_alignment": 1.0,
+                "heidelberg_alignment": 0.5,
+            },
+        )
 
     def test_dry_run_does_not_require_secrets(self) -> None:
         with redirect_stdout(io.StringIO()):

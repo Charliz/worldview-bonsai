@@ -225,11 +225,28 @@ class BonsaiExperimentRunner:
         tree: BonsaiTree,
         stop_reason: BonsaiExperimentStopReason,
     ) -> None:
+        next_choice = None
+        if stop_reason == BonsaiExperimentStopReason.budget_exhausted:
+            lineage_parent_id = (
+                experiment.trace[-1].selection.node_id
+                if experiment.policy == BonsaiSearchPolicy.greedy_tension
+                and experiment.trace
+                else None
+            )
+            suggestion = suggest_next_node(
+                tree,
+                experiment.policy,
+                lineage_parent_id=lineage_parent_id,
+            )
+            if suggestion.node_id is not None:
+                next_choice = suggestion
+
         self.experiment_store.complete(
             session_id=experiment.session_id,
             experiment_id=experiment.experiment_id,
             final_analysis=analyze_bonsai_tree(tree),
             stop_reason=stop_reason,
+            next_choice=next_choice,
         )
 
     def _require_pending_experiment(
