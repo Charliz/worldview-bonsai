@@ -13,8 +13,16 @@ if str(ROOT) not in sys.path:
 from app.api.bonsai_experiments import router
 from app.api.worldview import router as worldview_router
 from app.core.security import verify_token
-from app.schemas.bonsai_experiment import BonsaiExperimentCreateRequest
+from app.schemas.bonsai_analysis import (
+    BonsaiSearchCandidateScore,
+    BonsaiSearchSuggestion,
+)
+from app.schemas.bonsai_experiment import (
+    BonsaiExperimentCreateRequest,
+    BonsaiExperimentStopReason,
+)
 from app.worldview.bonsai_experiment_state import bonsai_experiment_state_store
+from app.worldview.bonsai_metrics import analyze_bonsai_tree
 from app.worldview.bonsai_state import bonsai_state_store
 from app.worldview.session_store import session_store
 
@@ -102,6 +110,63 @@ class TestBonsaiExperimentApi(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["experiment_id"], experiment.experiment_id)
+
+    def test_get_completed_experiment_returns_final_ranked_choice(self) -> None:
+        session_id = self.client.post("/sessions", json={}).json()["session_id"]
+        tree = bonsai_state_store.create_tree(
+            session_id=session_id,
+            seed_thesis="Education shapes civic judgment.",
+        )
+        experiment = bonsai_experiment_state_store.create(
+            session_id=session_id,
+            tree_id=tree.tree_id,
+            seed_thesis=tree.nodes[0].thesis,
+            policy="greedy_tension",
+            node_budget=3,
+        )
+        candidates = [
+            BonsaiSearchCandidateScore(
+                node_id=node_id,
+                depth=1,
+                priority_score=priority,
+            )
+            for node_id, priority in (
+                ("leaf_a", 0.72),
+                ("leaf_b", 0.61),
+                ("leaf_c", 0.54),
+            )
+        ]
+        bonsai_experiment_state_store.complete(
+            session_id=session_id,
+            experiment_id=experiment.experiment_id,
+            final_analysis=analyze_bonsai_tree(tree),
+            stop_reason=BonsaiExperimentStopReason.budget_exhausted,
+            next_choice=BonsaiSearchSuggestion(
+                tree_id=tree.tree_id,
+                policy="greedy_tension",
+                node_id="leaf_a",
+                frontier_size=3,
+                priority_score=0.72,
+                ranked_candidates=candidates,
+                reason="Selected the highest-priority final lineage child.",
+            ),
+        )
+
+        response = self.client.get(
+            f"/sessions/{session_id}/bonsai/experiments/{experiment.experiment_id}"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        next_choice = response.json()["next_choice"]
+        self.assertEqual(next_choice["node_id"], "leaf_a")
+        self.assertEqual(next_choice["priority_score"], 0.72)
+        self.assertEqual(
+            [
+                candidate["priority_score"]
+                for candidate in next_choice["ranked_candidates"]
+            ],
+            [0.72, 0.61, 0.54],
+        )
 
     def test_create_experiment_rejects_non_multiple_budget(self) -> None:
         session_id = self.client.post("/sessions", json={}).json()["session_id"]

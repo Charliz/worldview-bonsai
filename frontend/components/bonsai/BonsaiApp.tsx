@@ -29,6 +29,10 @@ import { batchHasResolvedEvaluations, displayStatusForNode } from "./displayStat
 import { ExperimentControls } from "./ExperimentControls";
 import { ExperimentProgress } from "./ExperimentProgress";
 import { ExperimentResults } from "./ExperimentResults";
+import {
+  nextChoiceStepNumber,
+  policyStepByNodeId,
+} from "./experimentSelectionTrailModel";
 import type { GrowthGuidePolicy } from "./SearchPolicyControls";
 import type { LensState } from "./visibility";
 import { computeHiddenNodeIds } from "./visibility";
@@ -66,6 +70,8 @@ export function BonsaiApp() {
   const [experimentTree, setExperimentTree] = useState<BonsaiTree | null>(null);
   const [experimentAnalysis, setExperimentAnalysis] = useState<BonsaiAnalysis | null>(null);
   const [experimentSelectedNodeId, setExperimentSelectedNodeId] = useState<string | null>(null);
+  const [experimentFocusNodeId, setExperimentFocusNodeId] = useState<string | null>(null);
+  const [experimentFocusRequestKey, setExperimentFocusRequestKey] = useState(0);
   const [experimentLenses, setExperimentLenses] = useState<LensState>(initialLenses);
   const [completedExperiments, setCompletedExperiments] = useState<BonsaiExperiment[]>([]);
   const [isStartingExperiment, setIsStartingExperiment] = useState(false);
@@ -228,6 +234,11 @@ export function BonsaiApp() {
   const highlightedExperimentNodeIsNextChoice = Boolean(
     !experiment?.active_selection && experiment?.next_choice?.node_id,
   );
+  const experimentPolicySteps = useMemo(
+    () => policyStepByNodeId(experiment),
+    [experiment],
+  );
+  const experimentNextChoiceStep = nextChoiceStepNumber(experiment);
 
   const canApply = Boolean(
     tree &&
@@ -366,6 +377,7 @@ export function BonsaiApp() {
       setExperimentTree(nextTree);
       setExperimentAnalysis(nextAnalysis);
       setExperimentSelectedNodeId(nextTree.root_node_id);
+      setExperimentFocusNodeId(null);
       setExperimentLenses(initialLenses);
       if (nextExperiment.status === "complete") {
         rememberCompletedExperiment(setCompletedExperiments, nextExperiment);
@@ -394,6 +406,7 @@ export function BonsaiApp() {
       setExperimentTree(nextTree);
       setExperimentAnalysis(nextExperiment.final_analysis ?? nextAnalysis);
       setExperimentSelectedNodeId(nextTree.root_node_id);
+      setExperimentFocusNodeId(null);
     } catch (nextError) {
       setExperimentError(formatError(nextError));
     } finally {
@@ -407,7 +420,18 @@ export function BonsaiApp() {
   const shownRevealedNodeIds = mode === "cultivate" ? revealedNodeIds : experimentRevealedNodeIds;
   const shownLenses = mode === "cultivate" ? lenses : experimentLenses;
   const handleShownLensChange = mode === "cultivate" ? setLenses : setExperimentLenses;
-  const handleShownNodeSelect = mode === "cultivate" ? setSelectedNodeId : setExperimentSelectedNodeId;
+  const handleShownNodeSelect = (nodeId: string) => {
+    if (mode === "cultivate") {
+      setSelectedNodeId(nodeId);
+    } else {
+      setExperimentSelectedNodeId(nodeId);
+    }
+  };
+  const handleExperimentTrailSelect = (nodeId: string) => {
+    setExperimentSelectedNodeId(nodeId);
+    setExperimentFocusNodeId(nodeId);
+    setExperimentFocusRequestKey((current) => current + 1);
+  };
   const shownSuggestedNodeId =
     mode === "cultivate" ? suggestion?.node_id ?? null : highlightedExperimentNodeId;
   const shownSuggestedNodeLabel =
@@ -494,7 +518,12 @@ export function BonsaiApp() {
           <section className="grid flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px]">
             <div className="flex min-h-[520px] min-w-0 flex-col gap-3 p-4">
               {mode === "experiment" ? (
-                <ExperimentProgress experiment={experiment} tree={experimentTree} />
+                <ExperimentProgress
+                  experiment={experiment}
+                  tree={experimentTree}
+                  selectedNodeId={experimentSelectedNodeId}
+                  onSelectNode={handleExperimentTrailSelect}
+                />
               ) : null}
 
               {shownTree ? (
@@ -510,6 +539,15 @@ export function BonsaiApp() {
                     selectedNodeId={shownSelectedNodeId}
                     suggestedNodeId={shownSuggestedNodeId}
                     suggestedNodeLabel={shownSuggestedNodeLabel}
+                    policyStepByNodeId={mode === "experiment" ? experimentPolicySteps : undefined}
+                    nextChoiceNodeId={
+                      mode === "experiment" ? experiment?.next_choice?.node_id ?? null : null
+                    }
+                    nextChoiceStepNumber={
+                      mode === "experiment" ? experimentNextChoiceStep : undefined
+                    }
+                    focusNodeId={mode === "experiment" ? experimentFocusNodeId : null}
+                    focusRequestKey={experimentFocusRequestKey}
                     onSelectNode={handleShownNodeSelect}
                     onToggleExpanded={() => setIsGraphExpanded(true)}
                   />
@@ -557,6 +595,15 @@ export function BonsaiApp() {
           selectedNodeId={shownSelectedNodeId}
           suggestedNodeId={shownSuggestedNodeId}
           suggestedNodeLabel={shownSuggestedNodeLabel}
+          policyStepByNodeId={mode === "experiment" ? experimentPolicySteps : undefined}
+          nextChoiceNodeId={
+            mode === "experiment" ? experiment?.next_choice?.node_id ?? null : null
+          }
+          nextChoiceStepNumber={
+            mode === "experiment" ? experimentNextChoiceStep : undefined
+          }
+          focusNodeId={mode === "experiment" ? experimentFocusNodeId : null}
+          focusRequestKey={experimentFocusRequestKey}
           onSelectNode={handleShownNodeSelect}
           onLensChange={handleShownLensChange}
           onClose={() => setIsGraphExpanded(false)}

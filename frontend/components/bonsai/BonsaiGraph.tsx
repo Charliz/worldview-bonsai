@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   Background,
   MiniMap,
@@ -25,6 +25,11 @@ type BonsaiGraphProps = {
   selectedNodeId: string | null;
   suggestedNodeId: string | null;
   suggestedNodeLabel?: string;
+  policyStepByNodeId?: ReadonlyMap<string, number>;
+  nextChoiceNodeId?: string | null;
+  nextChoiceStepNumber?: number;
+  focusNodeId?: string | null;
+  focusRequestKey?: number;
   onSelectNode: (nodeId: string) => void;
   expanded?: boolean;
   onToggleExpanded?: () => void;
@@ -33,6 +38,7 @@ type BonsaiGraphProps = {
 const nodeTypes: NodeTypes = {
   bonsai: BonsaiNode,
 };
+const emptyPolicySteps = new Map<string, number>();
 
 export function BonsaiGraph(props: BonsaiGraphProps) {
   return (
@@ -49,6 +55,11 @@ function BonsaiGraphInner({
   selectedNodeId,
   suggestedNodeId,
   suggestedNodeLabel,
+  policyStepByNodeId = emptyPolicySteps,
+  nextChoiceNodeId = null,
+  nextChoiceStepNumber,
+  focusNodeId = null,
+  focusRequestKey = 0,
   onSelectNode,
   expanded = false,
   onToggleExpanded,
@@ -71,6 +82,9 @@ function BonsaiGraphInner({
             failureLog: failureLogForNode(node),
             suggested: suggestedNodeId === node.node_id,
             suggestionLabel: suggestedNodeId === node.node_id ? suggestedNodeLabel : undefined,
+            policyStep: policyStepByNodeId.get(node.node_id),
+            nextChoiceStep:
+              nextChoiceNodeId === node.node_id ? nextChoiceStepNumber : undefined,
           },
         };
       });
@@ -83,8 +97,19 @@ function BonsaiGraphInner({
       style: { stroke: "#78906c", strokeWidth: 2 },
     }));
     return layoutGraph(nodes, edges);
-  }, [lenses, revealedNodeIds, selectedNodeId, suggestedNodeId, suggestedNodeLabel, tree]);
+  }, [
+    lenses,
+    nextChoiceNodeId,
+    nextChoiceStepNumber,
+    policyStepByNodeId,
+    revealedNodeIds,
+    selectedNodeId,
+    suggestedNodeId,
+    suggestedNodeLabel,
+    tree,
+  ]);
   const { fitView, zoomIn, zoomOut } = useReactFlow();
+  const graphNodesRef = useRef(graph.nodes);
   const layoutSignature = graph.nodes
     .map((node) => `${node.id}:${node.hidden ? "hidden" : "visible"}`)
     .join("|");
@@ -95,6 +120,26 @@ function BonsaiGraphInner({
     });
     return () => window.cancelAnimationFrame(frame);
   }, [expanded, fitView, layoutSignature]);
+
+  useEffect(() => {
+    graphNodesRef.current = graph.nodes;
+  }, [graph.nodes]);
+
+  useEffect(() => {
+    if (!focusNodeId) {
+      return;
+    }
+    const target = graphNodesRef.current.find(
+      (node) => node.id === focusNodeId && !node.hidden,
+    );
+    if (!target) {
+      return;
+    }
+    const frame = window.requestAnimationFrame(() => {
+      void fitView({ nodes: [target], padding: 1.4, maxZoom: 1, duration: 300 });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [fitView, focusNodeId, focusRequestKey]);
 
   const fitEntireTree = () => {
     void fitView({ padding: expanded ? 0.12 : 0.2, duration: 300 });

@@ -24,6 +24,11 @@ type BonsaiGraphViewerProps = {
   selectedNodeId: string | null;
   suggestedNodeId: string | null;
   suggestedNodeLabel?: string;
+  policyStepByNodeId?: ReadonlyMap<string, number>;
+  nextChoiceNodeId?: string | null;
+  nextChoiceStepNumber?: number;
+  focusNodeId?: string | null;
+  focusRequestKey?: number;
   onSelectNode: (nodeId: string) => void;
   onLensChange: (next: LensState) => void;
   onClose: () => void;
@@ -39,6 +44,11 @@ export function BonsaiGraphViewer({
   selectedNodeId,
   suggestedNodeId,
   suggestedNodeLabel,
+  policyStepByNodeId,
+  nextChoiceNodeId,
+  nextChoiceStepNumber,
+  focusNodeId,
+  focusRequestKey,
   onSelectNode,
   onLensChange,
   onClose,
@@ -123,6 +133,11 @@ export function BonsaiGraphViewer({
           selectedNodeId={selectedNodeId}
           suggestedNodeId={suggestedNodeId}
           suggestedNodeLabel={suggestedNodeLabel}
+          policyStepByNodeId={policyStepByNodeId}
+          nextChoiceNodeId={nextChoiceNodeId}
+          nextChoiceStepNumber={nextChoiceStepNumber}
+          focusNodeId={focusNodeId}
+          focusRequestKey={focusRequestKey}
           onSelectNode={(nodeId) => {
             onSelectNode(nodeId);
             dispatchViewer({ type: "node_selected" });

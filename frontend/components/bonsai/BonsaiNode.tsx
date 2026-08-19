@@ -12,6 +12,8 @@ export type BonsaiNodeData = Record<string, unknown> & {
   failureLog: string;
   suggested: boolean;
   suggestionLabel?: string;
+  policyStep?: number;
+  nextChoiceStep?: number;
 };
 
 export type BonsaiFlowNode = Node<BonsaiNodeData, "bonsai">;
@@ -33,20 +35,41 @@ const statusLabel: Record<NodeDisplayStatus, string> = {
 export function BonsaiNode({ data, selected }: NodeProps<BonsaiFlowNode>) {
   const tooltipLabel = data.status === "stump"
     ? data.failureLog
-    : data.suggested
-      ? data.suggestionLabel ?? "Suggested by the selected growth guide"
-      : statusLabel[data.status];
+    : data.nextChoiceStep !== undefined
+      ? `Policy selection ${data.nextChoiceStep}; not expanded`
+      : data.policyStep !== undefined
+        ? `Expanded at policy step ${data.policyStep}`
+        : data.suggested
+          ? data.suggestionLabel ?? "Suggested by the selected growth guide"
+          : statusLabel[data.status];
 
   return (
     <Tooltip label={tooltipLabel}>
       <div
         className={[
-          "h-[132px] w-[280px] rounded-md border p-4 shadow-lg transition",
+          "relative h-[132px] w-[280px] rounded-md border p-4 shadow-lg transition",
           selected ? "ring-2 ring-clay ring-offset-2" : "",
-          data.suggested ? "outline outline-4 outline-[#d6a84b] outline-offset-2" : "",
+          data.suggested && data.policyStep === undefined && data.nextChoiceStep === undefined
+            ? "outline outline-4 outline-[#d6a84b] outline-offset-2"
+            : "",
           statusClasses[data.status],
         ].join(" ")}
       >
+        {data.policyStep !== undefined ? (
+          <span
+            aria-label={`Expanded at policy step ${data.policyStep}`}
+            className="absolute -left-3 -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#1a73e8] text-xs font-semibold text-white shadow-md"
+          >
+            {data.policyStep}
+          </span>
+        ) : data.nextChoiceStep !== undefined ? (
+          <span
+            aria-label={`Policy selection ${data.nextChoiceStep}; not expanded`}
+            className="absolute -left-3 -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-dashed border-[#b7862c] bg-white text-[#8b651f] shadow-md"
+          >
+            {data.nextChoiceStep}
+          </span>
+        ) : null}
         <Handle type="target" position={Position.Top} className="!h-2 !w-2 !border-0 !bg-ink/50" />
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs font-semibold uppercase tracking-[0.18em] opacity-75">D{data.depth}</span>

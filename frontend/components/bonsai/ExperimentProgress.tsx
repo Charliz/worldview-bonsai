@@ -1,8 +1,11 @@
 import type { BonsaiExperiment, BonsaiTree } from "@/lib/types";
+import { ExperimentSelectionTrail } from "./ExperimentSelectionTrail";
 
 type ExperimentProgressProps = {
   experiment: BonsaiExperiment | null;
   tree: BonsaiTree | null;
+  selectedNodeId: string | null;
+  onSelectNode: (nodeId: string) => void;
 };
 
 const phaseLabels: Record<BonsaiExperiment["status"], string> = {
@@ -13,7 +16,12 @@ const phaseLabels: Record<BonsaiExperiment["status"], string> = {
   failed: "Failed",
 };
 
-export function ExperimentProgress({ experiment, tree }: ExperimentProgressProps) {
+export function ExperimentProgress({
+  experiment,
+  tree,
+  selectedNodeId,
+  onSelectNode,
+}: ExperimentProgressProps) {
   if (!experiment) {
     return null;
   }
@@ -24,9 +32,6 @@ export function ExperimentProgress({ experiment, tree }: ExperimentProgressProps
   );
   const activeNode = experiment.active_selection?.node_id
     ? tree?.nodes.find((node) => node.node_id === experiment.active_selection?.node_id)
-    : null;
-  const nextChoiceNode = experiment.next_choice?.node_id
-    ? tree?.nodes.find((node) => node.node_id === experiment.next_choice?.node_id)
     : null;
 
   return (
@@ -80,55 +85,12 @@ export function ExperimentProgress({ experiment, tree }: ExperimentProgressProps
         </p>
       ) : null}
 
-      {experiment.trace.length > 0 ? (
-        <ol className="mt-3 grid gap-2 border-t border-black/10 pt-3 sm:grid-cols-2 xl:grid-cols-3">
-          {experiment.trace.map((step) => {
-            const selected = tree?.nodes.find((node) => node.node_id === step.selection.node_id);
-            return (
-              <li key={step.step_index} className="min-w-0 border-l-2 border-emerald-700/35 pl-3">
-                <p className="text-xs font-semibold uppercase text-ink/40">Step {step.step_index}</p>
-                <p className="mt-1 truncate text-sm font-semibold text-ink">
-                  {selected?.thesis ?? step.selection.node_id}
-                </p>
-                <p className="mt-1 text-xs text-ink/50">
-                  {step.tree_metrics.master_survivor_count} Master survivors
-                  {step.selection.priority_score === null
-                    ? ""
-                    : ` | priority ${step.selection.priority_score.toFixed(2)}`}
-                  {` | ${formatCandidateCount(
-                    step.selection.ranked_candidates.length || step.selection.frontier_size,
-                  )}`}
-                </p>
-                <p className="mt-1 line-clamp-2 text-xs leading-5 text-ink/55">
-                  {step.selection.reason}
-                </p>
-              </li>
-            );
-          })}
-          {experiment.next_choice?.node_id ? (
-            <li className="min-w-0 border-l-2 border-dashed border-[#b7862c] pl-3">
-              <p className="text-xs font-semibold uppercase text-[#8b651f]">
-                Next choice
-              </p>
-              <p className="mt-1 truncate text-sm font-semibold text-ink">
-                {nextChoiceNode?.thesis ?? experiment.next_choice.node_id}
-              </p>
-              <p className="mt-1 text-xs text-ink/50">
-                {experiment.next_choice.priority_score === null
-                  ? "Priority not scored"
-                  : `Priority ${experiment.next_choice.priority_score.toFixed(2)}`}
-                {` | ${formatCandidateCount(
-                  experiment.next_choice.ranked_candidates.length
-                    || experiment.next_choice.frontier_size,
-                )}`}
-              </p>
-              <p className="mt-1 text-xs leading-5 text-ink/55">
-                Next policy choice; not expanded.
-              </p>
-            </li>
-          ) : null}
-        </ol>
-      ) : null}
+      <ExperimentSelectionTrail
+        experiment={experiment}
+        tree={tree}
+        selectedNodeId={selectedNodeId}
+        onSelectNode={onSelectNode}
+      />
     </section>
   );
 }
