@@ -7,8 +7,15 @@ function evaluationFor(node: BonsaiNode, agent: "cambridge" | "heidelberg"): Age
   return node.evaluations?.[agent];
 }
 
-function hasBothEvaluations(node: BonsaiNode): boolean {
+export function nodeHasResolvedEvaluations(node: BonsaiNode): boolean {
   return Boolean(evaluationFor(node, "cambridge") && evaluationFor(node, "heidelberg"));
+}
+
+export function nodeEvaluationIsInProgress(
+  node: BonsaiNode,
+  evaluationStatus: BonsaiTree["evaluation_status"],
+): boolean {
+  return evaluationStatus === "evaluating" && !nodeHasResolvedEvaluations(node);
 }
 
 function survivesAgent(evaluation: AgentEvaluation | null | undefined): boolean {
@@ -38,7 +45,7 @@ export function batchHasResolvedEvaluations(tree: BonsaiTree, nodeIds: readonly 
   const nodesById = new Map(tree.nodes.map((node) => [node.node_id, node]));
   return nodeIds.every((nodeId) => {
     const node = nodesById.get(nodeId);
-    return node ? hasBothEvaluations(node) : false;
+    return node ? nodeHasResolvedEvaluations(node) : false;
   });
 }
 
@@ -55,7 +62,7 @@ export function displayStatusForNode(
   if (node.node_id === tree.root_node_id) {
     return "green";
   }
-  if (!revealedNodeIds.has(node.node_id) || !hasBothEvaluations(node)) {
+  if (!revealedNodeIds.has(node.node_id) || !nodeHasResolvedEvaluations(node)) {
     return "pending";
   }
 

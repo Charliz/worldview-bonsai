@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { AgentEvaluation, BonsaiNode, BonsaiTree } from "@/lib/types";
-import { batchHasResolvedEvaluations, displayStatusForNode } from "./displayState";
+import {
+  batchHasResolvedEvaluations,
+  displayStatusForNode,
+  nodeEvaluationIsInProgress,
+} from "./displayState";
 import type { LensState } from "./visibility";
 import { computeHiddenNodeIds } from "./visibility";
 
@@ -74,6 +78,26 @@ function tree(nodes: BonsaiNode[]): BonsaiTree {
 }
 
 describe("Bonsai reveal state", () => {
+  it("animates evaluation only for unresolved nodes", () => {
+    const resolved = node({
+      nodeId: "resolved",
+      parentId: "root",
+      depth: 1,
+      cambridge: "keep",
+      heidelberg: "keep",
+    });
+    const unresolved = node({
+      nodeId: "unresolved",
+      parentId: "root",
+      depth: 1,
+      cambridge: "keep",
+    });
+
+    expect(nodeEvaluationIsInProgress(resolved, "evaluating")).toBe(false);
+    expect(nodeEvaluationIsInProgress(unresolved, "evaluating")).toBe(true);
+    expect(nodeEvaluationIsInProgress(unresolved, "failed")).toBe(false);
+  });
+
   it("keeps a resolved new batch pending while older nodes remain revealed", () => {
     const bonsai = tree([
       node({ nodeId: "root", parentId: null, depth: 0, childrenIds: ["old"] }),

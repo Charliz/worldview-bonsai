@@ -11,7 +11,11 @@ import {
   type NodeTypes,
 } from "@xyflow/react";
 import type { BonsaiTree } from "@/lib/types";
-import { failureLogForNode, displayStatusForNode } from "./displayState";
+import {
+  failureLogForNode,
+  displayStatusForNode,
+  nodeEvaluationIsInProgress,
+} from "./displayState";
 import type { LensState } from "./visibility";
 import { computeHiddenNodeIds } from "./visibility";
 import { focusViewportForNode } from "./graphViewport";
@@ -71,6 +75,7 @@ function BonsaiGraphInner({
 }: BonsaiGraphProps) {
   const graph = useMemo(() => {
     const hidden = computeHiddenNodeIds(tree, lenses, revealedNodeIds);
+    const treeNodesById = new Map(tree.nodes.map((node) => [node.node_id, node]));
     const nodes: BonsaiFlowNode[] = tree.nodes
       .map((node) => {
         const status = displayStatusForNode(node, tree, lenses, hidden, revealedNodeIds);
@@ -93,14 +98,19 @@ function BonsaiGraphInner({
           },
         };
       });
-    const edges: Edge[] = tree.edges.map((edge) => ({
-      id: `${edge.source}-${edge.target}`,
-      source: edge.source,
-      target: edge.target,
-      hidden: hidden.has(edge.source) || hidden.has(edge.target),
-      animated: tree.evaluation_status === "evaluating",
-      style: { stroke: "#78906c", strokeWidth: 2 },
-    }));
+    const edges: Edge[] = tree.edges.map((edge) => {
+      const targetNode = treeNodesById.get(edge.target);
+      return {
+        id: `${edge.source}-${edge.target}`,
+        source: edge.source,
+        target: edge.target,
+        hidden: hidden.has(edge.source) || hidden.has(edge.target),
+        animated: targetNode
+          ? nodeEvaluationIsInProgress(targetNode, tree.evaluation_status)
+          : false,
+        style: { stroke: "#78906c", strokeWidth: 2 },
+      };
+    });
     return layoutGraph(nodes, edges);
   }, [
     lenses,
