@@ -1,10 +1,13 @@
 import dagre from "dagre";
 import type { Edge, Node } from "@xyflow/react";
 
-const NODE_WIDTH = 280;
-const NODE_HEIGHT = 132;
+export const BONSAI_NODE_WIDTH = 280;
+export const BONSAI_NODE_HEIGHT = 132;
 
-export function layoutGraph(nodes: Node[], edges: Edge[]): { nodes: Node[]; edges: Edge[] } {
+export function layoutGraph<NodeType extends Node>(
+  nodes: NodeType[],
+  edges: Edge[],
+): { nodes: NodeType[]; edges: Edge[] } {
   const graph = new dagre.graphlib.Graph();
   graph.setDefaultEdgeLabel(() => ({}));
   graph.setGraph({
@@ -16,7 +19,7 @@ export function layoutGraph(nodes: Node[], edges: Edge[]): { nodes: Node[]; edge
   });
 
   for (const node of nodes.filter((item) => !item.hidden)) {
-    graph.setNode(node.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
+    graph.setNode(node.id, { width: BONSAI_NODE_WIDTH, height: BONSAI_NODE_HEIGHT });
   }
   for (const edge of edges.filter((item) => !item.hidden)) {
     graph.setEdge(edge.source, edge.target);
@@ -33,8 +36,8 @@ export function layoutGraph(nodes: Node[], edges: Edge[]): { nodes: Node[]; edge
       return {
         ...node,
         position: {
-          x: position.x - NODE_WIDTH / 2,
-          y: position.y - NODE_HEIGHT / 2,
+          x: position.x - BONSAI_NODE_WIDTH / 2,
+          y: position.y - BONSAI_NODE_HEIGHT / 2,
         },
       };
     }),

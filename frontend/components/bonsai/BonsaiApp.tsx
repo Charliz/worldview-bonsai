@@ -29,6 +29,7 @@ import { batchHasResolvedEvaluations, displayStatusForNode } from "./displayStat
 import { ExperimentControls } from "./ExperimentControls";
 import { ExperimentProgress } from "./ExperimentProgress";
 import { ExperimentResults } from "./ExperimentResults";
+import { ExperimentViewTabs, type ExperimentView } from "./ExperimentViewTabs";
 import {
   nextChoiceStepNumber,
   policyStepByNodeId,
@@ -74,6 +75,7 @@ export function BonsaiApp() {
   const [experimentFocusRequestKey, setExperimentFocusRequestKey] = useState(0);
   const [experimentLenses, setExperimentLenses] = useState<LensState>(initialLenses);
   const [completedExperiments, setCompletedExperiments] = useState<BonsaiExperiment[]>([]);
+  const [experimentView, setExperimentView] = useState<ExperimentView>("current");
   const [isStartingExperiment, setIsStartingExperiment] = useState(false);
   const [loadingExperimentId, setLoadingExperimentId] = useState<string | null>(null);
   const [experimentError, setExperimentError] = useState<string | null>(null);
@@ -361,6 +363,7 @@ export function BonsaiApp() {
 
     setIsStartingExperiment(true);
     setExperimentError(null);
+    setExperimentView("current");
     try {
       const nextSessionId = sessionId ?? (await createSession()).session_id;
       const nextExperiment = await createBonsaiExperiment(nextSessionId, {
@@ -407,6 +410,7 @@ export function BonsaiApp() {
       setExperimentAnalysis(nextExperiment.final_analysis ?? nextAnalysis);
       setExperimentSelectedNodeId(nextTree.root_node_id);
       setExperimentFocusNodeId(null);
+      setExperimentView("current");
     } catch (nextError) {
       setExperimentError(formatError(nextError));
     } finally {
@@ -515,71 +519,91 @@ export function BonsaiApp() {
             </div>
           ) : null}
 
-          <section className="grid flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="flex min-h-[520px] min-w-0 flex-col gap-3 p-4">
-              {mode === "experiment" ? (
-                <ExperimentProgress
-                  experiment={experiment}
-                  tree={experimentTree}
-                  selectedNodeId={experimentSelectedNodeId}
-                  onSelectNode={handleExperimentTrailSelect}
-                />
-              ) : null}
-
-              {shownTree ? (
-                <>
-                  <BonsaiMetricsPanel
-                    analysis={shownAnalysis}
-                    isLoading={mode === "cultivate" && isApplying}
-                  />
-                  <BonsaiGraph
-                    tree={shownTree}
-                    lenses={shownLenses}
-                    revealedNodeIds={shownRevealedNodeIds}
-                    selectedNodeId={shownSelectedNodeId}
-                    suggestedNodeId={shownSuggestedNodeId}
-                    suggestedNodeLabel={shownSuggestedNodeLabel}
-                    policyStepByNodeId={mode === "experiment" ? experimentPolicySteps : undefined}
-                    nextChoiceNodeId={
-                      mode === "experiment" ? experiment?.next_choice?.node_id ?? null : null
-                    }
-                    nextChoiceStepNumber={
-                      mode === "experiment" ? experimentNextChoiceStep : undefined
-                    }
-                    focusNodeId={mode === "experiment" ? experimentFocusNodeId : null}
-                    focusRequestKey={experimentFocusRequestKey}
-                    onSelectNode={handleShownNodeSelect}
-                    onToggleExpanded={() => setIsGraphExpanded(true)}
-                  />
-                </>
-              ) : (
-                <div className="flex h-full min-h-[520px] items-center justify-center rounded-md border border-dashed border-black/20 bg-[#f7f6f0] p-8 text-center">
-                  <p className="max-w-md text-sm leading-6 text-ink/60">
-                    {mode === "cultivate"
-                      ? "Plant a seed thesis to create the root node, then grow branches from selected green nodes."
-                      : "Choose a seed, policy, and node budget to run a controlled Bonsai experiment."}
-                  </p>
-                </div>
-              )}
-
-              {mode === "experiment" ? (
-                <ExperimentResults
-                  experiments={completedExperiments}
-                  selectedExperimentId={experiment?.experiment_id ?? null}
-                  loadingExperimentId={loadingExperimentId}
-                  onSelect={handleSelectExperiment}
-                />
-              ) : null}
-            </div>
-            <BonsaiInspector
-              sessionId={sessionId}
-              tree={shownTree}
-              analysis={shownAnalysis}
-              selectedNodeId={shownSelectedNodeId}
-              revealedNodeIds={shownRevealedNodeIds}
-              experiment={mode === "experiment" ? experiment : null}
+          {mode === "experiment" ? (
+            <ExperimentViewTabs
+              view={experimentView}
+              completedCount={completedExperiments.length}
+              onChange={setExperimentView}
             />
-          </section>
+          ) : null}
+
+          {mode === "experiment" && experimentView === "completed" ? (
+            <section
+              id="experiment-completed-panel"
+              role="tabpanel"
+              aria-labelledby="experiment-completed-tab"
+              className="flex-1 p-4 md:p-5"
+            >
+              <ExperimentResults
+                experiments={completedExperiments}
+                selectedExperimentId={experiment?.experiment_id ?? null}
+                loadingExperimentId={loadingExperimentId}
+                onSelect={handleSelectExperiment}
+              />
+            </section>
+          ) : (
+            <section
+              id={mode === "experiment" ? "experiment-current-panel" : undefined}
+              role={mode === "experiment" ? "tabpanel" : undefined}
+              aria-labelledby={mode === "experiment" ? "experiment-current-tab" : undefined}
+              className="grid flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px]"
+            >
+              <div className="flex min-h-[520px] min-w-0 flex-col gap-3 p-4">
+                {mode === "experiment" ? (
+                  <ExperimentProgress
+                    experiment={experiment}
+                    tree={experimentTree}
+                    selectedNodeId={experimentSelectedNodeId}
+                    onSelectNode={handleExperimentTrailSelect}
+                  />
+                ) : null}
+
+                {shownTree ? (
+                  <>
+                    <BonsaiMetricsPanel
+                      analysis={shownAnalysis}
+                      isLoading={mode === "cultivate" && isApplying}
+                    />
+                    <BonsaiGraph
+                      tree={shownTree}
+                      lenses={shownLenses}
+                      revealedNodeIds={shownRevealedNodeIds}
+                      selectedNodeId={shownSelectedNodeId}
+                      suggestedNodeId={shownSuggestedNodeId}
+                      suggestedNodeLabel={shownSuggestedNodeLabel}
+                      policyStepByNodeId={mode === "experiment" ? experimentPolicySteps : undefined}
+                      nextChoiceNodeId={
+                        mode === "experiment" ? experiment?.next_choice?.node_id ?? null : null
+                      }
+                      nextChoiceStepNumber={
+                        mode === "experiment" ? experimentNextChoiceStep : undefined
+                      }
+                      focusNodeId={mode === "experiment" ? experimentFocusNodeId : null}
+                      focusRequestKey={experimentFocusRequestKey}
+                      onSelectNode={handleShownNodeSelect}
+                      onToggleExpanded={() => setIsGraphExpanded(true)}
+                    />
+                  </>
+                ) : (
+                  <div className="flex h-full min-h-[520px] items-center justify-center rounded-md border border-dashed border-black/20 bg-[#f7f6f0] p-8 text-center">
+                    <p className="max-w-md text-sm leading-6 text-ink/60">
+                      {mode === "cultivate"
+                        ? "Plant a seed thesis to create the root node, then grow branches from selected green nodes."
+                        : "Choose a seed, policy, and node budget to run a controlled Bonsai experiment."}
+                    </p>
+                  </div>
+                )}
+              </div>
+              <BonsaiInspector
+                sessionId={sessionId}
+                tree={shownTree}
+                analysis={shownAnalysis}
+                selectedNodeId={shownSelectedNodeId}
+                revealedNodeIds={shownRevealedNodeIds}
+                experiment={mode === "experiment" ? experiment : null}
+              />
+            </section>
+          )}
         </div>
       </div>
       </main>

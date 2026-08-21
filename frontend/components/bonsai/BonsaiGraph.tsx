@@ -14,7 +14,12 @@ import type { BonsaiTree } from "@/lib/types";
 import { failureLogForNode, displayStatusForNode } from "./displayState";
 import type { LensState } from "./visibility";
 import { computeHiddenNodeIds } from "./visibility";
-import { layoutGraph } from "./layout";
+import { focusViewportForNode } from "./graphViewport";
+import {
+  BONSAI_NODE_HEIGHT,
+  BONSAI_NODE_WIDTH,
+  layoutGraph,
+} from "./layout";
 import { BonsaiNode, type BonsaiFlowNode } from "./BonsaiNode";
 import { BonsaiGraphControls } from "./BonsaiGraphControls";
 
@@ -108,8 +113,9 @@ function BonsaiGraphInner({
     suggestedNodeLabel,
     tree,
   ]);
-  const { fitView, zoomIn, zoomOut } = useReactFlow();
+  const { fitView, getViewport, setViewport, zoomIn, zoomOut } = useReactFlow();
   const graphNodesRef = useRef(graph.nodes);
+  const graphContainerRef = useRef<HTMLDivElement>(null);
   const layoutSignature = graph.nodes
     .map((node) => `${node.id}:${node.hidden ? "hidden" : "visible"}`)
     .join("|");
@@ -135,11 +141,28 @@ function BonsaiGraphInner({
     if (!target) {
       return;
     }
+    const container = graphContainerRef.current;
+    if (!container) {
+      return;
+    }
     const frame = window.requestAnimationFrame(() => {
-      void fitView({ nodes: [target], padding: 1.4, maxZoom: 1, duration: 300 });
+      const bounds = container.getBoundingClientRect();
+      if (bounds.width === 0 || bounds.height === 0) {
+        return;
+      }
+      const viewport = focusViewportForNode({
+        nodePosition: target.position,
+        nodeWidth: BONSAI_NODE_WIDTH,
+        nodeHeight: BONSAI_NODE_HEIGHT,
+        nodeDepth: target.data.depth,
+        viewportWidth: bounds.width,
+        viewportHeight: bounds.height,
+        zoom: getViewport().zoom,
+      });
+      void setViewport(viewport, { duration: 250 });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [fitView, focusNodeId, focusRequestKey]);
+  }, [focusNodeId, focusRequestKey, getViewport, setViewport]);
 
   const fitEntireTree = () => {
     void fitView({ padding: expanded ? 0.12 : 0.2, duration: 300 });
@@ -147,9 +170,12 @@ function BonsaiGraphInner({
 
   return (
     <div
+      ref={graphContainerRef}
       className={[
-        "relative h-full overflow-hidden bg-[#f7f6f0]",
-        expanded ? "min-h-0" : "min-h-[520px] rounded-md border border-black/10",
+        "relative overflow-hidden bg-[#f7f6f0]",
+        expanded
+          ? "h-full min-h-0"
+          : "h-[clamp(520px,62vh,760px)] rounded-md border border-black/10",
       ].join(" ")}
     >
       <ReactFlow
