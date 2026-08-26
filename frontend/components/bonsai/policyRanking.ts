@@ -2,18 +2,20 @@ import type {
   BonsaiExperiment,
   BonsaiSearchCandidateScore,
   BonsaiSearchPolicy,
+  BonsaiSearchSuggestion,
 } from "@/lib/types";
 
-export type ExperimentPolicyStatus =
+export type PolicyRankingStatus =
   | "selected"
   | "candidate"
   | "next_choice"
+  | "suggested"
   | "not_ranked";
 
-export type ExperimentPolicyContext = {
+export type PolicyRankingContext = {
   policy: BonsaiSearchPolicy;
   priority: number | null;
-  status: ExperimentPolicyStatus;
+  status: PolicyRankingStatus;
 };
 
 type ExperimentRanking = Pick<
@@ -21,10 +23,10 @@ type ExperimentRanking = Pick<
   "policy" | "trace" | "next_choice"
 >;
 
-export function policyContextForNode(
+export function policyRankingForExperiment(
   experiment: ExperimentRanking,
   nodeId: string,
-): ExperimentPolicyContext {
+): PolicyRankingContext {
   const selected = experiment.trace.find(
     (step) => step.selection.node_id === nodeId,
   );
@@ -59,6 +61,24 @@ export function policyContextForNode(
   }
 
   return context(experiment.policy, null, "not_ranked");
+}
+
+export function policyRankingForSuggestion(
+  suggestion: BonsaiSearchSuggestion,
+  nodeId: string,
+): PolicyRankingContext {
+  const rankedPriority = candidatePriority(suggestion.ranked_candidates, nodeId);
+  if (suggestion.node_id === nodeId) {
+    return context(
+      suggestion.policy,
+      suggestion.priority_score ?? rankedPriority ?? null,
+      "suggested",
+    );
+  }
+  if (rankedPriority !== undefined) {
+    return context(suggestion.policy, rankedPriority, "candidate");
+  }
+  return context(suggestion.policy, null, "not_ranked");
 }
 
 export type PriorityFormula = {
@@ -106,7 +126,7 @@ function candidatePriority(
 function context(
   policy: BonsaiSearchPolicy,
   priority: number | null,
-  status: ExperimentPolicyStatus,
-): ExperimentPolicyContext {
+  status: PolicyRankingStatus,
+): PolicyRankingContext {
   return { policy, priority, status };
 }

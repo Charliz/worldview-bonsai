@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { BonsaiExperiment, BonsaiSearchSuggestion } from "@/lib/types";
-import { policyContextForNode, priorityFormula } from "./experimentPolicyContext";
+import {
+  policyRankingForExperiment,
+  policyRankingForSuggestion,
+  priorityFormula,
+} from "./policyRanking";
 
 function suggestion(
   nodeId: string | null,
@@ -53,27 +57,47 @@ function experiment(): Pick<BonsaiExperiment, "policy" | "trace" | "next_choice"
   };
 }
 
-describe("experiment node policy context", () => {
-  it("distinguishes selected, candidate, next-choice, and unranked nodes", () => {
+describe("node policy ranking", () => {
+  it("distinguishes experiment selections, candidates, and unranked nodes", () => {
     const run = experiment();
 
-    expect(policyContextForNode(run, "selected")).toMatchObject({
+    expect(policyRankingForExperiment(run, "selected")).toMatchObject({
       priority: 0.7,
       status: "selected",
     });
-    expect(policyContextForNode(run, "candidate")).toMatchObject({
+    expect(policyRankingForExperiment(run, "candidate")).toMatchObject({
       priority: 0.5,
       status: "candidate",
     });
-    expect(policyContextForNode(run, "next-choice")).toMatchObject({
+    expect(policyRankingForExperiment(run, "next-choice")).toMatchObject({
       priority: 0.8,
       status: "next_choice",
     });
-    expect(policyContextForNode(run, "next-choice-alt")).toMatchObject({
+    expect(policyRankingForExperiment(run, "next-choice-alt")).toMatchObject({
       priority: 0.6,
       status: "candidate",
     });
-    expect(policyContextForNode(run, "pruned")).toMatchObject({
+    expect(policyRankingForExperiment(run, "pruned")).toMatchObject({
+      priority: null,
+      status: "not_ranked",
+    });
+  });
+
+  it("distinguishes Cultivator suggestions, candidates, and unranked nodes", () => {
+    const ranking = suggestion("suggested", 0.7, [
+      ["suggested", 0.7],
+      ["candidate", 0.5],
+    ]);
+
+    expect(policyRankingForSuggestion(ranking, "suggested")).toMatchObject({
+      priority: 0.7,
+      status: "suggested",
+    });
+    expect(policyRankingForSuggestion(ranking, "candidate")).toMatchObject({
+      priority: 0.5,
+      status: "candidate",
+    });
+    expect(policyRankingForSuggestion(ranking, "expanded")).toMatchObject({
       priority: null,
       status: "not_ranked",
     });

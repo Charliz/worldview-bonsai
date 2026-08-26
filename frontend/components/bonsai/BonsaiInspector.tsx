@@ -6,13 +6,18 @@ import type {
   BonsaiExperiment,
   BonsaiNode,
   BonsaiNodeMetrics,
+  BonsaiSearchSuggestion,
   BonsaiTree,
 } from "@/lib/types";
 import { AgentEvaluationView } from "./AgentEvaluationView";
-import { ExperimentPolicyView } from "./ExperimentPolicyView";
 import { FlavorPanel } from "./FlavorPanel";
 import { NodeMetricsView } from "./NodeMetricsView";
-import { policyContextForNode } from "./experimentPolicyContext";
+import { PolicyRankingView } from "./PolicyRankingView";
+import {
+  policyRankingForExperiment,
+  policyRankingForSuggestion,
+  type PolicyRankingContext,
+} from "./policyRanking";
 
 type BonsaiInspectorProps = {
   sessionId: string | null;
@@ -21,6 +26,7 @@ type BonsaiInspectorProps = {
   selectedNodeId: string | null;
   revealedNodeIds: ReadonlySet<string>;
   experiment?: BonsaiExperiment | null;
+  cultivatorSuggestion?: BonsaiSearchSuggestion | null;
   presentation?: "panel" | "drawer";
   onClose?: () => void;
 };
@@ -32,13 +38,14 @@ export function BonsaiInspector({
   selectedNodeId,
   revealedNodeIds,
   experiment = null,
+  cultivatorSuggestion = null,
   presentation = "panel",
   onClose,
 }: BonsaiInspectorProps) {
   const node = tree && selectedNodeId ? tree.nodes.find((item) => item.node_id === selectedNodeId) : null;
   const nodeMetrics = analysis?.node_metrics.find((item) => item.node_id === selectedNodeId) ?? null;
-  const policyContext = experiment && selectedNodeId
-    ? policyContextForNode(experiment, selectedNodeId)
+  const policyContext = selectedNodeId
+    ? policyContextForSelectedNode(experiment, cultivatorSuggestion, selectedNodeId)
     : null;
   const isRevealed = Boolean(
     node && (node.node_id === tree?.root_node_id || revealedNodeIds.has(node.node_id)),
@@ -97,7 +104,7 @@ function InspectorBody({
   tree: BonsaiTree | null;
   node: BonsaiNode;
   nodeMetrics: BonsaiNodeMetrics | null;
-  policyContext: ReturnType<typeof policyContextForNode> | null;
+  policyContext: PolicyRankingContext | null;
   isRevealed: boolean;
 }) {
   const evaluationsComplete = Boolean(
@@ -120,7 +127,7 @@ function InspectorBody({
       ) : (
         <>
           <NodeMetricsView metrics={nodeMetrics} isRoot={!node.parent_id} />
-          {policyContext ? <ExperimentPolicyView context={policyContext} /> : null}
+          {policyContext ? <PolicyRankingView context={policyContext} /> : null}
 
           {node.parent_id ? (
             <>
@@ -138,4 +145,18 @@ function InspectorBody({
       )}
     </div>
   );
+}
+
+function policyContextForSelectedNode(
+  experiment: BonsaiExperiment | null,
+  cultivatorSuggestion: BonsaiSearchSuggestion | null,
+  nodeId: string,
+): PolicyRankingContext | null {
+  if (experiment) {
+    return policyRankingForExperiment(experiment, nodeId);
+  }
+  if (cultivatorSuggestion) {
+    return policyRankingForSuggestion(cultivatorSuggestion, nodeId);
+  }
+  return null;
 }

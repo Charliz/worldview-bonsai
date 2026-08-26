@@ -1,6 +1,7 @@
 "use client";
 
 import type { BonsaiSearchPolicy, BonsaiSearchSuggestion } from "@/lib/types";
+import { suggestionStatus } from "./searchPolicyStatus";
 
 export type GrowthGuidePolicy = "manual" | BonsaiSearchPolicy;
 
@@ -45,7 +46,11 @@ export function SearchPolicyControls({
             title={option.title}
             aria-pressed={policy === option.value}
             disabled={disabled}
-            onClick={() => onChange(option.value)}
+            onClick={() => {
+              if (policy !== option.value) {
+                onChange(option.value);
+              }
+            }}
             className={policyButtonClass(policy === option.value)}
           >
             {option.label}
@@ -70,33 +75,4 @@ function policyButtonClass(active: boolean): string {
       : "border-black/15 bg-white text-ink/70 hover:border-ink/40",
     "disabled:cursor-not-allowed disabled:opacity-40",
   ].join(" ");
-}
-
-function suggestionStatus({
-  suggestion,
-  isLoading,
-  isWaitingForEvaluation,
-  isAwaitingReveal,
-}: {
-  suggestion: BonsaiSearchSuggestion | null;
-  isLoading: boolean;
-  isWaitingForEvaluation: boolean;
-  isAwaitingReveal: boolean;
-}): string {
-  if (isWaitingForEvaluation) {
-    return "Waiting for agent evaluations";
-  }
-  if (isAwaitingReveal) {
-    return "Apply worldviews to continue";
-  }
-  if (isLoading) {
-    return "Ranking the Master frontier";
-  }
-  if (!suggestion?.node_id) {
-    return "No unexpanded Master survivor available";
-  }
-  if (suggestion.priority_score === null) {
-    return "Suggested branch highlighted";
-  }
-  return `Suggested branch highlighted | priority ${suggestion.priority_score.toFixed(2)}`;
 }

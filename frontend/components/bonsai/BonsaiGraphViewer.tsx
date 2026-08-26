@@ -3,7 +3,12 @@
 import { useEffect, useReducer } from "react";
 import { createPortal } from "react-dom";
 import { PanelRightOpen, X } from "lucide-react";
-import type { BonsaiAnalysis, BonsaiExperiment, BonsaiTree } from "@/lib/types";
+import type {
+  BonsaiAnalysis,
+  BonsaiExperiment,
+  BonsaiSearchSuggestion,
+  BonsaiTree,
+} from "@/lib/types";
 import { BonsaiGraph } from "./BonsaiGraph";
 import { BonsaiInspector } from "./BonsaiInspector";
 import { LensControls } from "./LensControls";
@@ -19,6 +24,7 @@ type BonsaiGraphViewerProps = {
   tree: BonsaiTree;
   analysis: BonsaiAnalysis | null;
   experiment?: BonsaiExperiment | null;
+  cultivatorSuggestion?: BonsaiSearchSuggestion | null;
   lenses: LensState;
   revealedNodeIds: ReadonlySet<string>;
   selectedNodeId: string | null;
@@ -39,6 +45,7 @@ export function BonsaiGraphViewer({
   tree,
   analysis,
   experiment = null,
+  cultivatorSuggestion = null,
   lenses,
   revealedNodeIds,
   selectedNodeId,
@@ -153,6 +160,7 @@ export function BonsaiGraphViewer({
               tree={tree}
               analysis={analysis}
               experiment={experiment}
+              cultivatorSuggestion={cultivatorSuggestion}
               selectedNodeId={selectedNodeId}
               revealedNodeIds={revealedNodeIds}
               presentation="drawer"

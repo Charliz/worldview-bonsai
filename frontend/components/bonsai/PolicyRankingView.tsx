@@ -1,18 +1,19 @@
 "use client";
 
 import { Info } from "lucide-react";
-import type { ExperimentPolicyContext, ExperimentPolicyStatus } from "./experimentPolicyContext";
-import { priorityFormula } from "./experimentPolicyContext";
+import type { PolicyRankingContext, PolicyRankingStatus } from "./policyRanking";
+import { priorityFormula } from "./policyRanking";
 import { Tooltip } from "./tooltips";
 
-const statusLabels: Record<ExperimentPolicyStatus, string> = {
+const statusLabels: Record<PolicyRankingStatus, string> = {
   selected: "Selected",
   candidate: "Candidate",
   next_choice: "Next choice",
+  suggested: "Suggested",
   not_ranked: "Not ranked",
 };
 
-export function ExperimentPolicyView({ context }: { context: ExperimentPolicyContext }) {
+export function PolicyRankingView({ context }: { context: PolicyRankingContext }) {
   const formula = priorityFormula(context.policy);
 
   return (
@@ -68,7 +69,7 @@ export function ExperimentPolicyView({ context }: { context: ExperimentPolicyCon
   );
 }
 
-function formatPriority(context: ExperimentPolicyContext): string {
+function formatPriority(context: PolicyRankingContext): string {
   if (context.status === "not_ranked") {
     return "-";
   }

@@ -601,6 +601,7 @@ export function BonsaiApp() {
                 selectedNodeId={shownSelectedNodeId}
                 revealedNodeIds={shownRevealedNodeIds}
                 experiment={mode === "experiment" ? experiment : null}
+                cultivatorSuggestion={mode === "cultivate" ? suggestion : null}
               />
             </section>
           )}
@@ -614,6 +615,7 @@ export function BonsaiApp() {
           tree={shownTree}
           analysis={shownAnalysis}
           experiment={mode === "experiment" ? experiment : null}
+          cultivatorSuggestion={mode === "cultivate" ? suggestion : null}
           lenses={shownLenses}
           revealedNodeIds={shownRevealedNodeIds}
           selectedNodeId={shownSelectedNodeId}
