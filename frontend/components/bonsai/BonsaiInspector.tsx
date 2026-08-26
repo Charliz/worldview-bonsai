@@ -44,8 +44,8 @@ export function BonsaiInspector({
 }: BonsaiInspectorProps) {
   const node = tree && selectedNodeId ? tree.nodes.find((item) => item.node_id === selectedNodeId) : null;
   const nodeMetrics = analysis?.node_metrics.find((item) => item.node_id === selectedNodeId) ?? null;
-  const policyContext = selectedNodeId
-    ? policyContextForSelectedNode(experiment, cultivatorSuggestion, selectedNodeId)
+  const policyContext = node
+    ? policyContextForSelectedNode(experiment, cultivatorSuggestion, node, nodeMetrics)
     : null;
   const isRevealed = Boolean(
     node && (node.node_id === tree?.root_node_id || revealedNodeIds.has(node.node_id)),
@@ -150,13 +150,14 @@ function InspectorBody({
 function policyContextForSelectedNode(
   experiment: BonsaiExperiment | null,
   cultivatorSuggestion: BonsaiSearchSuggestion | null,
-  nodeId: string,
+  node: BonsaiNode,
+  nodeMetrics: BonsaiNodeMetrics | null,
 ): PolicyRankingContext | null {
   if (experiment) {
-    return policyRankingForExperiment(experiment, nodeId);
+    return policyRankingForExperiment(experiment, node.node_id);
   }
   if (cultivatorSuggestion) {
-    return policyRankingForSuggestion(cultivatorSuggestion, nodeId);
+    return policyRankingForSuggestion(cultivatorSuggestion, node, nodeMetrics);
   }
   return null;
 }

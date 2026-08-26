@@ -1,5 +1,7 @@
 import type {
   BonsaiExperiment,
+  BonsaiNode,
+  BonsaiNodeMetrics,
   BonsaiSearchCandidateScore,
   BonsaiSearchPolicy,
   BonsaiSearchSuggestion,
@@ -10,13 +12,22 @@ export type PolicyRankingStatus =
   | "candidate"
   | "next_choice"
   | "suggested"
+  | "available"
+  | "expanded"
+  | "not_eligible"
   | "not_ranked";
 
 export type PolicyRankingContext = {
   policy: BonsaiSearchPolicy;
-  priority: number | null;
+  score: number | null;
   status: PolicyRankingStatus;
 };
+
+const POLICY_SCORE_WEIGHTS = {
+  primary: 0.60,
+  novelty: 0.25,
+  corpusResonance: 0.15,
+} as const;
 
 type ExperimentRanking = Pick<
   BonsaiExperiment,
@@ -65,8 +76,10 @@ export function policyRankingForExperiment(
 
 export function policyRankingForSuggestion(
   suggestion: BonsaiSearchSuggestion,
-  nodeId: string,
+  node: BonsaiNode,
+  metrics: BonsaiNodeMetrics | null,
 ): PolicyRankingContext {
+  const nodeId = node.node_id;
   const rankedPriority = candidatePriority(suggestion.ranked_candidates, nodeId);
   if (suggestion.node_id === nodeId) {
     return context(
@@ -76,44 +89,79 @@ export function policyRankingForSuggestion(
     );
   }
   if (rankedPriority !== undefined) {
-    return context(suggestion.policy, rankedPriority, "candidate");
+    return context(suggestion.policy, rankedPriority, "available");
+  }
+  if (!metrics?.master_survivor) {
+    return context(suggestion.policy, null, "not_eligible");
+  }
+  if (node.children_ids.length > 0) {
+    return context(
+      suggestion.policy,
+      policyScoreForMetrics(suggestion.policy, metrics),
+      "expanded",
+    );
   }
   return context(suggestion.policy, null, "not_ranked");
 }
 
-export type PriorityFormula = {
+export type PolicyScoreFormula = {
   title: string;
   lines: string[];
   note?: string;
 };
 
-export function priorityFormula(policy: BonsaiSearchPolicy): PriorityFormula {
+export function policyScoreFormula(policy: BonsaiSearchPolicy): PolicyScoreFormula {
   if (policy === "breadth_first") {
     return {
-      title: "Breadth First priority",
+      title: "Breadth First score",
       lines: ["Shallowest depth", "then tree order"],
-      note: "No numeric priority.",
+      note: "No numeric score.",
     };
   }
   if (policy === "consensus_first") {
     return {
-      title: "Consensus First priority",
+      title: "Consensus First score",
       lines: [
-        "0.60 × shared alignment",
-        "+ 0.25 × novelty",
-        "+ 0.15 × corpus resonance",
+        `${formatWeight(POLICY_SCORE_WEIGHTS.primary)} × shared alignment`,
+        `+ ${formatWeight(POLICY_SCORE_WEIGHTS.novelty)} × novelty`,
+        `+ ${formatWeight(POLICY_SCORE_WEIGHTS.corpusResonance)} × corpus resonance`,
       ],
     };
   }
   const name = policy === "greedy_tension" ? "Greedy Tension" : "Tension First";
   return {
-    title: `${name} priority`,
+    title: `${name} score`,
     lines: [
-      "0.60 × alignment gap",
-      "+ 0.25 × novelty",
-      "+ 0.15 × corpus resonance",
+      `${formatWeight(POLICY_SCORE_WEIGHTS.primary)} × alignment gap`,
+      `+ ${formatWeight(POLICY_SCORE_WEIGHTS.novelty)} × novelty`,
+      `+ ${formatWeight(POLICY_SCORE_WEIGHTS.corpusResonance)} × corpus resonance`,
     ],
   };
+}
+
+function policyScoreForMetrics(
+  policy: BonsaiSearchPolicy,
+  metrics: BonsaiNodeMetrics,
+): number | null {
+  if (policy === "breadth_first") {
+    return null;
+  }
+  if (
+    metrics.cambridge_alignment === null
+    || metrics.heidelberg_alignment === null
+    || metrics.alignment_gap === null
+    || metrics.corpus_resonance === null
+  ) {
+    return null;
+  }
+  const primary = policy === "consensus_first"
+    ? Math.min(metrics.cambridge_alignment, metrics.heidelberg_alignment)
+    : metrics.alignment_gap;
+  return rounded(
+    POLICY_SCORE_WEIGHTS.primary * primary
+      + POLICY_SCORE_WEIGHTS.novelty * metrics.novelty
+      + POLICY_SCORE_WEIGHTS.corpusResonance * metrics.corpus_resonance,
+  );
 }
 
 function candidatePriority(
@@ -125,8 +173,16 @@ function candidatePriority(
 
 function context(
   policy: BonsaiSearchPolicy,
-  priority: number | null,
+  score: number | null,
   status: PolicyRankingStatus,
 ): PolicyRankingContext {
-  return { policy, priority, status };
+  return { policy, score, status };
+}
+
+function formatWeight(weight: number): string {
+  return weight.toFixed(2);
+}
+
+function rounded(value: number): number {
+  return Math.round(value * 1_000_000) / 1_000_000;
 }
