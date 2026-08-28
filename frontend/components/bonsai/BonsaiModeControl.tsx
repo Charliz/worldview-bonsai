@@ -15,7 +15,7 @@ const modes: Array<{ value: BonsaiMode; label: string }> = [
 export function BonsaiModeControl({ mode, onChange }: BonsaiModeControlProps) {
   return (
     <div
-      className="inline-flex h-10 items-center rounded-md border border-black/15 bg-white p-1"
+      className="inline-flex h-9 items-center self-end rounded-md border border-black/15 bg-white p-1 md:self-auto"
       aria-label="Bonsai mode"
     >
       {modes.map((option) => (
@@ -25,7 +25,7 @@ export function BonsaiModeControl({ mode, onChange }: BonsaiModeControlProps) {
           aria-pressed={mode === option.value}
           onClick={() => onChange(option.value)}
           className={[
-            "h-8 rounded-sm px-4 text-sm font-semibold transition",
+            "h-7 rounded-sm px-4 text-sm font-semibold transition",
             mode === option.value
               ? "bg-ink text-white"
               : "text-ink/60 hover:bg-black/5 hover:text-ink",

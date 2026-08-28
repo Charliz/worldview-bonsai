@@ -1,44 +1,43 @@
 "use client";
 
 import type { FormEvent } from "react";
-import type { BonsaiSearchPolicy } from "@/lib/types";
-import { LensControls } from "./LensControls";
+import { Settings2 } from "lucide-react";
+import type { BonsaiExperiment, BonsaiSearchPolicy } from "@/lib/types";
+import { NodeBudgetStepper } from "./NodeBudgetStepper";
+import { isValidNodeBudget } from "./nodeBudget";
+import { searchPolicyName, searchPolicyShortName } from "./searchPolicyLabels";
 import { SeedThesisPicker } from "./SeedThesisPicker";
-import type { LensState } from "./visibility";
 
 type ExperimentControlsProps = {
   seedThesis: string;
   policy: BonsaiSearchPolicy;
   nodeBudget: number;
-  lenses: LensState;
+  experiment: BonsaiExperiment | null;
+  configOpen: boolean;
   isStarting: boolean;
   isRunning: boolean;
   onSeedThesisChange: (value: string) => void;
   onPolicyChange: (policy: BonsaiSearchPolicy) => void;
   onNodeBudgetChange: (budget: number) => void;
-  onLensChange: (lenses: LensState) => void;
+  onConfigure: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 };
 
-const policies: Array<{ value: BonsaiSearchPolicy; label: string; title: string }> = [
+const policies: Array<{ value: BonsaiSearchPolicy; title: string }> = [
   {
     value: "breadth_first",
-    label: "Breadth",
     title: "Select the shallowest unexpanded Master survivor",
   },
   {
     value: "tension_first",
-    label: "Tension",
     title: "Prioritize the largest normalized worldview disagreement",
   },
   {
     value: "consensus_first",
-    label: "Consensus",
     title: "Prioritize balanced support from both worldviews",
   },
   {
     value: "greedy_tension",
-    label: "Greedy",
     title: "Follow the highest-tension Master child without returning to sibling branches",
   },
 ];
@@ -47,20 +46,61 @@ export function ExperimentControls({
   seedThesis,
   policy,
   nodeBudget,
-  lenses,
+  experiment,
+  configOpen,
   isStarting,
   isRunning,
   onSeedThesisChange,
   onPolicyChange,
   onNodeBudgetChange,
-  onLensChange,
+  onConfigure,
   onSubmit,
 }: ExperimentControlsProps) {
   const controlsDisabled = isStarting || isRunning;
+  const submitDisabled = controlsDisabled
+    || !seedThesis.trim()
+    || !isValidNodeBudget(nodeBudget);
+  const disabledReason = experimentDisabledReason({
+    seedThesis,
+    nodeBudget,
+    isStarting,
+    isRunning,
+  });
+
+  if (experiment && !configOpen) {
+    return (
+      <section className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 bg-white/80 px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-clay">
+            Experiment configuration
+          </p>
+          <p className="mt-1 truncate text-sm text-ink">
+            <span className="font-semibold">{searchPolicyName(experiment.policy)}</span>
+            <span className="text-ink/40"> · </span>
+            {experiment.node_budget} nodes
+            <span className="text-ink/40"> · </span>
+            <span title={experiment.seed_thesis}>{experiment.seed_thesis}</span>
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={isRunning}
+          onClick={onConfigure}
+          className="flex h-9 shrink-0 items-center gap-2 rounded-sm border border-black/15 px-3 text-sm font-semibold text-ink transition hover:border-ink/40 hover:bg-black/[0.02] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Settings2 aria-hidden="true" size={16} />
+          Configure new run
+        </button>
+      </section>
+    );
+  }
 
   return (
-    <section className="flex flex-col gap-4 border-b border-black/10 bg-white/80 p-4">
-      <form className="grid gap-3 lg:grid-cols-[minmax(280px,1fr)_auto_110px_auto] lg:items-end" onSubmit={onSubmit}>
+    <section className="border-b border-black/10 bg-white/80 p-4">
+      <form
+        className="grid gap-x-3 gap-y-2 md:grid-cols-2 md:items-end xl:grid-cols-[minmax(300px,1fr)_auto_auto_200px]"
+        onSubmit={onSubmit}
+      >
         <div className="flex min-w-0 flex-col gap-2">
           <span className="flex flex-wrap items-center justify-between gap-2">
             <label
@@ -105,39 +145,66 @@ export function ExperimentControls({
                   "disabled:cursor-not-allowed disabled:opacity-40",
                 ].join(" ")}
               >
-                {option.label}
+                {option.value === "greedy_tension"
+                  ? searchPolicyName(option.value)
+                  : searchPolicyShortName(option.value)}
               </button>
             ))}
           </div>
         </fieldset>
 
-        <label className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
           <span className="text-xs font-semibold uppercase tracking-[0.22em] text-clay">
             Node budget
           </span>
-          <input
-            type="number"
-            min={3}
-            step={3}
+          <NodeBudgetStepper
             value={nodeBudget}
             disabled={controlsDisabled}
-            onChange={(event) => onNodeBudgetChange(Number(event.target.value))}
-            className="min-h-11 rounded-md border border-black/15 bg-white px-3 py-2 text-sm font-semibold text-ink outline-none transition focus:border-emerald-700 disabled:cursor-not-allowed disabled:bg-black/5"
+            onChange={onNodeBudgetChange}
           />
-        </label>
+        </div>
 
         <button
           type="submit"
-          disabled={controlsDisabled || !seedThesis.trim() || nodeBudget < 3 || nodeBudget % 3 !== 0}
-          className="min-h-11 rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-ink/90 disabled:cursor-not-allowed disabled:bg-ink/35"
+          disabled={submitDisabled}
+          className="min-h-11 w-full self-end rounded-md bg-ink px-5 py-2 text-sm font-semibold text-white transition hover:bg-ink/90 disabled:cursor-not-allowed disabled:bg-ink/35"
         >
-          {isStarting ? "Starting..." : isRunning ? "Running..." : "Run Experiment"}
+          {isStarting ? "Starting..." : isRunning ? "Running..." : "Run experiment"}
         </button>
-      </form>
 
-      <div className="flex justify-end">
-        <LensControls lenses={lenses} onChange={onLensChange} />
-      </div>
+        <p
+          className="min-h-4 text-[11px] text-ink/45 md:col-span-2 md:text-right xl:col-span-4"
+          aria-live="polite"
+        >
+          {disabledReason}
+        </p>
+      </form>
     </section>
   );
+}
+
+function experimentDisabledReason({
+  seedThesis,
+  nodeBudget,
+  isStarting,
+  isRunning,
+}: {
+  seedThesis: string;
+  nodeBudget: number;
+  isStarting: boolean;
+  isRunning: boolean;
+}): string | null {
+  if (isStarting) {
+    return "Creating the experiment";
+  }
+  if (isRunning) {
+    return "Experiment in progress";
+  }
+  if (!seedThesis.trim()) {
+    return "Choose or enter a seed thesis";
+  }
+  if (!isValidNodeBudget(nodeBudget)) {
+    return "Budget must be a multiple of 3";
+  }
+  return null;
 }

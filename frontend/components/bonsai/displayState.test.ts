@@ -3,6 +3,7 @@ import type { AgentEvaluation, BonsaiNode, BonsaiTree } from "@/lib/types";
 import {
   batchHasResolvedEvaluations,
   displayStatusForNode,
+  evaluationBatchProgress,
   nodeEvaluationIsInProgress,
 } from "./displayState";
 import type { LensState } from "./visibility";
@@ -78,6 +79,30 @@ function tree(nodes: BonsaiNode[]): BonsaiTree {
 }
 
 describe("Bonsai reveal state", () => {
+  it("reports evaluation progress for the current growth batch", () => {
+    const bonsai = tree([
+      node({ nodeId: "root", parentId: null, depth: 0 }),
+      node({
+        nodeId: "complete",
+        parentId: "root",
+        depth: 1,
+        cambridge: "keep",
+        heidelberg: "keep",
+      }),
+      node({
+        nodeId: "evaluating",
+        parentId: "root",
+        depth: 1,
+        cambridge: "keep",
+      }),
+    ]);
+
+    expect(evaluationBatchProgress(bonsai, ["complete", "evaluating"])).toEqual({
+      completed: 1,
+      total: 2,
+    });
+  });
+
   it("animates evaluation only for unresolved nodes", () => {
     const resolved = node({
       nodeId: "resolved",

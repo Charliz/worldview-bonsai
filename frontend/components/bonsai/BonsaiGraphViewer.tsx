@@ -11,7 +11,7 @@ import type {
 } from "@/lib/types";
 import { BonsaiGraph } from "./BonsaiGraph";
 import { BonsaiInspector } from "./BonsaiInspector";
-import { LensControls } from "./LensControls";
+import { TreeViewToolbar } from "./TreeViewToolbar";
 import type { LensState } from "./visibility";
 import {
   escapeTarget,
@@ -107,7 +107,7 @@ export function BonsaiGraphViewer({
           </p>
         </div>
         <div className="order-3 w-full overflow-x-auto pt-1 sm:order-none sm:w-auto sm:pt-0">
-          <LensControls lenses={lenses} onChange={onLensChange} />
+          <TreeViewToolbar lenses={lenses} onChange={onLensChange} compact />
         </div>
         <div className="flex items-center gap-2">
           <button

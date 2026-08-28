@@ -1,29 +1,32 @@
 "use client";
 
+import { LocateFixed } from "lucide-react";
 import type { BonsaiSearchPolicy, BonsaiSearchSuggestion } from "@/lib/types";
+import { searchPolicyShortName } from "./searchPolicyLabels";
 import { suggestionStatus } from "./searchPolicyStatus";
 
-export type GrowthGuidePolicy = "manual" | BonsaiSearchPolicy;
+export type CultivatorSearchPolicy = "manual" | BonsaiSearchPolicy;
 
 type SearchPolicyControlsProps = {
-  policy: GrowthGuidePolicy;
+  policy: CultivatorSearchPolicy;
   suggestion: BonsaiSearchSuggestion | null;
   isLoading: boolean;
   isWaitingForEvaluation: boolean;
   isAwaitingReveal: boolean;
   disabled: boolean;
-  onChange: (policy: GrowthGuidePolicy) => void;
+  canUseSuggestion: boolean;
+  onChange: (policy: CultivatorSearchPolicy) => void;
+  onUseSuggestion: () => void;
 };
 
 const policyOptions: Array<{
-  value: GrowthGuidePolicy;
-  label: string;
+  value: CultivatorSearchPolicy;
   title: string;
 }> = [
-  { value: "manual", label: "Manual", title: "The Cultivator chooses the next branch" },
-  { value: "breadth_first", label: "Breadth", title: "Prefer the shallowest Master survivor" },
-  { value: "tension_first", label: "Tension", title: "Prefer surviving branches with the largest alignment gap" },
-  { value: "consensus_first", label: "Consensus", title: "Prefer the strongest shared alignment" },
+  { value: "manual", title: "No search policy. The Cultivator chooses the next branch" },
+  { value: "breadth_first", title: "Prefer the shallowest Master survivor" },
+  { value: "tension_first", title: "Prefer surviving branches with the largest alignment gap" },
+  { value: "consensus_first", title: "Prefer the strongest shared alignment" },
 ];
 
 export function SearchPolicyControls({
@@ -33,12 +36,14 @@ export function SearchPolicyControls({
   isWaitingForEvaluation,
   isAwaitingReveal,
   disabled,
+  canUseSuggestion,
   onChange,
+  onUseSuggestion,
 }: SearchPolicyControlsProps) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-1" aria-label="Growth guide">
-        <span className="mr-1 text-xs font-semibold uppercase text-ink/45">Growth guide</span>
+      <div className="flex flex-wrap items-center gap-1" aria-label="Search policy">
+        <span className="mr-1 text-xs font-semibold uppercase text-ink/45">Search policy</span>
         {policyOptions.map((option) => (
           <button
             key={option.value}
@@ -53,16 +58,41 @@ export function SearchPolicyControls({
             }}
             className={policyButtonClass(policy === option.value)}
           >
-            {option.label}
+            {option.value === "manual" ? "Manual" : searchPolicyShortName(option.value)}
           </button>
         ))}
       </div>
-      {policy !== "manual" ? (
-        <p className="flex min-h-5 items-center gap-2 text-xs text-ink/55" aria-live="polite">
-          <span className="h-2 w-2 shrink-0 rounded-full bg-[#d6a84b]" aria-hidden="true" />
-          {suggestionStatus({ suggestion, isLoading, isWaitingForEvaluation, isAwaitingReveal })}
+      <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
+        <p className="flex min-w-0 items-center gap-2 text-xs text-ink/55" aria-live="polite">
+          <span
+            className={[
+              "h-2 w-2 shrink-0 rounded-full",
+              policy === "manual" ? "bg-ink/25" : "bg-[#d6a84b]",
+            ].join(" ")}
+            aria-hidden="true"
+          />
+          {policy === "manual"
+            ? "Manual selection · choose the next branch directly in the tree"
+            : suggestionStatus({
+                policy,
+                suggestion,
+                isLoading,
+                isWaitingForEvaluation,
+                isAwaitingReveal,
+              })}
         </p>
-      ) : null}
+        {policy !== "manual" && suggestion?.node_id ? (
+          <button
+            type="button"
+            disabled={!canUseSuggestion}
+            onClick={onUseSuggestion}
+            className="flex h-7 items-center gap-1.5 rounded-sm px-2 text-xs font-semibold text-ink/70 transition hover:bg-black/5 hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            <LocateFixed aria-hidden="true" size={14} />
+            Use suggestion
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }

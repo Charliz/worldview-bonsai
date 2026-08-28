@@ -1,4 +1,5 @@
-import type { BonsaiExperiment, BonsaiSearchPolicy } from "@/lib/types";
+import type { BonsaiExperiment } from "@/lib/types";
+import { searchPolicyName } from "./searchPolicyLabels";
 
 type ExperimentResultsProps = {
   experiments: BonsaiExperiment[];
@@ -70,7 +71,7 @@ export function ExperimentResults({
                     ].join(" ")}
                   >
                   <td className="py-3 pr-3 align-top font-semibold text-ink">
-                    {policyLabels[experiment.policy]}
+                    {searchPolicyName(experiment.policy)}
                   </td>
                   <td className="whitespace-normal break-words px-3 py-3 align-top text-xs leading-5 text-ink/60">
                     {experiment.seed_thesis}
@@ -110,10 +111,3 @@ export function ExperimentResults({
     </section>
   );
 }
-
-const policyLabels: Record<BonsaiSearchPolicy, string> = {
-  breadth_first: "Breadth First",
-  tension_first: "Tension First",
-  consensus_first: "Consensus First",
-  greedy_tension: "Greedy Tension",
-};

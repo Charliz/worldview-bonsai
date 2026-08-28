@@ -1,6 +1,11 @@
 "use client";
 
 import type { LensState } from "./visibility";
+import {
+  lensModeFromState,
+  lensStateForMode,
+  type LensMode,
+} from "./lensMode";
 
 type LensControlsProps = {
   lenses: LensState;
@@ -8,42 +13,40 @@ type LensControlsProps = {
 };
 
 export function LensControls({ lenses, onChange }: LensControlsProps) {
-  function toggle(key: keyof LensState) {
-    onChange({ ...lenses, [key]: !lenses[key] });
-  }
+  const mode = lensModeFromState(lenses);
+  const options: Array<{ value: LensMode; label: string; title: string }> = [
+    { value: "all", label: "All", title: "Show every revealed branch" },
+    { value: "cambridge", label: "Cambridge", title: "Hide branches Cambridge pruned" },
+    { value: "heidelberg", label: "Heidelberg", title: "Hide branches Heidelberg pruned" },
+    { value: "master", label: "Master", title: "Show branches kept by both agents" },
+  ];
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        onClick={() => toggle("cambridge")}
-        className={buttonClass(lenses.cambridge)}
-      >
-        Cambridge
-      </button>
-      <button
-        type="button"
-        onClick={() => toggle("heidelberg")}
-        className={buttonClass(lenses.heidelberg)}
-      >
-        Heidelberg
-      </button>
-      <button
-        type="button"
-        onClick={() => toggle("intersection")}
-        className={buttonClass(lenses.intersection)}
-      >
-        Master Bonsai
-      </button>
+    <div
+      className="inline-flex min-h-9 items-center rounded-md border border-black/15 bg-white p-1"
+      aria-label="Tree worldview"
+    >
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          title={option.title}
+          aria-pressed={mode === option.value}
+          onClick={() => onChange(lensStateForMode(option.value))}
+          className={buttonClass(mode === option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
     </div>
   );
 }
 
 function buttonClass(active: boolean): string {
   return [
-    "rounded-md border px-3 py-2 text-sm font-semibold transition",
+    "h-7 rounded-sm px-2.5 text-xs font-semibold transition sm:px-3",
     active
-      ? "border-emerald-700 bg-emerald-700 text-white"
-      : "border-black/15 bg-white text-ink hover:border-ink/40",
+      ? "bg-ink text-white"
+      : "text-ink/60 hover:bg-black/5 hover:text-ink",
   ].join(" ");
 }

@@ -5,6 +5,11 @@ import {
   nextChoiceStepNumber,
   policyStepByNodeId,
 } from "./experimentSelectionTrailModel";
+import {
+  trailCaptionTooltip,
+  trailMarkerCaption,
+  trailMarkerTooltip,
+} from "./experimentSelectionTrailPresentation";
 
 function experiment(): BonsaiExperiment {
   const selection = (nodeId: string, priority: number | null) => ({
@@ -59,7 +64,7 @@ const tree = {
   nodes: [
     { node_id: "root", thesis: "Original seed", depth: 0 },
     { node_id: "chosen", thesis: "Expanded branch", depth: 1 },
-    { node_id: "leaf", thesis: "Recommended next branch", depth: 2 },
+    { node_id: "leaf", thesis: "Next branch", depth: 2 },
   ],
 } as BonsaiTree;
 
@@ -73,11 +78,27 @@ describe("experiment selection trail", () => {
       { kind: "next_choice", nodeId: "leaf", stepNumber: 3 },
     ]);
     expect(items.at(-1)).toMatchObject({
-      thesis: "Recommended next branch",
+      thesis: "Next branch",
       depth: 2,
       priority: 0.81,
     });
     expect(nextChoiceStepNumber(experiment())).toBe(3);
+  });
+
+  it("presents starts, scores, Breadth ordering, and next choices clearly", () => {
+    const items = buildExperimentSelectionTrail(experiment(), tree);
+    expect(trailMarkerCaption(items[0]!, "greedy_tension")).toBe("Start");
+    expect(trailMarkerCaption(items[1]!, "greedy_tension")).toBe("Score 0.72");
+    expect(trailMarkerCaption(items[1]!, "breadth_first")).toBe("Level order");
+    expect(trailCaptionTooltip(items[1]!, "breadth_first")).toBe(
+      "Traverses the tree level by level, from the root downward.",
+    );
+    expect(trailMarkerTooltip(items[1]!, "greedy_tension")).toBe(
+      "Selected by Greedy Tension at step 2.",
+    );
+    expect(trailMarkerTooltip(items[2]!, "greedy_tension")).toBe(
+      "Next choice by Greedy Tension · not grown",
+    );
   });
 
   it("indexes only nodes that were actually expanded", () => {

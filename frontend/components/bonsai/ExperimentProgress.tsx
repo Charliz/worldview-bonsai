@@ -1,5 +1,6 @@
 import type { BonsaiExperiment, BonsaiTree } from "@/lib/types";
 import { ExperimentSelectionTrail } from "./ExperimentSelectionTrail";
+import { searchPolicyName } from "./searchPolicyLabels";
 
 type ExperimentProgressProps = {
   experiment: BonsaiExperiment | null;
@@ -48,7 +49,7 @@ export function ExperimentProgress({
           ) : null}
         </div>
         <span className="text-xs font-semibold uppercase tracking-[0.16em] text-ink/45">
-          {formatPolicy(experiment.policy)}
+          {searchPolicyName(experiment.policy)}
         </span>
       </div>
 
@@ -102,10 +103,6 @@ function phaseDotClass(status: BonsaiExperiment["status"]): string {
       ? "bg-emerald-700"
       : "bg-[#d6a84b] animate-pulse";
   return `h-2.5 w-2.5 rounded-full ${color}`;
-}
-
-function formatPolicy(policy: BonsaiExperiment["policy"]): string {
-  return policy.replace("_first", "").replace("_", " ");
 }
 
 function formatStopReason(reason: NonNullable<BonsaiExperiment["stop_reason"]>): string {

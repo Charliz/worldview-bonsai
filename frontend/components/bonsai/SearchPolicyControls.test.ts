@@ -4,6 +4,7 @@ import { suggestionStatus } from "./searchPolicyStatus";
 
 function status(suggestion: BonsaiSearchSuggestion | null): string {
   return suggestionStatus({
+    policy: "tension_first",
     suggestion,
     isLoading: false,
     isWaitingForEvaluation: false,
@@ -11,9 +12,9 @@ function status(suggestion: BonsaiSearchSuggestion | null): string {
   });
 }
 
-describe("Growth Guide status", () => {
+describe("Cultivator search policy status", () => {
   it("does not describe a missing local result as an empty frontier", () => {
-    expect(status(null)).toBe("Branch ranking unavailable");
+    expect(status(null)).toBe("Tension First suggestion unavailable");
   });
 
   it("reports an empty frontier only when the backend returns one", () => {
@@ -26,6 +27,19 @@ describe("Growth Guide status", () => {
       components: null,
       ranked_candidates: [],
       reason: "No unexpanded Master Bonsai branches are available.",
-    })).toBe("No unexpanded Master survivor available");
+    })).toBe("Tension First · no unexpanded Master survivor available");
+  });
+
+  it("names the policy, frontier size, and policy score", () => {
+    expect(status({
+      tree_id: "tree",
+      policy: "tension_first",
+      node_id: "node",
+      frontier_size: 3,
+      priority_score: 0.42,
+      components: null,
+      ranked_candidates: [],
+      reason: "Highest policy score.",
+    })).toBe("Tension First suggestion · 3 available Master branches · policy score 0.42");
   });
 });

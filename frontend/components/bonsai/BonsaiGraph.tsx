@@ -15,6 +15,7 @@ import {
   failureLogForNode,
   displayStatusForNode,
   nodeEvaluationIsInProgress,
+  nodeHasResolvedEvaluations,
 } from "./displayState";
 import type { LensState } from "./visibility";
 import { computeHiddenNodeIds } from "./visibility";
@@ -88,7 +89,9 @@ function BonsaiGraphInner({
           data: {
             thesis: node.thesis,
             depth: node.depth,
+            isRoot: node.node_id === tree.root_node_id,
             status,
+            evaluationsResolved: nodeHasResolvedEvaluations(node),
             failureLog: failureLogForNode(node),
             suggested: suggestedNodeId === node.node_id,
             suggestionLabel: suggestedNodeId === node.node_id ? suggestedNodeLabel : undefined,

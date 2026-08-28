@@ -2,6 +2,10 @@ import type { BonsaiNode, BonsaiTree, AgentEvaluation } from "@/lib/types";
 import type { LensState } from "./visibility";
 
 export type NodeDisplayStatus = "pending" | "green" | "stump" | "hidden";
+export type EvaluationBatchProgress = {
+  completed: number;
+  total: number;
+};
 
 function evaluationFor(node: BonsaiNode, agent: "cambridge" | "heidelberg"): AgentEvaluation | null | undefined {
   return node.evaluations?.[agent];
@@ -38,15 +42,20 @@ function activeAgents(lenses: LensState): Array<"cambridge" | "heidelberg"> {
 }
 
 export function batchHasResolvedEvaluations(tree: BonsaiTree, nodeIds: readonly string[]): boolean {
-  if (nodeIds.length === 0) {
-    return false;
-  }
+  const progress = evaluationBatchProgress(tree, nodeIds);
+  return progress.total > 0 && progress.completed === progress.total;
+}
 
+export function evaluationBatchProgress(
+  tree: BonsaiTree,
+  nodeIds: readonly string[],
+): EvaluationBatchProgress {
   const nodesById = new Map(tree.nodes.map((node) => [node.node_id, node]));
-  return nodeIds.every((nodeId) => {
+  const completed = nodeIds.filter((nodeId) => {
     const node = nodesById.get(nodeId);
     return node ? nodeHasResolvedEvaluations(node) : false;
-  });
+  }).length;
+  return { completed, total: nodeIds.length };
 }
 
 export function displayStatusForNode(

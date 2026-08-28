@@ -1,11 +1,18 @@
 "use client";
 
 import { useMemo } from "react";
-import type { BonsaiExperiment, BonsaiTree } from "@/lib/types";
+import { Info } from "lucide-react";
+import type { BonsaiExperiment, BonsaiSearchPolicy, BonsaiTree } from "@/lib/types";
 import {
   buildExperimentSelectionTrail,
   type ExperimentSelectionTrailItem,
 } from "./experimentSelectionTrailModel";
+import {
+  trailCaptionTooltip,
+  trailMarkerCaption,
+  trailMarkerTooltip,
+} from "./experimentSelectionTrailPresentation";
+import { Tooltip } from "./tooltips";
 
 type ExperimentSelectionTrailProps = {
   experiment: BonsaiExperiment;
@@ -31,12 +38,23 @@ export function ExperimentSelectionTrail({
   return (
     <nav
       className="mt-3 border-t border-black/10 pt-3"
-      aria-label="Policy selection trail"
+      aria-label="Policy growth sequence"
       aria-live="off"
     >
-      <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-ink/45">
-        Selection trail
-      </h3>
+      <div className="flex items-center gap-1.5">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-ink/45">
+          Growth sequence
+        </h3>
+        <Tooltip label="Expanded branches in order; the outlined marker is next.">
+          <button
+            type="button"
+            aria-label="About the growth sequence"
+            className="flex h-6 w-6 items-center justify-center rounded-sm text-ink/40 transition hover:bg-black/5 hover:text-ink/70"
+          >
+            <Info aria-hidden="true" size={14} />
+          </button>
+        </Tooltip>
+      </div>
 
       <div className="mt-2 overflow-x-auto pb-2 pt-2">
         <ol className="flex min-w-max items-start px-2">
@@ -44,6 +62,7 @@ export function ExperimentSelectionTrail({
             <li key={`${item.kind}-${item.nodeId}`} className="flex items-start">
               <TrailMarker
                 item={item}
+                policy={experiment.policy}
                 selected={selectedNodeId === item.nodeId}
                 onSelect={onSelectNode}
               />
@@ -68,22 +87,24 @@ export function ExperimentSelectionTrail({
 
 function TrailMarker({
   item,
+  policy,
   selected,
   onSelect,
 }: {
   item: ExperimentSelectionTrailItem;
+  policy: BonsaiSearchPolicy;
   selected: boolean;
   onSelect: (nodeId: string) => void;
 }) {
   const isNextChoice = item.kind === "next_choice";
-  const label = isNextChoice
-    ? `Next policy choice at depth ${item.depth}`
-    : `Step ${item.stepNumber} at depth ${item.depth}`;
+  const tooltip = trailMarkerTooltip(item, policy);
+  const caption = trailMarkerCaption(item, policy);
 
   return (
     <button
       type="button"
-      aria-label={`${label}: ${item.thesis}`}
+      title={tooltip}
+      aria-label={`${tooltip}: ${item.thesis}`}
       aria-current={selected ? "step" : undefined}
       onClick={() => onSelect(item.nodeId)}
       className="group flex w-16 flex-col items-center gap-1 text-center focus:outline-none"
@@ -102,13 +123,12 @@ function TrailMarker({
       <span className="text-[10px] font-semibold uppercase tracking-normal text-ink/45">
         {isNextChoice ? `D${item.depth} Next` : `D${item.depth}`}
       </span>
-      <span className="text-[11px] tabular-nums text-ink/55">
-        {formatPriority(item.priority)}
+      <span
+        title={trailCaptionTooltip(item, policy)}
+        className="text-[11px] tabular-nums text-ink/55"
+      >
+        {caption}
       </span>
     </button>
   );
-}
-
-function formatPriority(priority: number | null): string {
-  return priority === null ? "-" : priority.toFixed(2);
 }

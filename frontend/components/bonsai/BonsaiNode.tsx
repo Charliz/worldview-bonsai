@@ -3,12 +3,15 @@
 import type { Node, NodeProps } from "@xyflow/react";
 import { Handle, Position } from "@xyflow/react";
 import type { NodeDisplayStatus } from "./displayState";
+import { nodeStateLabel, nodeTooltipLabel } from "./nodePresentation";
 import { Tooltip } from "./tooltips";
 
 export type BonsaiNodeData = Record<string, unknown> & {
   thesis: string;
   depth: number;
+  isRoot: boolean;
   status: NodeDisplayStatus;
+  evaluationsResolved: boolean;
   failureLog: string;
   suggested: boolean;
   suggestionLabel?: string;
@@ -25,23 +28,18 @@ const statusClasses: Record<NodeDisplayStatus, string> = {
   hidden: "hidden",
 };
 
-const statusLabel: Record<NodeDisplayStatus, string> = {
-  pending: "Pending",
-  green: "Alive",
-  stump: "Stump",
-  hidden: "Hidden",
-};
-
 export function BonsaiNode({ data, selected }: NodeProps<BonsaiFlowNode>) {
-  const tooltipLabel = data.status === "stump"
-    ? data.failureLog
-    : data.nextChoiceStep !== undefined
-      ? `Policy selection ${data.nextChoiceStep}; not expanded`
-      : data.policyStep !== undefined
-        ? `Expanded at policy step ${data.policyStep}`
-        : data.suggested
-          ? data.suggestionLabel ?? "Suggested by the selected growth guide"
-          : statusLabel[data.status];
+  const stateLabel = nodeStateLabel(data.status, data.isRoot);
+  const tooltipLabel = nodeTooltipLabel({
+    status: data.status,
+    isRoot: data.isRoot,
+    evaluationsResolved: data.evaluationsResolved,
+    failureLog: data.failureLog,
+    suggested: data.suggested,
+    suggestionLabel: data.suggestionLabel,
+    policyStep: data.policyStep,
+    nextChoiceStep: data.nextChoiceStep,
+  });
 
   return (
     <Tooltip label={tooltipLabel}>
@@ -57,14 +55,14 @@ export function BonsaiNode({ data, selected }: NodeProps<BonsaiFlowNode>) {
       >
         {data.policyStep !== undefined ? (
           <span
-            aria-label={`Expanded at policy step ${data.policyStep}`}
+            aria-label={`Selected at policy step ${data.policyStep}`}
             className="absolute -left-3 -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#1a73e8] text-xs font-semibold text-white shadow-md"
           >
             {data.policyStep}
           </span>
         ) : data.nextChoiceStep !== undefined ? (
           <span
-            aria-label={`Policy selection ${data.nextChoiceStep}; not expanded`}
+            aria-label={tooltipLabel}
             className="absolute -left-3 -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-dashed border-[#b7862c] bg-white text-[#8b651f] shadow-md"
           >
             {data.nextChoiceStep}
@@ -74,7 +72,7 @@ export function BonsaiNode({ data, selected }: NodeProps<BonsaiFlowNode>) {
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs font-semibold uppercase tracking-[0.18em] opacity-75">D{data.depth}</span>
           <span className="rounded-sm border border-current/20 px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.14em]">
-            {statusLabel[data.status]}
+            {stateLabel}
           </span>
         </div>
         <p className="mt-3 line-clamp-4 text-sm leading-5">{data.thesis}</p>

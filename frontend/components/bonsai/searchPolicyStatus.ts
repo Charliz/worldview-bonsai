@@ -1,16 +1,20 @@
-import type { BonsaiSearchSuggestion } from "@/lib/types";
+import type { BonsaiSearchPolicy, BonsaiSearchSuggestion } from "@/lib/types";
+import { searchPolicyName } from "./searchPolicyLabels";
 
 export function suggestionStatus({
+  policy,
   suggestion,
   isLoading,
   isWaitingForEvaluation,
   isAwaitingReveal,
 }: {
+  policy: BonsaiSearchPolicy;
   suggestion: BonsaiSearchSuggestion | null;
   isLoading: boolean;
   isWaitingForEvaluation: boolean;
   isAwaitingReveal: boolean;
 }): string {
+  const policyName = searchPolicyName(policy);
   if (isWaitingForEvaluation) {
     return "Waiting for agent evaluations";
   }
@@ -18,16 +22,19 @@ export function suggestionStatus({
     return "Apply worldviews to continue";
   }
   if (isLoading) {
-    return "Ranking the Master frontier";
+    return `${policyName} is ranking the Master frontier`;
   }
   if (!suggestion) {
-    return "Branch ranking unavailable";
+    return `${policyName} suggestion unavailable`;
   }
   if (!suggestion.node_id) {
-    return "No unexpanded Master survivor available";
+    return `${policyName} · no unexpanded Master survivor available`;
   }
+  const branchCount = suggestion.frontier_size;
+  const branchLabel = branchCount === 1 ? "branch" : "branches";
+  const summary = `${searchPolicyName(suggestion.policy)} suggestion · ${branchCount} available Master ${branchLabel}`;
   if (suggestion.priority_score === null) {
-    return "Suggested branch highlighted";
+    return summary;
   }
-  return `Suggested branch highlighted | priority ${suggestion.priority_score.toFixed(2)}`;
+  return `${summary} · policy score ${suggestion.priority_score.toFixed(2)}`;
 }

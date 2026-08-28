@@ -6,6 +6,7 @@ import type {
   BonsaiSearchPolicy,
   BonsaiSearchSuggestion,
 } from "@/lib/types";
+import { searchPolicyName } from "./searchPolicyLabels";
 
 export type PolicyRankingStatus =
   | "selected"
@@ -113,14 +114,14 @@ export type PolicyScoreFormula = {
 export function policyScoreFormula(policy: BonsaiSearchPolicy): PolicyScoreFormula {
   if (policy === "breadth_first") {
     return {
-      title: "Breadth First score",
+      title: `${searchPolicyName(policy)} score`,
       lines: ["Shallowest depth", "then tree order"],
       note: "No numeric score.",
     };
   }
   if (policy === "consensus_first") {
     return {
-      title: "Consensus First score",
+      title: `${searchPolicyName(policy)} score`,
       lines: [
         `${formatWeight(POLICY_SCORE_WEIGHTS.primary)} × shared alignment`,
         `+ ${formatWeight(POLICY_SCORE_WEIGHTS.novelty)} × novelty`,
@@ -128,9 +129,8 @@ export function policyScoreFormula(policy: BonsaiSearchPolicy): PolicyScoreFormu
       ],
     };
   }
-  const name = policy === "greedy_tension" ? "Greedy Tension" : "Tension First";
   return {
-    title: `${name} score`,
+    title: `${searchPolicyName(policy)} score`,
     lines: [
       `${formatWeight(POLICY_SCORE_WEIGHTS.primary)} × alignment gap`,
       `+ ${formatWeight(POLICY_SCORE_WEIGHTS.novelty)} × novelty`,
