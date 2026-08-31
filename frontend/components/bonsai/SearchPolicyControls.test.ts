@@ -40,6 +40,25 @@ describe("Cultivator search policy status", () => {
       components: null,
       ranked_candidates: [],
       reason: "Highest policy score.",
-    })).toBe("Tension First suggestion · 3 available Master branches · policy score 0.42");
+    })).toBe("Tension First suggestion · 3 available Master branches · policy score 0.420");
+  });
+
+  it("explains when creation order resolves an equal top score", () => {
+    expect(status({
+      tree_id: "tree",
+      policy: "tension_first",
+      node_id: "first",
+      frontier_size: 3,
+      priority_score: 0.438,
+      components: null,
+      ranked_candidates: [
+        { node_id: "first", depth: 2, priority_score: 0.438, components: null },
+        { node_id: "second", depth: 2, priority_score: 0.438, components: null },
+        { node_id: "third", depth: 2, priority_score: 0.3, components: null },
+      ],
+      reason: "Equal top scores use creation order.",
+    })).toBe(
+      "Tension First · 2 branches tied at policy score 0.438 · tree order resolved the suggestion",
+    );
   });
 });

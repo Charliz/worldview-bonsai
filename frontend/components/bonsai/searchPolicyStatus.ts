@@ -1,4 +1,5 @@
 import type { BonsaiSearchPolicy, BonsaiSearchSuggestion } from "@/lib/types";
+import { topScoreTieCount } from "./policyTies";
 import { searchPolicyName } from "./searchPolicyLabels";
 
 export function suggestionStatus({
@@ -33,8 +34,13 @@ export function suggestionStatus({
   const branchCount = suggestion.frontier_size;
   const branchLabel = branchCount === 1 ? "branch" : "branches";
   const summary = `${searchPolicyName(suggestion.policy)} suggestion · ${branchCount} available Master ${branchLabel}`;
-  if (suggestion.priority_score === null) {
+  const priorityScore = suggestion.priority_score;
+  if (priorityScore === null) {
     return summary;
   }
-  return `${summary} · policy score ${suggestion.priority_score.toFixed(2)}`;
+  const tiedTopCount = topScoreTieCount(suggestion);
+  if (tiedTopCount > 1) {
+    return `${searchPolicyName(suggestion.policy)} · ${tiedTopCount} branches tied at policy score ${priorityScore.toFixed(3)} · tree order resolved the suggestion`;
+  }
+  return `${summary} · policy score ${priorityScore.toFixed(3)}`;
 }

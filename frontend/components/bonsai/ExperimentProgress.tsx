@@ -1,5 +1,6 @@
 import type { BonsaiExperiment, BonsaiTree } from "@/lib/types";
 import { ExperimentSelectionTrail } from "./ExperimentSelectionTrail";
+import { topScoreTieCount } from "./policyTies";
 import { searchPolicyName } from "./searchPolicyLabels";
 
 type ExperimentProgressProps = {
@@ -34,6 +35,9 @@ export function ExperimentProgress({
   const activeNode = experiment.active_selection?.node_id
     ? tree?.nodes.find((node) => node.node_id === experiment.active_selection?.node_id)
     : null;
+  const activeTieCount = experiment.active_selection
+    ? topScoreTieCount(experiment.active_selection)
+    : 0;
 
   return (
     <section className="border-y border-black/10 py-3" aria-live="polite">
@@ -76,6 +80,11 @@ export function ExperimentProgress({
                   experiment.active_selection.frontier_size,
               )}
             </p>
+            {activeTieCount > 1 && experiment.active_selection.priority_score !== null ? (
+              <p className="mt-1 text-xs text-[#8b651f]">
+                {activeTieCount} branches tied at {experiment.active_selection.priority_score.toFixed(3)}; tree order selected this branch.
+              </p>
+            ) : null}
           </div>
         </div>
       ) : null}

@@ -88,7 +88,7 @@ describe("experiment selection trail", () => {
   it("presents starts, scores, Breadth ordering, and next choices clearly", () => {
     const items = buildExperimentSelectionTrail(experiment(), tree);
     expect(trailMarkerCaption(items[0]!, "greedy_tension")).toBe("Start");
-    expect(trailMarkerCaption(items[1]!, "greedy_tension")).toBe("Score 0.72");
+    expect(trailMarkerCaption(items[1]!, "greedy_tension")).toBe("Score 0.720");
     expect(trailMarkerCaption(items[1]!, "breadth_first")).toBe("Level order");
     expect(trailCaptionTooltip(items[1]!, "breadth_first")).toBe(
       "Traverses the tree level by level, from the root downward.",
@@ -98,6 +98,29 @@ describe("experiment selection trail", () => {
     );
     expect(trailMarkerTooltip(items[2]!, "greedy_tension")).toBe(
       "Next choice by Greedy Tension · not grown",
+    );
+  });
+
+  it("marks score ties and explains deterministic selection", () => {
+    const run = experiment();
+    const tiedSelection = run.trace[1]!.selection;
+    tiedSelection.ranked_candidates[1] = {
+      ...tiedSelection.ranked_candidates[1]!,
+      priority_score: tiedSelection.priority_score,
+    };
+    const tiedNextChoice = run.next_choice!;
+    tiedNextChoice.ranked_candidates[1] = {
+      ...tiedNextChoice.ranked_candidates[1]!,
+      priority_score: tiedNextChoice.priority_score,
+    };
+    const items = buildExperimentSelectionTrail(run, tree);
+
+    expect(trailMarkerCaption(items[1]!, "greedy_tension")).toBe("Tie · 0.720");
+    expect(trailMarkerTooltip(items[1]!, "greedy_tension")).toBe(
+      "Selected by Greedy Tension at step 2 after a 2-branch score tie; tree order resolved the tie.",
+    );
+    expect(trailMarkerTooltip(items[2]!, "greedy_tension")).toBe(
+      "Next choice by Greedy Tension after a 2-branch score tie; tree order resolved the tie.",
     );
   });
 

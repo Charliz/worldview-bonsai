@@ -281,6 +281,50 @@ class TestBonsaiSearch(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(tree.model_dump(), before)
 
+    def test_equal_policy_scores_use_creation_order_without_changing_the_score(self) -> None:
+        store = BonsaiStateStore()
+        tree = store.create_tree(
+            session_id="s1", seed_thesis="Industrial change reshapes social order."
+        )
+        _, children = store.add_children(
+            session_id="s1",
+            tree_id=tree.tree_id,
+            parent_id=tree.root_node_id,
+            child_nodes=[
+                GeneratedChildNode(
+                    display_text="Guild institutions mediate industrial change.",
+                    bm25_keywords=["guild", "institution", "industry"],
+                ),
+                GeneratedChildNode(
+                    display_text="Craft institutions mediate mechanical change.",
+                    bm25_keywords=["craft", "institution", "mechanism"],
+                ),
+            ],
+        )
+        for node_id in children:
+            for agent_id in ("cambridge", "heidelberg"):
+                store.set_evaluation(
+                    session_id="s1",
+                    tree_id=tree.tree_id,
+                    node_id=node_id,
+                    agent_id=agent_id,
+                    evaluation=evaluation(agent_id, (1, 1, 0), resonance=0.0),
+                )
+        evaluated_tree = store.get_tree(session_id="s1", tree_id=tree.tree_id)
+        assert evaluated_tree is not None
+
+        for policy in (
+            BonsaiSearchPolicy.tension_first,
+            BonsaiSearchPolicy.consensus_first,
+        ):
+            suggestion = suggest_next_node(evaluated_tree, policy)
+            scores = [
+                candidate.priority_score
+                for candidate in suggestion.ranked_candidates
+            ]
+            self.assertEqual(suggestion.node_id, children[0])
+            self.assertEqual(scores[0], scores[1])
+
     @staticmethod
     def _evaluated_tree() -> tuple[BonsaiStateStore, str, list[str]]:
         store = BonsaiStateStore()

@@ -1,4 +1,5 @@
 import type { BonsaiExperiment, BonsaiSearchSuggestion, BonsaiTree } from "@/lib/types";
+import { topScoreTieCount } from "./policyTies";
 
 export type ExperimentSelectionTrailItem = {
   kind: "step" | "next_choice";
@@ -7,6 +8,7 @@ export type ExperimentSelectionTrailItem = {
   depth: number;
   thesis: string;
   priority: number | null;
+  tiedTopCount: number;
 };
 
 type TrailExperiment = Pick<BonsaiExperiment, "trace" | "next_choice">;
@@ -30,6 +32,7 @@ export function buildExperimentSelectionTrail(
       depth: node?.depth ?? candidateDepth(step.selection, nodeId),
       thesis: node?.thesis ?? nodeId,
       priority: step.selection.priority_score,
+      tiedTopCount: topScoreTieCount(step.selection),
     }];
   });
 
@@ -46,6 +49,7 @@ export function buildExperimentSelectionTrail(
     depth: node?.depth ?? candidateDepth(nextChoice, nextChoice.node_id),
     thesis: node?.thesis ?? nextChoice.node_id,
     priority: nextChoice.priority_score,
+    tiedTopCount: topScoreTieCount(nextChoice),
   });
   return items;
 }

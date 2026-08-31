@@ -2,14 +2,18 @@
 
 import { Info } from "lucide-react";
 import type { PolicyRankingContext, PolicyRankingStatus } from "./policyRanking";
-import { policyScoreFormula } from "./policyRanking";
+import { policyAnalysisExplanation, policyScoreCalculation } from "./policyRanking";
 import { Tooltip } from "./tooltips";
 
 const statusLabels: Record<PolicyRankingStatus, string> = {
   selected: "Selected",
+  selected_tie: "Selected by tie-break",
   candidate: "Candidate",
   next_choice: "Next choice",
+  next_choice_tie: "Next choice by tie-break",
   suggested: "Suggested",
+  suggested_tie: "Suggested by tie-break",
+  tied_best: "Tied for best",
   available: "Available",
   expanded: "Expanded",
   not_eligible: "Not eligible",
@@ -17,7 +21,9 @@ const statusLabels: Record<PolicyRankingStatus, string> = {
 };
 
 export function PolicyRankingView({ context }: { context: PolicyRankingContext }) {
-  const formula = policyScoreFormula(context.policy);
+  const explanation = policyAnalysisExplanation(context.policy);
+  const calculation = policyScoreCalculation(context);
+  const usesTraversalRule = context.policy === "breadth_first";
   const note = policyAnalysisNote(context);
 
   return (
@@ -25,25 +31,45 @@ export function PolicyRankingView({ context }: { context: PolicyRankingContext }
       <h3 className="text-xs font-semibold uppercase text-clay">Policy analysis</h3>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
         <div className="min-w-0">
-          <dt className="flex items-center gap-1 text-xs text-ink/45">
-            Policy score
+          <dt className="flex min-h-5 items-center gap-1 text-xs text-ink/45">
+            {usesTraversalRule ? "Traversal" : "Policy score"}
             <Tooltip
               align="start"
               label={(
                 <span className="block">
                   <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-white/65">
-                    {formula.title}
+                    {explanation.title}
                   </span>
-                  <span className="mt-2 block space-y-1 font-mono text-[12px] leading-4 tracking-normal tabular-nums">
-                    {formula.lines.map((line) => (
-                      <span key={line} className="block whitespace-nowrap">
+                  <span
+                    className={[
+                      "mt-2 block space-y-1 text-[12px] tracking-normal",
+                      explanation.presentation === "formula"
+                        ? "font-mono leading-4 tabular-nums"
+                        : "leading-5",
+                    ].join(" ")}
+                  >
+                    {explanation.lines.map((line) => (
+                      <span
+                        key={line}
+                        className={[
+                          "block",
+                          explanation.presentation === "formula" ? "whitespace-nowrap" : "",
+                        ].join(" ")}
+                      >
                         {line}
                       </span>
                     ))}
                   </span>
-                  {formula.note ? (
-                    <span className="mt-2 block text-[11px] text-white/70">
-                      {formula.note}
+                  {calculation ? (
+                    <span className="mt-3 block border-t border-white/20 pt-2">
+                      <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-white/65">
+                        This node
+                      </span>
+                      <span className="mt-1 block space-y-1 font-mono text-[12px] leading-4 tracking-normal tabular-nums">
+                        {calculation.map((line) => (
+                          <span key={line} className="block whitespace-nowrap">{line}</span>
+                        ))}
+                      </span>
                     </span>
                   ) : null}
                 </span>
@@ -51,7 +77,11 @@ export function PolicyRankingView({ context }: { context: PolicyRankingContext }
             >
               <button
                 type="button"
-                aria-label="Explain policy score formula"
+                aria-label={
+                  usesTraversalRule
+                    ? "Explain Breadth First traversal"
+                    : "Explain policy score formula"
+                }
                 className="flex h-5 w-5 items-center justify-center rounded-sm text-ink/40 transition hover:bg-black/5 hover:text-ink focus:outline-none focus:ring-2 focus:ring-clay/50"
               >
                 <Info aria-hidden="true" size={13} />
@@ -59,11 +89,11 @@ export function PolicyRankingView({ context }: { context: PolicyRankingContext }
             </Tooltip>
           </dt>
           <dd className="mt-1 text-sm font-semibold text-ink">
-            {formatPolicyScore(context)}
+            {usesTraversalRule ? "Level order" : formatPolicyScore(context)}
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-xs text-ink/45">Growth status</dt>
+          <dt className="flex min-h-5 items-center text-xs text-ink/45">Growth status</dt>
           <dd className="mt-1 text-sm font-semibold text-ink">
             {statusLabels[context.status]}
           </dd>
@@ -75,7 +105,7 @@ export function PolicyRankingView({ context }: { context: PolicyRankingContext }
 }
 
 function formatPolicyScore(context: PolicyRankingContext): string {
-  return context.score === null ? "Not applicable" : context.score.toFixed(2);
+  return context.score === null ? "Not applicable" : context.score.toFixed(3);
 }
 
 function policyAnalysisNote(context: PolicyRankingContext): string | null {
@@ -86,6 +116,18 @@ function policyAnalysisNote(context: PolicyRankingContext): string | null {
   }
   if (context.status === "not_eligible") {
     return "Only unexpanded Master survivors are eligible for policy suggestions.";
+  }
+  if (context.status === "suggested_tie") {
+    return "This branch shares the highest score and was suggested using deterministic tree order.";
+  }
+  if (context.status === "tied_best") {
+    return "This branch shares the highest score; deterministic tree order chose another tied branch.";
+  }
+  if (context.status === "selected_tie") {
+    return "This branch shared the highest score and was selected using deterministic tree order.";
+  }
+  if (context.status === "next_choice_tie") {
+    return "This branch shares the highest score and is next using deterministic tree order.";
   }
   return null;
 }

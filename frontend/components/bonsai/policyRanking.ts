@@ -4,15 +4,21 @@ import type {
   BonsaiNodeMetrics,
   BonsaiSearchCandidateScore,
   BonsaiSearchPolicy,
+  BonsaiSearchScoreComponents,
   BonsaiSearchSuggestion,
 } from "@/lib/types";
 import { searchPolicyName } from "./searchPolicyLabels";
+import { candidateSharesTopScore, topScoreTieCount } from "./policyTies";
 
 export type PolicyRankingStatus =
   | "selected"
   | "candidate"
   | "next_choice"
+  | "next_choice_tie"
+  | "selected_tie"
   | "suggested"
+  | "suggested_tie"
+  | "tied_best"
   | "available"
   | "expanded"
   | "not_eligible"
@@ -22,6 +28,7 @@ export type PolicyRankingContext = {
   policy: BonsaiSearchPolicy;
   score: number | null;
   status: PolicyRankingStatus;
+  components: BonsaiSearchScoreComponents | null;
 };
 
 const POLICY_SCORE_WEIGHTS = {
@@ -32,7 +39,7 @@ const POLICY_SCORE_WEIGHTS = {
 
 type ExperimentRanking = Pick<
   BonsaiExperiment,
-  "policy" | "trace" | "next_choice"
+  "policy" | "trace" | "active_selection" | "next_choice"
 >;
 
 export function policyRankingForExperiment(
@@ -43,32 +50,75 @@ export function policyRankingForExperiment(
     (step) => step.selection.node_id === nodeId,
   );
   if (selected) {
-    return context(experiment.policy, selected.selection.priority_score, "selected");
+    return context(
+      experiment.policy,
+      selected.selection.priority_score,
+      topScoreTieCount(selected.selection) > 1 ? "selected_tie" : "selected",
+      selected.selection.components,
+    );
+  }
+
+  const activeSelection = experiment.active_selection;
+  if (activeSelection?.node_id === nodeId) {
+    const activeCandidate = candidateScore(activeSelection.ranked_candidates, nodeId);
+    return context(
+      experiment.policy,
+      activeSelection.priority_score
+        ?? activeCandidate?.priority_score
+        ?? null,
+      topScoreTieCount(activeSelection) > 1 ? "selected_tie" : "selected",
+      activeSelection.components ?? activeCandidate?.components ?? null,
+    );
+  }
+
+  const activeCandidate = candidateScore(
+    activeSelection?.ranked_candidates ?? [],
+    nodeId,
+  );
+  if (activeCandidate) {
+    return context(
+      experiment.policy,
+      activeCandidate.priority_score,
+      tiedCandidateStatus(activeSelection, nodeId),
+      activeCandidate.components,
+    );
   }
 
   const nextChoice = experiment.next_choice;
   if (nextChoice?.node_id === nodeId) {
+    const nextCandidate = candidateScore(nextChoice.ranked_candidates, nodeId);
     return context(
       experiment.policy,
       nextChoice.priority_score
-        ?? candidatePriority(nextChoice.ranked_candidates, nodeId)
+        ?? nextCandidate?.priority_score
         ?? null,
-      "next_choice",
+      topScoreTieCount(nextChoice) > 1 ? "next_choice_tie" : "next_choice",
+      nextChoice.components ?? nextCandidate?.components ?? null,
     );
   }
 
-  const nextChoicePriority = candidatePriority(
+  const nextChoiceCandidate = candidateScore(
     nextChoice?.ranked_candidates ?? [],
     nodeId,
   );
-  if (nextChoicePriority !== undefined) {
-    return context(experiment.policy, nextChoicePriority, "candidate");
+  if (nextChoiceCandidate) {
+    return context(
+      experiment.policy,
+      nextChoiceCandidate.priority_score,
+      tiedCandidateStatus(nextChoice, nodeId),
+      nextChoiceCandidate.components,
+    );
   }
 
   for (const step of [...experiment.trace].reverse()) {
-    const priority = candidatePriority(step.selection.ranked_candidates, nodeId);
-    if (priority !== undefined) {
-      return context(experiment.policy, priority, "candidate");
+    const candidate = candidateScore(step.selection.ranked_candidates, nodeId);
+    if (candidate) {
+      return context(
+        experiment.policy,
+        candidate.priority_score,
+        tiedCandidateStatus(step.selection, nodeId),
+        candidate.components,
+      );
     }
   }
 
@@ -81,16 +131,26 @@ export function policyRankingForSuggestion(
   metrics: BonsaiNodeMetrics | null,
 ): PolicyRankingContext {
   const nodeId = node.node_id;
-  const rankedPriority = candidatePriority(suggestion.ranked_candidates, nodeId);
+  const rankedCandidate = candidateScore(suggestion.ranked_candidates, nodeId);
+  const rankedPriority = rankedCandidate?.priority_score;
+  const hasTopTie = topScoreTieCount(suggestion) > 1;
+
   if (suggestion.node_id === nodeId) {
     return context(
       suggestion.policy,
       suggestion.priority_score ?? rankedPriority ?? null,
-      "suggested",
+      hasTopTie ? "suggested_tie" : "suggested",
+      suggestion.components ?? rankedCandidate?.components ?? null,
     );
   }
   if (rankedPriority !== undefined) {
-    return context(suggestion.policy, rankedPriority, "available");
+    const tiedForBest = hasTopTie && candidateSharesTopScore(suggestion, nodeId);
+    return context(
+      suggestion.policy,
+      rankedPriority,
+      tiedForBest ? "tied_best" : "available",
+      rankedCandidate?.components ?? null,
+    );
   }
   if (!metrics?.master_survivor) {
     return context(suggestion.policy, null, "not_eligible");
@@ -100,23 +160,26 @@ export function policyRankingForSuggestion(
       suggestion.policy,
       policyScoreForMetrics(suggestion.policy, metrics),
       "expanded",
+      scoreComponentsForMetrics(metrics),
     );
   }
   return context(suggestion.policy, null, "not_ranked");
 }
 
-export type PolicyScoreFormula = {
+export type PolicyAnalysisExplanation = {
   title: string;
   lines: string[];
-  note?: string;
+  presentation: "formula" | "prose";
 };
 
-export function policyScoreFormula(policy: BonsaiSearchPolicy): PolicyScoreFormula {
+export function policyAnalysisExplanation(
+  policy: BonsaiSearchPolicy,
+): PolicyAnalysisExplanation {
   if (policy === "breadth_first") {
     return {
-      title: `${searchPolicyName(policy)} score`,
-      lines: ["Shallowest depth", "then tree order"],
-      note: "No numeric score.",
+      title: `${searchPolicyName(policy)} traversal`,
+      lines: ["Traverses the tree level by level, from the root downward."],
+      presentation: "prose",
     };
   }
   if (policy === "consensus_first") {
@@ -127,6 +190,7 @@ export function policyScoreFormula(policy: BonsaiSearchPolicy): PolicyScoreFormu
         `+ ${formatWeight(POLICY_SCORE_WEIGHTS.novelty)} × novelty`,
         `+ ${formatWeight(POLICY_SCORE_WEIGHTS.corpusResonance)} × corpus resonance`,
       ],
+      presentation: "formula",
     };
   }
   return {
@@ -136,7 +200,30 @@ export function policyScoreFormula(policy: BonsaiSearchPolicy): PolicyScoreFormu
       `+ ${formatWeight(POLICY_SCORE_WEIGHTS.novelty)} × novelty`,
       `+ ${formatWeight(POLICY_SCORE_WEIGHTS.corpusResonance)} × corpus resonance`,
     ],
+    presentation: "formula",
   };
+}
+
+export function policyScoreCalculation(
+  context: PolicyRankingContext,
+): string[] | null {
+  if (
+    context.policy === "breadth_first"
+    || context.score === null
+    || context.components === null
+  ) {
+    return null;
+  }
+
+  const primary = context.policy === "consensus_first"
+    ? context.components.shared_alignment
+    : context.components.master_frontier_tension;
+  return [
+    `${formatWeight(POLICY_SCORE_WEIGHTS.primary)} × ${formatScorePart(primary)}`,
+    `+ ${formatWeight(POLICY_SCORE_WEIGHTS.novelty)} × ${formatScorePart(context.components.novelty)}`,
+    `+ ${formatWeight(POLICY_SCORE_WEIGHTS.corpusResonance)} × ${formatScorePart(context.components.corpus_resonance)}`,
+    `= ${formatScorePart(context.score)}`,
+  ];
 }
 
 function policyScoreForMetrics(
@@ -164,23 +251,64 @@ function policyScoreForMetrics(
   );
 }
 
-function candidatePriority(
+function scoreComponentsForMetrics(
+  metrics: BonsaiNodeMetrics,
+): BonsaiSearchScoreComponents | null {
+  if (
+    metrics.cambridge_alignment === null
+    || metrics.heidelberg_alignment === null
+    || metrics.alignment_gap === null
+    || metrics.corpus_resonance === null
+  ) {
+    return null;
+  }
+  return {
+    master_frontier_tension: metrics.alignment_gap,
+    average_alignment: rounded(
+      (metrics.cambridge_alignment + metrics.heidelberg_alignment) / 2,
+    ),
+    shared_alignment: Math.min(
+      metrics.cambridge_alignment,
+      metrics.heidelberg_alignment,
+    ),
+    novelty: metrics.novelty,
+    corpus_resonance: metrics.corpus_resonance,
+  };
+}
+
+function candidateScore(
   candidates: BonsaiSearchCandidateScore[],
   nodeId: string,
-): number | null | undefined {
-  return candidates.find((candidate) => candidate.node_id === nodeId)?.priority_score;
+): BonsaiSearchCandidateScore | undefined {
+  return candidates.find((candidate) => candidate.node_id === nodeId);
+}
+
+function tiedCandidateStatus(
+  selection: BonsaiSearchSuggestion | null | undefined,
+  nodeId: string,
+): PolicyRankingStatus {
+  return selection
+    && topScoreTieCount(selection) > 1
+    && candidateSharesTopScore(selection, nodeId)
+    ? "tied_best"
+    : "candidate";
 }
 
 function context(
   policy: BonsaiSearchPolicy,
   score: number | null,
   status: PolicyRankingStatus,
+  components: BonsaiSearchScoreComponents | null = null,
 ): PolicyRankingContext {
-  return { policy, score, status };
+  return { policy, score, status, components };
 }
 
 function formatWeight(weight: number): string {
   return weight.toFixed(2);
+}
+
+function formatScorePart(value: number): string {
+  return value.toFixed(3);
 }
 
 function rounded(value: number): number {
