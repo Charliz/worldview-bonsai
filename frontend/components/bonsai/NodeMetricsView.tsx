@@ -22,7 +22,7 @@ export function NodeMetricsView({ metrics, isRoot }: NodeMetricsViewProps) {
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
         {values.map(([label, value]) => (
           <div key={label} className="min-w-0">
-            <dt className="text-xs text-ink/45">{label}</dt>
+            <dt className="text-xs text-ink/60">{label}</dt>
             <dd className="mt-1 text-sm font-semibold text-ink">{value}</dd>
           </div>
         ))}

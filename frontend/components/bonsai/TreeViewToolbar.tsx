@@ -21,8 +21,8 @@ export function TreeViewToolbar({
         compact ? "" : "border-b border-black/10 pb-3",
       ].join(" ")}
     >
-      <span className="text-xs font-semibold uppercase tracking-[0.16em] text-ink/45">
-        View
+      <span className="text-xs font-semibold uppercase tracking-[0.16em] text-ink/60">
+        Worldview lens
       </span>
       <LensControls lenses={lenses} onChange={onChange} />
     </div>

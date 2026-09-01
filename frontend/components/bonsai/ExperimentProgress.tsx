@@ -45,14 +45,14 @@ export function ExperimentProgress({
         <div className="flex items-center gap-2">
           <span className={phaseDotClass(experiment.status)} aria-hidden="true" />
           <h2 className="text-sm font-semibold text-ink">{phaseLabels[experiment.status]}</h2>
-          <span className="text-xs text-ink/45">
+          <span className="text-xs text-ink/60">
             {experiment.generated_node_count} / {experiment.node_budget} nodes
           </span>
           {experiment.stop_reason ? (
-            <span className="text-xs text-ink/45">| {formatStopReason(experiment.stop_reason)}</span>
+            <span className="text-xs text-ink/60">| {formatStopReason(experiment.stop_reason)}</span>
           ) : null}
         </div>
-        <span className="text-xs font-semibold uppercase tracking-[0.16em] text-ink/45">
+        <span className="text-xs font-semibold uppercase tracking-[0.16em] text-ink/60">
           {searchPolicyName(experiment.policy)}
         </span>
       </div>
@@ -66,7 +66,7 @@ export function ExperimentProgress({
 
       {experiment.active_selection ? (
         <div className="mt-3 grid gap-1 text-sm md:grid-cols-[110px_minmax(0,1fr)]">
-          <span className="font-semibold text-ink/45">Selected branch</span>
+          <span className="font-semibold text-ink/60">Selected branch</span>
           <div className="min-w-0">
             <p className="truncate font-semibold text-ink">
               {activeNode?.thesis ?? experiment.active_selection.node_id}
@@ -74,7 +74,7 @@ export function ExperimentProgress({
             <p className="mt-1 text-xs leading-5 text-ink/55">
               {experiment.active_selection.reason}
             </p>
-            <p className="mt-1 text-xs text-ink/40">
+            <p className="mt-1 text-xs text-ink/60">
               {formatCandidateCount(
                 experiment.active_selection.ranked_candidates.length ||
                   experiment.active_selection.frontier_size,

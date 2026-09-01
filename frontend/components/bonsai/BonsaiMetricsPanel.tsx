@@ -1,3 +1,7 @@
+"use client";
+
+import { useId, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import type { BonsaiAnalysis } from "@/lib/types";
 
 type BonsaiMetricsPanelProps = {
@@ -6,35 +10,84 @@ type BonsaiMetricsPanelProps = {
 };
 
 export function BonsaiMetricsPanel({ analysis, isLoading }: BonsaiMetricsPanelProps) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const detailsId = useId();
   const metrics = analysis?.tree_metrics;
-  const values = [
-    ["Generated", formatInteger(metrics?.generated_node_count)],
+  const primaryValues = [
     ["Master", formatInteger(metrics?.master_survivor_count)],
+    ["Disagreement", formatPercent(metrics?.agent_disagreement_rate)],
+    ["Maximum tension", formatPercent(metrics?.maximum_worldview_tension)],
+    ["LLM calls", formatInteger(metrics?.total_llm_calls)],
+  ];
+  const secondaryValues = [
+    ["Generated", formatInteger(metrics?.generated_node_count)],
     ["Cambridge only", formatInteger(metrics?.cambridge_only_survivor_count)],
     ["Heidelberg only", formatInteger(metrics?.heidelberg_only_survivor_count)],
-    ["LLM calls", formatInteger(metrics?.total_llm_calls)],
     ["Calls saved", formatInteger(metrics?.evaluator_calls_skipped)],
     ["Cambridge prune", formatPercent(metrics?.cambridge_prune_rate)],
     ["Heidelberg prune", formatPercent(metrics?.heidelberg_prune_rate)],
-    ["Disagreement", formatPercent(metrics?.agent_disagreement_rate)],
-    ["Max tension", formatPercent(metrics?.maximum_worldview_tension)],
   ];
 
   return (
-    <dl
+    <section
       className={[
-        "grid grid-cols-2 gap-x-4 gap-y-3 border-y border-black/10 py-3 sm:grid-cols-3 xl:grid-cols-5",
+        "border-y border-black/10 py-3",
         isLoading ? "opacity-55" : "",
       ].join(" ")}
       aria-label="Bonsai metrics"
     >
-      {values.map(([label, value]) => (
-        <div key={label} className="min-w-0">
-          <dt className="text-xs font-semibold uppercase text-ink/40">{label}</dt>
-          <dd className="mt-1 text-lg font-semibold text-ink">{value}</dd>
-        </div>
-      ))}
-    </dl>
+      <div className="flex items-start gap-3">
+        <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+          {primaryValues.map(([label, value]) => (
+            <MetricValue key={label} label={label} value={value} prominent />
+          ))}
+        </dl>
+        <button
+          type="button"
+          aria-expanded={detailsOpen}
+          aria-controls={detailsId}
+          title={detailsOpen ? "Hide additional metrics" : "Show additional metrics"}
+          onClick={() => setDetailsOpen((current) => !current)}
+          className="flex h-8 shrink-0 items-center gap-1 rounded-sm border border-black/10 px-2 text-xs font-semibold text-ink/65 transition hover:border-black/25 hover:bg-black/[0.03] hover:text-ink"
+        >
+          Details
+          <ChevronDown
+            aria-hidden="true"
+            size={14}
+            className={detailsOpen ? "rotate-180 transition-transform" : "transition-transform"}
+          />
+        </button>
+      </div>
+      {detailsOpen ? (
+        <dl
+          id={detailsId}
+          className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-black/10 pt-3 sm:grid-cols-3"
+        >
+          {secondaryValues.map(([label, value]) => (
+            <MetricValue key={label} label={label} value={value} />
+          ))}
+        </dl>
+      ) : null}
+    </section>
+  );
+}
+
+function MetricValue({
+  label,
+  value,
+  prominent = false,
+}: {
+  label: string;
+  value: string;
+  prominent?: boolean;
+}) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs font-semibold text-ink/60">{label}</dt>
+      <dd className={prominent ? "mt-1 text-lg font-semibold text-ink" : "mt-1 text-sm font-semibold text-ink"}>
+        {value}
+      </dd>
+    </div>
   );
 }
 

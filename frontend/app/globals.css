@@ -17,6 +17,16 @@ body.bonsai-viewer-open {
   overflow: hidden;
 }
 
+body.bonsai-mobile-inspector-open {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bonsai-viewer-inspector {
+    animation: none;
+  }
+}
+
 .bonsai-viewer-inspector {
   animation: bonsai-inspector-in 180ms ease-out;
 }

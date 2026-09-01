@@ -42,7 +42,7 @@ export function ExperimentSelectionTrail({
       aria-live="off"
     >
       <div className="flex items-center gap-1.5">
-        <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-ink/45">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-ink/60">
           Growth sequence
         </h3>
         <Tooltip label="Expanded branches in order; the outlined marker is next.">
@@ -120,12 +120,12 @@ function TrailMarker({
       >
         {item.stepNumber}
       </span>
-      <span className="text-[10px] font-semibold uppercase tracking-normal text-ink/45">
+      <span className="text-xs font-semibold uppercase tracking-normal text-ink/60">
         {isNextChoice ? `D${item.depth} Next` : `D${item.depth}`}
       </span>
       <span
         title={trailCaptionTooltip(item, policy)}
-        className="text-[11px] tabular-nums text-ink/55"
+        className="text-xs tabular-nums text-ink/65"
       >
         {caption}
       </span>

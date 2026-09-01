@@ -2,6 +2,7 @@
 
 import type { Node, NodeProps } from "@xyflow/react";
 import { Handle, Position } from "@xyflow/react";
+import { LocateFixed } from "lucide-react";
 import type { NodeDisplayStatus } from "./displayState";
 import { nodeStateLabel, nodeTooltipLabel } from "./nodePresentation";
 import { Tooltip } from "./tooltips";
@@ -47,9 +48,6 @@ export function BonsaiNode({ data, selected }: NodeProps<BonsaiFlowNode>) {
         className={[
           "relative h-[132px] w-[280px] rounded-md border p-4 shadow-lg transition",
           selected ? "ring-2 ring-clay ring-offset-2" : "",
-          data.suggested && data.policyStep === undefined && data.nextChoiceStep === undefined
-            ? "outline outline-4 outline-[#d6a84b] outline-offset-2"
-            : "",
           statusClasses[data.status],
         ].join(" ")}
       >
@@ -66,6 +64,13 @@ export function BonsaiNode({ data, selected }: NodeProps<BonsaiFlowNode>) {
             className="absolute -left-3 -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-dashed border-[#b7862c] bg-white text-[#8b651f] shadow-md"
           >
             {data.nextChoiceStep}
+          </span>
+        ) : data.suggested ? (
+          <span
+            aria-label={tooltipLabel}
+            className="absolute -left-3 -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#d6a84b] text-ink shadow-md"
+          >
+            <LocateFixed aria-hidden="true" size={14} />
           </span>
         ) : null}
         <Handle type="target" position={Position.Top} className="!h-2 !w-2 !border-0 !bg-ink/50" />

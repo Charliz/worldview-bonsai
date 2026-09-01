@@ -8,6 +8,7 @@ import {
   ReactFlowProvider,
   useReactFlow,
   type Edge,
+  type Node,
   type NodeTypes,
 } from "@xyflow/react";
 import type { BonsaiTree } from "@/lib/types";
@@ -20,12 +21,17 @@ import {
 import type { LensState } from "./visibility";
 import { computeHiddenNodeIds } from "./visibility";
 import { focusViewportForNode } from "./graphViewport";
+import { selectedPathEdgeIds } from "./graphSelection";
 import {
   BONSAI_NODE_HEIGHT,
   BONSAI_NODE_WIDTH,
   layoutGraph,
 } from "./layout";
-import { BonsaiNode, type BonsaiFlowNode } from "./BonsaiNode";
+import {
+  BonsaiNode,
+  type BonsaiFlowNode,
+  type BonsaiNodeData,
+} from "./BonsaiNode";
 import { BonsaiGraphControls } from "./BonsaiGraphControls";
 
 type BonsaiGraphProps = {
@@ -76,6 +82,8 @@ function BonsaiGraphInner({
 }: BonsaiGraphProps) {
   const graph = useMemo(() => {
     const hidden = computeHiddenNodeIds(tree, lenses, revealedNodeIds);
+    const selectedPath = selectedPathEdgeIds(tree, selectedNodeId);
+    const hasSelectedPath = selectedPath.size > 0;
     const treeNodesById = new Map(tree.nodes.map((node) => [node.node_id, node]));
     const nodes: BonsaiFlowNode[] = tree.nodes
       .map((node) => {
@@ -103,15 +111,21 @@ function BonsaiGraphInner({
       });
     const edges: Edge[] = tree.edges.map((edge) => {
       const targetNode = treeNodesById.get(edge.target);
+      const edgeId = `${edge.source}-${edge.target}`;
+      const onSelectedPath = selectedPath.has(edgeId);
       return {
-        id: `${edge.source}-${edge.target}`,
+        id: edgeId,
         source: edge.source,
         target: edge.target,
         hidden: hidden.has(edge.source) || hidden.has(edge.target),
         animated: targetNode
           ? nodeEvaluationIsInProgress(targetNode, tree.evaluation_status)
           : false,
-        style: { stroke: "#78906c", strokeWidth: 2 },
+        style: {
+          stroke: onSelectedPath ? "#1f6f54" : "#8d9b87",
+          strokeWidth: onSelectedPath ? 3 : 1.5,
+          opacity: hasSelectedPath && !onSelectedPath ? 0.55 : 1,
+        },
       };
     });
     return layoutGraph(nodes, edges);
@@ -135,7 +149,7 @@ function BonsaiGraphInner({
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      void fitView({ padding: expanded ? 0.12 : 0.2, duration: 300 });
+      void fitView({ padding: expanded ? 0.12 : 0.2, duration: motionDuration(300) });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [expanded, fitView, layoutSignature]);
@@ -172,14 +186,15 @@ function BonsaiGraphInner({
         viewportHeight: bounds.height,
         zoom: getViewport().zoom,
       });
-      void setViewport(viewport, { duration: 250 });
+      void setViewport(viewport, { duration: motionDuration(250) });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [focusNodeId, focusRequestKey, getViewport, setViewport]);
 
   const fitEntireTree = () => {
-    void fitView({ padding: expanded ? 0.12 : 0.2, duration: 300 });
+    void fitView({ padding: expanded ? 0.12 : 0.2, duration: motionDuration(300) });
   };
+  const visibleNodeCount = graph.nodes.filter((node) => !node.hidden).length;
 
   return (
     <div
@@ -188,7 +203,7 @@ function BonsaiGraphInner({
         "relative overflow-hidden bg-[#f7f6f0]",
         expanded
           ? "h-full min-h-0"
-          : "h-[clamp(520px,62vh,760px)] rounded-md border border-black/10",
+          : "min-h-[520px] flex-1 rounded-md border border-black/10",
       ].join(" ")}
     >
       <ReactFlow
@@ -204,15 +219,47 @@ function BonsaiGraphInner({
         onNodeClick={(_, node) => onSelectNode(node.id)}
       >
         <Background color="#c9c9bd" gap={22} />
-        <MiniMap pannable zoomable nodeStrokeWidth={3} />
+        {visibleNodeCount > 8 ? (
+          <MiniMap
+            pannable
+            zoomable
+            nodeColor={miniMapNodeColor}
+            nodeStrokeColor="#ffffff"
+            nodeStrokeWidth={2}
+            maskColor="rgba(31, 37, 34, 0.12)"
+            bgColor="#f7f6f0"
+            className="!h-24 !w-36 !rounded-md !border !border-black/10 !shadow-md"
+          />
+        ) : null}
         <BonsaiGraphControls
           expanded={expanded}
           onFit={fitEntireTree}
-          onZoomIn={() => void zoomIn({ duration: 200 })}
-          onZoomOut={() => void zoomOut({ duration: 200 })}
+          onZoomIn={() => void zoomIn({ duration: motionDuration(200) })}
+          onZoomOut={() => void zoomOut({ duration: motionDuration(200) })}
           onToggleExpanded={onToggleExpanded}
         />
       </ReactFlow>
     </div>
   );
+}
+
+function miniMapNodeColor(node: Node): string {
+  if (node.selected) {
+    return "#b9684a";
+  }
+  const status = (node.data as BonsaiNodeData | undefined)?.status;
+  if (status === "green") {
+    return "#047857";
+  }
+  if (status === "stump") {
+    return "#a8a29e";
+  }
+  if (status === "pending") {
+    return "#ffffff";
+  }
+  return "#d6d3d1";
+}
+
+function motionDuration(duration: number): number {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : duration;
 }

@@ -32,7 +32,7 @@ export function FlavorPanel({ sessionId, treeId, nodeId }: FlavorPanelProps) {
   }
 
   return (
-    <div className="rounded-md border border-black/10 bg-white p-3">
+    <section className="border-t border-black/10 pt-3">
       <button
         type="button"
         onClick={handleReadDebate}
@@ -55,7 +55,7 @@ export function FlavorPanel({ sessionId, treeId, nodeId }: FlavorPanelProps) {
           </p>
         </div>
       ) : null}
-    </div>
+    </section>
   );
 }
 

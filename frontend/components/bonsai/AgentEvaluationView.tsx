@@ -8,26 +8,26 @@ type AgentEvaluationViewProps = {
 export function AgentEvaluationView({ agentName, evaluation }: AgentEvaluationViewProps) {
   if (!evaluation) {
     return (
-      <div className="rounded-md border border-black/10 bg-white p-3">
+      <section>
         <h3 className="text-sm font-semibold text-ink">{agentName}</h3>
         <p className="mt-2 text-sm leading-6 text-ink/60">Agent evaluation pending.</p>
-      </div>
+      </section>
     );
   }
 
   if (evaluation.decision === "skipped") {
     return (
-      <div className="rounded-md border border-stone-300 bg-stone-50 p-3">
+      <section>
         <h3 className="text-sm font-semibold text-ink">{agentName}</h3>
         <p className="mt-2 text-sm leading-6 text-ink/65">
           Branch pruned upstream by {agentName}. Agent evaluation skipped.
         </p>
-      </div>
+      </section>
     );
   }
 
   return (
-    <div className="rounded-md border border-black/10 bg-white p-3">
+    <section>
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-semibold text-ink">{agentName}</h3>
         <span
@@ -41,21 +41,21 @@ export function AgentEvaluationView({ agentName, evaluation }: AgentEvaluationVi
       </div>
       <dl className="mt-3 space-y-2 text-sm leading-6">
         <div>
-          <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-ink/45">Alignment</dt>
+          <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-ink/60">Alignment</dt>
           <dd className="font-semibold text-ink">{formatAlignment(evaluation.alignment_score)}</dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-ink/45">Corpus resonance</dt>
+          <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-ink/60">Corpus resonance</dt>
           <dd className="text-ink/70">{formatResonance(evaluation.corpus_resonance)}</dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-ink/45">Reason</dt>
+          <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-ink/60">Reason</dt>
           <dd className="text-ink/70">{evaluation.reason}</dd>
         </div>
       </dl>
-      <div className="mt-3 space-y-2">
+      <div className="mt-3 divide-y divide-black/10 border-y border-black/10">
         {evaluation.rule_scores.map((ruleScore) => (
-          <div key={ruleScore.rule} className="rounded-sm border border-black/10 bg-[#f7f6f0] p-2">
+          <div key={ruleScore.rule} className="py-3">
             <div className="flex items-start justify-between gap-3">
               <p className="break-words text-xs font-semibold text-ink">{ruleScore.rule.replaceAll("_", " ")}</p>
               <span className="shrink-0 text-xs font-semibold text-ink/65">{formatRuleScore(ruleScore.score)}</span>
@@ -64,7 +64,7 @@ export function AgentEvaluationView({ agentName, evaluation }: AgentEvaluationVi
           </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 }
 

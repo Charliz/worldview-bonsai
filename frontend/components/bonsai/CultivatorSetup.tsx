@@ -48,8 +48,8 @@ export function CultivatorSetup({
   }
 
   return (
-    <form className="flex w-full flex-col gap-3" onSubmit={onCreateTree}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <form className="flex w-full min-w-0 flex-col gap-3" onSubmit={onCreateTree}>
+      <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <label
           htmlFor="cultivate-seed-thesis"
           className="text-xs font-semibold uppercase tracking-[0.22em] text-clay"

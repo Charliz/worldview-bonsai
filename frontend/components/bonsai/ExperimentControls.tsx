@@ -96,7 +96,7 @@ export function ExperimentControls({
   }
 
   return (
-    <section className="border-b border-black/10 bg-white/80 p-4">
+    <section className="min-w-0 border-b border-black/10 bg-white/80 p-4">
       <form
         className="grid gap-x-3 gap-y-2 md:grid-cols-2 md:items-end xl:grid-cols-[minmax(300px,1fr)_auto_auto_200px]"
         onSubmit={onSubmit}

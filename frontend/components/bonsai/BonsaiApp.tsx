@@ -50,6 +50,7 @@ const initialLenses: LensState = {
 export function BonsaiApp() {
   const [mode, setMode] = useState<BonsaiMode>("cultivate");
   const [isGraphExpanded, setIsGraphExpanded] = useState(false);
+  const [isMobileInspectorOpen, setIsMobileInspectorOpen] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
 
   const [seedThesis, setSeedThesis] = useState("");
@@ -105,6 +106,22 @@ export function BonsaiApp() {
   );
   const activeExperimentId = isExperimentRunning ? experiment?.experiment_id ?? null : null;
   const activeExperimentTreeId = isExperimentRunning ? experiment?.tree_id ?? null : null;
+
+  useEffect(() => {
+    document.body.classList.toggle("bonsai-mobile-inspector-open", isMobileInspectorOpen);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsMobileInspectorOpen(false);
+      }
+    };
+    if (isMobileInspectorOpen) {
+      window.addEventListener("keydown", handleKeyDown);
+    }
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.classList.remove("bonsai-mobile-inspector-open");
+    };
+  }, [isMobileInspectorOpen]);
 
   useEffect(() => {
     if (!sessionId || !tree || tree.evaluation_status !== "evaluating") {
@@ -457,11 +474,13 @@ export function BonsaiApp() {
     } else {
       setExperimentSelectedNodeId(nodeId);
     }
+    openMobileInspector(setIsMobileInspectorOpen);
   };
   const handleExperimentTrailSelect = (nodeId: string) => {
     setExperimentSelectedNodeId(nodeId);
     setExperimentFocusNodeId(nodeId);
     setExperimentFocusRequestKey((current) => current + 1);
+    openMobileInspector(setIsMobileInspectorOpen);
   };
   const shownSuggestedNodeId =
     mode === "cultivate" ? suggestion?.node_id ?? null : highlightedExperimentNodeId;
@@ -478,10 +497,10 @@ export function BonsaiApp() {
 
   return (
     <>
-      <main className="min-h-screen bg-parchment text-ink">
-      <div className="mx-auto flex min-h-screen max-w-[1560px] flex-col px-4 py-3 md:px-6">
-        <header className="mb-3 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-baseline gap-3">
+      <main className="min-h-screen bg-parchment text-ink lg:h-dvh lg:overflow-hidden">
+      <div className="mx-auto flex min-h-screen w-full min-w-0 max-w-[1560px] flex-col px-4 py-3 md:px-6 lg:h-full lg:min-h-0">
+        <header className="mb-3 flex min-w-0 flex-col gap-2 md:flex-row md:items-center md:justify-between">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
             <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-clay sm:text-xs">Project Bonsai</p>
             <h1 className="font-display text-2xl leading-tight text-ink sm:text-3xl">
               {mode === "cultivate" ? "Cultivator Loop" : "Policy Experiment"}
@@ -491,13 +510,14 @@ export function BonsaiApp() {
             mode={mode}
             onChange={(nextMode) => {
               setMode(nextMode);
+              setIsMobileInspectorOpen(false);
               setError(null);
               setExperimentError(null);
             }}
           />
         </header>
 
-        <div className="flex flex-1 flex-col overflow-hidden rounded-md border border-black/10 bg-white shadow-xl shadow-black/10">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-black/10 bg-white shadow-xl shadow-black/10">
           {mode === "cultivate" ? (
             <BonsaiToolbar
               seedThesis={seedThesis}
@@ -564,7 +584,7 @@ export function BonsaiApp() {
               id="experiment-completed-panel"
               role="tabpanel"
               aria-labelledby="experiment-completed-tab"
-              className="flex-1 p-4 md:p-5"
+              className="min-h-0 flex-1 overflow-y-auto p-4 md:p-5"
             >
               <ExperimentResults
                 experiments={completedExperiments}
@@ -578,9 +598,9 @@ export function BonsaiApp() {
               id={mode === "experiment" ? "experiment-current-panel" : undefined}
               role={mode === "experiment" ? "tabpanel" : undefined}
               aria-labelledby={mode === "experiment" ? "experiment-current-tab" : undefined}
-              className="grid flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px]"
+              className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px]"
             >
-              <div className="flex min-h-[520px] min-w-0 flex-col gap-3 p-4">
+              <div className="flex min-h-[520px] min-w-0 flex-col gap-3 p-4 lg:min-h-0 lg:overflow-y-auto">
                 {mode === "experiment" ? (
                   <ExperimentProgress
                     experiment={experiment}
@@ -636,20 +656,46 @@ export function BonsaiApp() {
                   </div>
                 )}
               </div>
-              <BonsaiInspector
-                sessionId={sessionId}
-                tree={shownTree}
-                analysis={shownAnalysis}
-                selectedNodeId={shownSelectedNodeId}
-                revealedNodeIds={shownRevealedNodeIds}
-                experiment={mode === "experiment" ? experiment : null}
-                cultivatorSuggestion={mode === "cultivate" ? suggestion : null}
-              />
+              <div className="hidden min-h-0 lg:block">
+                <BonsaiInspector
+                  sessionId={sessionId}
+                  tree={shownTree}
+                  analysis={shownAnalysis}
+                  selectedNodeId={shownSelectedNodeId}
+                  revealedNodeIds={shownRevealedNodeIds}
+                  experiment={mode === "experiment" ? experiment : null}
+                  cultivatorSuggestion={mode === "cultivate" ? suggestion : null}
+                />
+              </div>
             </section>
           )}
         </div>
       </div>
       </main>
+
+      {isMobileInspectorOpen && shownTree && shownSelectedNodeId ? (
+        <div className="fixed inset-0 z-40 lg:hidden" role="presentation">
+          <button
+            type="button"
+            aria-label="Close Inspector"
+            className="absolute inset-0 bg-black/25"
+            onClick={() => setIsMobileInspectorOpen(false)}
+          />
+          <div className="absolute inset-x-0 bottom-0 h-[min(72dvh,680px)] overflow-hidden rounded-t-md bg-white shadow-2xl">
+            <BonsaiInspector
+              sessionId={sessionId}
+              tree={shownTree}
+              analysis={shownAnalysis}
+              selectedNodeId={shownSelectedNodeId}
+              revealedNodeIds={shownRevealedNodeIds}
+              experiment={mode === "experiment" ? experiment : null}
+              cultivatorSuggestion={mode === "cultivate" ? suggestion : null}
+              presentation="drawer"
+              onClose={() => setIsMobileInspectorOpen(false)}
+            />
+          </div>
+        </div>
+      ) : null}
 
       {isGraphExpanded && shownTree ? (
         <BonsaiGraphViewer
@@ -695,6 +741,12 @@ function rememberCompletedExperiment(
     );
     return [experiment, ...withoutCurrent];
   });
+}
+
+function openMobileInspector(setOpen: Dispatch<SetStateAction<boolean>>) {
+  if (window.matchMedia("(max-width: 1023px)").matches) {
+    setOpen(true);
+  }
 }
 
 function formatError(error: unknown): string {

@@ -31,7 +31,7 @@ export function PolicyRankingView({ context }: { context: PolicyRankingContext }
       <h3 className="text-xs font-semibold uppercase text-clay">Policy analysis</h3>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
         <div className="min-w-0">
-          <dt className="flex min-h-5 items-center gap-1 text-xs text-ink/45">
+          <dt className="flex min-h-5 items-center gap-1 text-xs text-ink/60">
             {usesTraversalRule ? "Traversal" : "Policy score"}
             <Tooltip
               align="start"
@@ -93,13 +93,13 @@ export function PolicyRankingView({ context }: { context: PolicyRankingContext }
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className="flex min-h-5 items-center text-xs text-ink/45">Growth status</dt>
+          <dt className="flex min-h-5 items-center text-xs text-ink/60">Growth status</dt>
           <dd className="mt-1 text-sm font-semibold text-ink">
             {statusLabels[context.status]}
           </dd>
         </div>
       </dl>
-      {note ? <p className="mt-3 text-xs leading-5 text-ink/50">{note}</p> : null}
+      {note ? <p className="mt-3 text-xs leading-5 text-ink/65">{note}</p> : null}
     </section>
   );
 }
