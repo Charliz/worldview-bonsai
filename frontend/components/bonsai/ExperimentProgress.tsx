@@ -82,7 +82,7 @@ export function ExperimentProgress({
             </p>
             {activeTieCount > 1 && experiment.active_selection.priority_score !== null ? (
               <p className="mt-1 text-xs text-[#8b651f]">
-                {activeTieCount} branches tied at {experiment.active_selection.priority_score.toFixed(3)}; tree order selected this branch.
+                {activeTieCount} branches tied at {experiment.active_selection.priority_score.toFixed(2)}; tree order selected this branch.
               </p>
             ) : null}
           </div>

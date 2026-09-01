@@ -11,6 +11,7 @@ import type {
 } from "@/lib/types";
 import { BonsaiGraph } from "./BonsaiGraph";
 import { BonsaiInspector } from "./BonsaiInspector";
+import { searchPolicyName } from "./searchPolicyLabels";
 import { TreeViewToolbar } from "./TreeViewToolbar";
 import type { LensState } from "./visibility";
 import {
@@ -141,6 +142,7 @@ export function BonsaiGraphViewer({
           suggestedNodeId={suggestedNodeId}
           suggestedNodeLabel={suggestedNodeLabel}
           policyStepByNodeId={policyStepByNodeId}
+          policyName={experiment ? searchPolicyName(experiment.policy) : undefined}
           nextChoiceNodeId={nextChoiceNodeId}
           nextChoiceStepNumber={nextChoiceStepNumber}
           focusNodeId={focusNodeId}

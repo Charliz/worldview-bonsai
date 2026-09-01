@@ -30,18 +30,8 @@ export function AgentEvaluationSummary({
       ) : decision === "skipped" ? (
         <p className="mt-1 text-xs leading-5 text-ink/60">Branch pruned upstream; evaluation skipped.</p>
       ) : (
-        <div className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 text-xs leading-5">
-          <span className="font-semibold tabular-nums text-ink">{formatAlignment(evaluation.alignment_score)}</span>
-          <span className="text-ink/65">{evaluation.reason}</span>
-        </div>
+        <p className="mt-1 text-xs leading-5 text-ink/65">{evaluation.reason}</p>
       )}
     </div>
   );
-}
-
-function formatAlignment(value: number | null): string {
-  if (value === null) {
-    return "Unscored";
-  }
-  return `${value > 0 ? "+" : ""}${value.toFixed(2)}`;
 }

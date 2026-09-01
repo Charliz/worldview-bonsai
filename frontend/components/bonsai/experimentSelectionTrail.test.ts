@@ -6,7 +6,6 @@ import {
   policyStepByNodeId,
 } from "./experimentSelectionTrailModel";
 import {
-  trailCaptionTooltip,
   trailMarkerCaption,
   trailMarkerTooltip,
 } from "./experimentSelectionTrailPresentation";
@@ -88,16 +87,13 @@ describe("experiment selection trail", () => {
   it("presents starts, scores, Breadth ordering, and next choices clearly", () => {
     const items = buildExperimentSelectionTrail(experiment(), tree);
     expect(trailMarkerCaption(items[0]!, "greedy_tension")).toBe("Start");
-    expect(trailMarkerCaption(items[1]!, "greedy_tension")).toBe("Score 0.720");
+    expect(trailMarkerCaption(items[1]!, "greedy_tension")).toBe("Score 0.72");
     expect(trailMarkerCaption(items[1]!, "breadth_first")).toBe("Level order");
-    expect(trailCaptionTooltip(items[1]!, "breadth_first")).toBe(
-      "Traverses the tree level by level, from the root downward.",
-    );
     expect(trailMarkerTooltip(items[1]!, "greedy_tension")).toBe(
       "Selected by Greedy Tension at step 2.",
     );
     expect(trailMarkerTooltip(items[2]!, "greedy_tension")).toBe(
-      "Next choice by Greedy Tension · not grown",
+      "Recommended next by Greedy Tension at step 3. Not grown.",
     );
   });
 
@@ -115,12 +111,12 @@ describe("experiment selection trail", () => {
     };
     const items = buildExperimentSelectionTrail(run, tree);
 
-    expect(trailMarkerCaption(items[1]!, "greedy_tension")).toBe("Tie · 0.720");
+    expect(trailMarkerCaption(items[1]!, "greedy_tension")).toBe("Tie · 0.72");
     expect(trailMarkerTooltip(items[1]!, "greedy_tension")).toBe(
       "Selected by Greedy Tension at step 2 after a 2-branch score tie; tree order resolved the tie.",
     );
     expect(trailMarkerTooltip(items[2]!, "greedy_tension")).toBe(
-      "Next choice by Greedy Tension after a 2-branch score tie; tree order resolved the tie.",
+      "Recommended next by Greedy Tension at step 3 after a 2-branch score tie; tree order resolved the tie.",
     );
   });
 

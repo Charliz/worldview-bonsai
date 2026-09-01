@@ -34,6 +34,11 @@ import {
   nextChoiceStepNumber,
   policyStepByNodeId,
 } from "./experimentSelectionTrailModel";
+import {
+  policyNextChoiceTooltip,
+  policyStepTooltip,
+} from "./experimentSelectionTrailPresentation";
+import { topScoreTieCount } from "./policyTies";
 import type { CultivatorSearchPolicy } from "./SearchPolicyControls";
 import { searchPolicyName } from "./searchPolicyLabels";
 import { TreeViewToolbar } from "./TreeViewToolbar";
@@ -491,8 +496,19 @@ export function BonsaiApp() {
         : undefined
       : experiment
         ? highlightedExperimentNodeIsNextChoice
-          ? `Next choice by ${searchPolicyName(experiment.policy)} · not grown`
-          : `Selected by ${searchPolicyName(experiment.policy)}`
+          ? policyNextChoiceTooltip(
+              searchPolicyName(experiment.policy),
+              experimentNextChoiceStep ?? experiment.trace.length + 1,
+              experiment.next_choice ? topScoreTieCount(experiment.next_choice) : 1,
+            )
+          : experiment.active_selection?.node_id
+            ? policyStepTooltip(
+                searchPolicyName(experiment.policy),
+                (experiment.trace.at(-1)?.step_index ?? 0) + 1,
+                experiment.active_selection.node_id === experimentTree?.root_node_id,
+                topScoreTieCount(experiment.active_selection),
+              )
+            : `Selected by ${searchPolicyName(experiment.policy)}`
         : undefined;
 
   return (
@@ -584,7 +600,7 @@ export function BonsaiApp() {
               id="experiment-completed-panel"
               role="tabpanel"
               aria-labelledby="experiment-completed-tab"
-              className="min-h-0 flex-1 overflow-y-auto p-4 md:p-5"
+              className="bonsai-scroll-region min-h-0 flex-1 overflow-y-auto p-4 md:p-5"
             >
               <ExperimentResults
                 experiments={completedExperiments}
@@ -600,7 +616,7 @@ export function BonsaiApp() {
               aria-labelledby={mode === "experiment" ? "experiment-current-tab" : undefined}
               className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px]"
             >
-              <div className="flex min-h-[520px] min-w-0 flex-col gap-3 p-4 lg:min-h-0 lg:overflow-y-auto">
+              <div className="bonsai-scroll-region flex min-h-[520px] min-w-0 flex-col gap-3 p-4 lg:min-h-0 lg:overflow-y-auto">
                 {mode === "experiment" ? (
                   <ExperimentProgress
                     experiment={experiment}
@@ -628,6 +644,11 @@ export function BonsaiApp() {
                       suggestedNodeId={shownSuggestedNodeId}
                       suggestedNodeLabel={shownSuggestedNodeLabel}
                       policyStepByNodeId={mode === "experiment" ? experimentPolicySteps : undefined}
+                      policyName={
+                        mode === "experiment" && experiment
+                          ? searchPolicyName(experiment.policy)
+                          : undefined
+                      }
                       nextChoiceNodeId={
                         mode === "experiment" ? experiment?.next_choice?.node_id ?? null : null
                       }

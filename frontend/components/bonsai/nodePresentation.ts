@@ -1,4 +1,5 @@
 import type { NodeDisplayStatus } from "./displayState";
+import { policyStepTooltip } from "./experimentSelectionTrailPresentation";
 
 export function nodeStateLabel(
   status: NodeDisplayStatus,
@@ -24,6 +25,7 @@ export function nodeTooltipLabel({
   suggested,
   suggestionLabel,
   policyStep,
+  policyName,
   nextChoiceStep,
 }: {
   status: NodeDisplayStatus;
@@ -33,6 +35,7 @@ export function nodeTooltipLabel({
   suggested: boolean;
   suggestionLabel?: string;
   policyStep?: number;
+  policyName?: string;
   nextChoiceStep?: number;
 }): string {
   if (status === "stump") {
@@ -42,7 +45,9 @@ export function nodeTooltipLabel({
     return suggestionLabel ?? `Next choice at step ${nextChoiceStep} · not grown`;
   }
   if (policyStep !== undefined) {
-    return `Selected at step ${policyStep}`;
+    return policyName
+      ? policyStepTooltip(policyName, policyStep, isRoot)
+      : `Selected at step ${policyStep}`;
   }
   if (suggested) {
     return suggestionLabel ?? "Suggested by the active search policy";

@@ -21,7 +21,43 @@ body.bonsai-mobile-inspector-open {
   overflow: hidden;
 }
 
+.bonsai-scroll-region {
+  scrollbar-color: rgb(31 37 34 / 28%) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.bonsai-scroll-region::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.bonsai-scroll-region::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: rgb(31 37 34 / 24%);
+}
+
+.bonsai-scroll-region::-webkit-scrollbar-thumb:hover {
+  background: rgb(31 37 34 / 38%);
+}
+
+.bonsai-tooltip {
+  animation: bonsai-tooltip-in 80ms ease-out;
+}
+
+@keyframes bonsai-tooltip-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .bonsai-tooltip,
   .bonsai-viewer-inspector {
     animation: none;
   }

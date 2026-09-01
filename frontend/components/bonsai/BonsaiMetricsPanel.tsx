@@ -14,18 +14,18 @@ export function BonsaiMetricsPanel({ analysis, isLoading }: BonsaiMetricsPanelPr
   const detailsId = useId();
   const metrics = analysis?.tree_metrics;
   const primaryValues = [
-    ["Master", formatInteger(metrics?.master_survivor_count)],
+    ["Master survivors", formatInteger(metrics?.master_survivor_count)],
     ["Disagreement", formatPercent(metrics?.agent_disagreement_rate)],
     ["Maximum tension", formatPercent(metrics?.maximum_worldview_tension)],
     ["LLM calls", formatInteger(metrics?.total_llm_calls)],
   ];
   const secondaryValues = [
-    ["Generated", formatInteger(metrics?.generated_node_count)],
+    ["Generated nodes", formatInteger(metrics?.generated_node_count)],
     ["Cambridge only", formatInteger(metrics?.cambridge_only_survivor_count)],
     ["Heidelberg only", formatInteger(metrics?.heidelberg_only_survivor_count)],
-    ["Calls saved", formatInteger(metrics?.evaluator_calls_skipped)],
-    ["Cambridge prune", formatPercent(metrics?.cambridge_prune_rate)],
-    ["Heidelberg prune", formatPercent(metrics?.heidelberg_prune_rate)],
+    ["Evaluator calls saved", formatInteger(metrics?.evaluator_calls_skipped)],
+    ["Cambridge pruned", formatPercent(metrics?.cambridge_prune_rate)],
+    ["Heidelberg pruned", formatPercent(metrics?.heidelberg_prune_rate)],
   ];
 
   return (
@@ -61,7 +61,7 @@ export function BonsaiMetricsPanel({ analysis, isLoading }: BonsaiMetricsPanelPr
       {detailsOpen ? (
         <dl
           id={detailsId}
-          className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-black/10 pt-3 sm:grid-cols-3"
+          className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 rounded-sm bg-black/[0.025] px-3 py-3 sm:grid-cols-3 xl:grid-cols-6"
         >
           {secondaryValues.map(([label, value]) => (
             <MetricValue key={label} label={label} value={value} />
@@ -84,7 +84,7 @@ function MetricValue({
   return (
     <div className="min-w-0">
       <dt className="text-xs font-semibold text-ink/60">{label}</dt>
-      <dd className={prominent ? "mt-1 text-lg font-semibold text-ink" : "mt-1 text-sm font-semibold text-ink"}>
+      <dd className={prominent ? "mt-1 text-lg font-semibold text-ink" : "mt-1 text-base font-semibold text-ink"}>
         {value}
       </dd>
     </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BonsaiTree } from "@/lib/types";
-import { selectedPathEdgeIds } from "./graphSelection";
+import { policyTrailEdgeIds } from "./graphSelection";
 
 const tree = {
   nodes: [
@@ -11,16 +11,24 @@ const tree = {
   ],
 } as BonsaiTree;
 
-describe("selected graph path", () => {
-  it("returns only the ancestry edges for the inspected node", () => {
-    expect([...selectedPathEdgeIds(tree, "a-1")]).toEqual([
-      "a-a-1",
+describe("policy graph trail", () => {
+  it("returns incoming edges for policy-selected nodes", () => {
+    const steps = new Map([
+      ["root", 1],
+      ["a", 2],
+      ["b", 3],
+      ["a-1", 4],
+    ]);
+
+    expect([...policyTrailEdgeIds(tree, steps)]).toEqual([
       "root-a",
+      "root-b",
+      "a-a-1",
     ]);
   });
 
-  it("returns no highlighted path for the root or a missing selection", () => {
-    expect(selectedPathEdgeIds(tree, "root").size).toBe(0);
-    expect(selectedPathEdgeIds(tree, null).size).toBe(0);
+  it("does not derive a trail from the inspected node", () => {
+    expect(policyTrailEdgeIds(tree, new Map([["root", 1]])).size).toBe(0);
+    expect(policyTrailEdgeIds(tree, new Map()).size).toBe(0);
   });
 });

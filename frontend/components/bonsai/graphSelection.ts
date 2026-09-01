@@ -1,21 +1,14 @@
 import type { BonsaiTree } from "@/lib/types";
 
-export function selectedPathEdgeIds(
+export function policyTrailEdgeIds(
   tree: Pick<BonsaiTree, "nodes">,
-  selectedNodeId: string | null,
+  policyStepByNodeId: ReadonlyMap<string, number>,
 ): ReadonlySet<string> {
-  if (!selectedNodeId) {
-    return new Set();
-  }
-  const nodesById = new Map(tree.nodes.map((node) => [node.node_id, node]));
   const edgeIds = new Set<string>();
-  const visited = new Set<string>();
-  let current = nodesById.get(selectedNodeId);
-
-  while (current?.parent_id && !visited.has(current.node_id)) {
-    visited.add(current.node_id);
-    edgeIds.add(`${current.parent_id}-${current.node_id}`);
-    current = nodesById.get(current.parent_id);
+  for (const node of tree.nodes) {
+    if (node.parent_id && policyStepByNodeId.has(node.node_id)) {
+      edgeIds.add(`${node.parent_id}-${node.node_id}`);
+    }
   }
   return edgeIds;
 }

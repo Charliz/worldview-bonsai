@@ -17,6 +17,7 @@ export type BonsaiNodeData = Record<string, unknown> & {
   suggested: boolean;
   suggestionLabel?: string;
   policyStep?: number;
+  policyName?: string;
   nextChoiceStep?: number;
 };
 
@@ -39,6 +40,7 @@ export function BonsaiNode({ data, selected }: NodeProps<BonsaiFlowNode>) {
     suggested: data.suggested,
     suggestionLabel: data.suggestionLabel,
     policyStep: data.policyStep,
+    policyName: data.policyName,
     nextChoiceStep: data.nextChoiceStep,
   });
 
@@ -53,7 +55,7 @@ export function BonsaiNode({ data, selected }: NodeProps<BonsaiFlowNode>) {
       >
         {data.policyStep !== undefined ? (
           <span
-            aria-label={`Selected at policy step ${data.policyStep}`}
+            aria-label={tooltipLabel}
             className="absolute -left-3 -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#1a73e8] text-xs font-semibold text-white shadow-md"
           >
             {data.policyStep}
@@ -61,7 +63,7 @@ export function BonsaiNode({ data, selected }: NodeProps<BonsaiFlowNode>) {
         ) : data.nextChoiceStep !== undefined ? (
           <span
             aria-label={tooltipLabel}
-            className="absolute -left-3 -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-dashed border-[#b7862c] bg-white text-[#8b651f] shadow-md"
+            className="absolute -left-3 -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-dashed border-[#1f6f54] bg-white text-[#1f6f54] shadow-md"
           >
             {data.nextChoiceStep}
           </span>

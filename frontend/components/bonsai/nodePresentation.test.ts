@@ -41,7 +41,8 @@ describe("Bonsai node presentation", () => {
     expect(nodeTooltipLabel({
       ...tooltipDefaults,
       policyStep: 2,
-    })).toBe("Selected at step 2");
+      policyName: "Tension First",
+    })).toBe("Selected by Tension First at step 2.");
     expect(nodeTooltipLabel({
       ...tooltipDefaults,
       nextChoiceStep: 3,

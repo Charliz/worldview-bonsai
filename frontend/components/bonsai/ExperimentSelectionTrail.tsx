@@ -8,7 +8,6 @@ import {
   type ExperimentSelectionTrailItem,
 } from "./experimentSelectionTrailModel";
 import {
-  trailCaptionTooltip,
   trailMarkerCaption,
   trailMarkerTooltip,
 } from "./experimentSelectionTrailPresentation";
@@ -56,7 +55,7 @@ export function ExperimentSelectionTrail({
         </Tooltip>
       </div>
 
-      <div className="mt-2 overflow-x-auto pb-2 pt-2">
+      <div className="bonsai-scroll-region mt-2 overflow-x-auto pb-2 pt-2">
         <ol className="flex min-w-max items-start px-2">
           {items.map((item, index) => (
             <li key={`${item.kind}-${item.nodeId}`} className="flex items-start">
@@ -72,7 +71,7 @@ export function ExperimentSelectionTrail({
                   className={[
                     "mt-4 h-0 w-10 border-t-2 sm:w-14",
                     items[index + 1]?.kind === "next_choice"
-                      ? "border-dashed border-[#b7862c]/65"
+                      ? "border-dashed border-[#1f6f54]/70"
                       : "border-[#1a73e8]/35",
                   ].join(" ")}
                 />
@@ -101,34 +100,32 @@ function TrailMarker({
   const caption = trailMarkerCaption(item, policy);
 
   return (
-    <button
-      type="button"
-      title={tooltip}
-      aria-label={`${tooltip}: ${item.thesis}`}
-      aria-current={selected ? "step" : undefined}
-      onClick={() => onSelect(item.nodeId)}
-      className="group flex w-16 flex-col items-center gap-1 text-center focus:outline-none"
-    >
-      <span
-        className={[
-          "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition",
-          isNextChoice
-            ? "border-2 border-dashed border-[#b7862c] bg-white text-[#8b651f] group-hover:bg-[#fff8e8]"
-            : "border-2 border-[#1a73e8] bg-[#1a73e8] text-white group-hover:bg-[#1558b0]",
-          selected ? "ring-2 ring-clay ring-offset-2" : "",
-        ].join(" ")}
+    <Tooltip label={tooltip}>
+      <button
+        type="button"
+        aria-label={`${tooltip}: ${item.thesis}`}
+        aria-current={selected ? "step" : undefined}
+        onClick={() => onSelect(item.nodeId)}
+        className="group flex w-16 flex-col items-center gap-1 text-center focus:outline-none"
       >
-        {item.stepNumber}
-      </span>
-      <span className="text-xs font-semibold uppercase tracking-normal text-ink/60">
-        {isNextChoice ? `D${item.depth} Next` : `D${item.depth}`}
-      </span>
-      <span
-        title={trailCaptionTooltip(item, policy)}
-        className="text-xs tabular-nums text-ink/65"
-      >
-        {caption}
-      </span>
-    </button>
+        <span
+          className={[
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition",
+            isNextChoice
+              ? "border-2 border-dashed border-[#1f6f54] bg-white text-[#1f6f54] group-hover:bg-emerald-50"
+              : "border-2 border-[#1a73e8] bg-[#1a73e8] text-white group-hover:bg-[#1558b0]",
+            selected ? "ring-2 ring-clay ring-offset-2" : "",
+          ].join(" ")}
+        >
+          {item.stepNumber}
+        </span>
+        <span className="text-xs font-semibold uppercase tracking-normal text-ink/60">
+          {isNextChoice ? `D${item.depth} Next` : `D${item.depth}`}
+        </span>
+        <span className="text-xs tabular-nums text-ink/65">
+          {caption}
+        </span>
+      </button>
+    </Tooltip>
   );
 }

@@ -21,7 +21,7 @@ import {
 import type { LensState } from "./visibility";
 import { computeHiddenNodeIds } from "./visibility";
 import { focusViewportForNode } from "./graphViewport";
-import { selectedPathEdgeIds } from "./graphSelection";
+import { policyTrailEdgeIds } from "./graphSelection";
 import {
   BONSAI_NODE_HEIGHT,
   BONSAI_NODE_WIDTH,
@@ -42,6 +42,7 @@ type BonsaiGraphProps = {
   suggestedNodeId: string | null;
   suggestedNodeLabel?: string;
   policyStepByNodeId?: ReadonlyMap<string, number>;
+  policyName?: string;
   nextChoiceNodeId?: string | null;
   nextChoiceStepNumber?: number;
   focusNodeId?: string | null;
@@ -72,6 +73,7 @@ function BonsaiGraphInner({
   suggestedNodeId,
   suggestedNodeLabel,
   policyStepByNodeId = emptyPolicySteps,
+  policyName,
   nextChoiceNodeId = null,
   nextChoiceStepNumber,
   focusNodeId = null,
@@ -82,8 +84,8 @@ function BonsaiGraphInner({
 }: BonsaiGraphProps) {
   const graph = useMemo(() => {
     const hidden = computeHiddenNodeIds(tree, lenses, revealedNodeIds);
-    const selectedPath = selectedPathEdgeIds(tree, selectedNodeId);
-    const hasSelectedPath = selectedPath.size > 0;
+    const policyTrail = policyTrailEdgeIds(tree, policyStepByNodeId);
+    const hasPolicyTrail = policyTrail.size > 0;
     const treeNodesById = new Map(tree.nodes.map((node) => [node.node_id, node]));
     const nodes: BonsaiFlowNode[] = tree.nodes
       .map((node) => {
@@ -104,6 +106,7 @@ function BonsaiGraphInner({
             suggested: suggestedNodeId === node.node_id,
             suggestionLabel: suggestedNodeId === node.node_id ? suggestedNodeLabel : undefined,
             policyStep: policyStepByNodeId.get(node.node_id),
+            policyName,
             nextChoiceStep:
               nextChoiceNodeId === node.node_id ? nextChoiceStepNumber : undefined,
           },
@@ -112,7 +115,8 @@ function BonsaiGraphInner({
     const edges: Edge[] = tree.edges.map((edge) => {
       const targetNode = treeNodesById.get(edge.target);
       const edgeId = `${edge.source}-${edge.target}`;
-      const onSelectedPath = selectedPath.has(edgeId);
+      const onPolicyTrail = policyTrail.has(edgeId);
+      const leadsToNextChoice = edge.target === nextChoiceNodeId;
       return {
         id: edgeId,
         source: edge.source,
@@ -122,10 +126,16 @@ function BonsaiGraphInner({
           ? nodeEvaluationIsInProgress(targetNode, tree.evaluation_status)
           : false,
         style: {
-          stroke: onSelectedPath ? "#1f6f54" : "#8d9b87",
-          strokeWidth: onSelectedPath ? 3 : 1.5,
-          opacity: hasSelectedPath && !onSelectedPath ? 0.55 : 1,
+          stroke: leadsToNextChoice
+            ? "#1f6f54"
+            : onPolicyTrail
+              ? "#1f6f54"
+              : "#8d9b87",
+          strokeWidth: onPolicyTrail || leadsToNextChoice ? 3 : 1.5,
+          strokeDasharray: leadsToNextChoice ? "6 5" : undefined,
+          opacity: hasPolicyTrail && !onPolicyTrail && !leadsToNextChoice ? 0.5 : 1,
         },
+        zIndex: onPolicyTrail || leadsToNextChoice ? 1 : 0,
       };
     });
     return layoutGraph(nodes, edges);
@@ -134,6 +144,7 @@ function BonsaiGraphInner({
     nextChoiceNodeId,
     nextChoiceStepNumber,
     policyStepByNodeId,
+    policyName,
     revealedNodeIds,
     selectedNodeId,
     suggestedNodeId,
@@ -224,9 +235,9 @@ function BonsaiGraphInner({
             pannable
             zoomable
             nodeColor={miniMapNodeColor}
-            nodeStrokeColor="#ffffff"
-            nodeStrokeWidth={2}
-            maskColor="rgba(31, 37, 34, 0.12)"
+            nodeStrokeColor="#1f2522"
+            nodeStrokeWidth={1}
+            maskColor="rgba(31, 37, 34, 0.18)"
             bgColor="#f7f6f0"
             className="!h-24 !w-36 !rounded-md !border !border-black/10 !shadow-md"
           />

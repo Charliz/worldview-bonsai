@@ -62,7 +62,7 @@ export function BonsaiInspector({
   return (
     <aside
       className={[
-        "flex h-full min-h-0 flex-col gap-4 overflow-y-auto bg-white/95 p-4",
+        "bonsai-scroll-region flex h-full min-h-0 flex-col gap-4 overflow-y-auto bg-white/95 p-4",
         presentation === "panel" ? "border-l border-black/10" : "border-t border-black/10",
         presentation === "panel" ? "min-h-[520px]" : "min-h-0",
       ].join(" ")}
@@ -151,7 +151,7 @@ function InspectorBody({
               {policyContext ? <PolicyRankingView context={policyContext} /> : null}
               {node.parent_id ? (
                 <section className="border-y border-black/10 py-3">
-                  <h3 className="text-xs font-semibold uppercase text-clay">Agent summaries</h3>
+                  <h3 className="text-xs font-semibold uppercase text-clay">Agent decisions</h3>
                   <div className="mt-3 divide-y divide-black/10">
                     <AgentEvaluationSummary
                       agentName="Cambridge"

@@ -35,6 +35,7 @@ export function PolicyRankingView({ context }: { context: PolicyRankingContext }
             {usesTraversalRule ? "Traversal" : "Policy score"}
             <Tooltip
               align="start"
+              appearance="formula"
               label={(
                 <span className="block">
                   <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-white/65">
@@ -105,7 +106,7 @@ export function PolicyRankingView({ context }: { context: PolicyRankingContext }
 }
 
 function formatPolicyScore(context: PolicyRankingContext): string {
-  return context.score === null ? "Not applicable" : context.score.toFixed(3);
+  return context.score === null ? "Not applicable" : context.score.toFixed(2);
 }
 
 function policyAnalysisNote(context: PolicyRankingContext): string | null {

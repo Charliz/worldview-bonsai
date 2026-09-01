@@ -16,40 +16,52 @@ export function trailMarkerCaption(
     return "Not scored";
   }
   return item.tiedTopCount > 1
-    ? `Tie · ${item.priority.toFixed(3)}`
-    : `Score ${item.priority.toFixed(3)}`;
+    ? `Tie · ${item.priority.toFixed(2)}`
+    : `Score ${item.priority.toFixed(2)}`;
 }
 
 export function trailMarkerTooltip(
   item: ExperimentSelectionTrailItem,
   policy: BonsaiSearchPolicy,
 ): string {
+  const policyName = searchPolicyName(policy);
   if (item.kind === "next_choice") {
-    if (item.tiedTopCount > 1) {
-      return `Next choice by ${searchPolicyName(policy)} after a ${item.tiedTopCount}-branch score tie; tree order resolved the tie.`;
-    }
-    return `Next choice by ${searchPolicyName(policy)} · not grown`;
+    return policyNextChoiceTooltip(
+      policyName,
+      item.stepNumber,
+      item.tiedTopCount,
+    );
   }
-  if (item.depth === 0) {
-    return "The seed grows first.";
-  }
-  if (item.tiedTopCount > 1) {
-    return `Selected by ${searchPolicyName(policy)} at step ${item.stepNumber} after a ${item.tiedTopCount}-branch score tie; tree order resolved the tie.`;
-  }
-  return `Selected by ${searchPolicyName(policy)} at step ${item.stepNumber}.`;
+  return policyStepTooltip(
+    policyName,
+    item.stepNumber,
+    item.depth === 0,
+    item.tiedTopCount,
+  );
 }
 
-export function trailCaptionTooltip(
-  item: ExperimentSelectionTrailItem,
-  policy: BonsaiSearchPolicy,
+export function policyStepTooltip(
+  policyName: string,
+  stepNumber: number,
+  isSeed: boolean,
+  tiedTopCount = 1,
 ): string {
-  if (item.kind === "step" && item.depth === 0) {
+  if (isSeed) {
     return "The seed grows first.";
   }
-  if (policy === "breadth_first") {
-    return "Traverses the tree level by level, from the root downward.";
+  if (tiedTopCount > 1) {
+    return `Selected by ${policyName} at step ${stepNumber} after a ${tiedTopCount}-branch score tie; tree order resolved the tie.`;
   }
-  return item.priority === null
-    ? "No policy score was calculated."
-    : "Used to rank eligible branches.";
+  return `Selected by ${policyName} at step ${stepNumber}.`;
+}
+
+export function policyNextChoiceTooltip(
+  policyName: string,
+  stepNumber: number,
+  tiedTopCount = 1,
+): string {
+  if (tiedTopCount > 1) {
+    return `Recommended next by ${policyName} at step ${stepNumber} after a ${tiedTopCount}-branch score tie; tree order resolved the tie.`;
+  }
+  return `Recommended next by ${policyName} at step ${stepNumber}. Not grown.`;
 }
