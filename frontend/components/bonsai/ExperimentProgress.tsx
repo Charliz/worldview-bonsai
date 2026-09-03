@@ -59,7 +59,7 @@ export function ExperimentProgress({
 
       <div className="mt-3 h-1.5 overflow-hidden rounded-sm bg-black/10">
         <div
-          className="h-full bg-emerald-700 transition-[width] duration-500"
+          className="h-full bg-tree transition-[width] duration-500"
           style={{ width: `${progress}%` }}
         />
       </div>
@@ -81,7 +81,7 @@ export function ExperimentProgress({
               )}
             </p>
             {activeTieCount > 1 && experiment.active_selection.priority_score !== null ? (
-              <p className="mt-1 text-xs text-[#8b651f]">
+              <p className="mt-1 text-xs text-ink/60">
                 {activeTieCount} branches tied at {experiment.active_selection.priority_score.toFixed(2)}; tree order selected this branch.
               </p>
             ) : null}
@@ -109,8 +109,8 @@ function phaseDotClass(status: BonsaiExperiment["status"]): string {
   const color = status === "failed"
     ? "bg-red-500"
     : status === "complete"
-      ? "bg-emerald-700"
-      : "bg-[#d6a84b] animate-pulse";
+      ? "bg-tree"
+      : "bg-focus animate-pulse";
   return `h-2.5 w-2.5 rounded-full ${color}`;
 }
 

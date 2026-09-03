@@ -47,7 +47,7 @@ export function InspectorTabs({
             window.requestAnimationFrame(() => tabButtons?.[nextIndex]?.focus());
           }}
           className={[
-            "h-8 rounded-sm px-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/50",
+            "h-8 rounded-sm px-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/50",
             activeTab === tab.value
               ? "bg-ink text-white"
               : "text-ink/65 hover:bg-black/5 hover:text-ink",

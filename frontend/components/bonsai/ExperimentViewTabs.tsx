@@ -17,7 +17,7 @@ export function ExperimentViewTabs({
     <div
       role="tablist"
       aria-label="Experiment views"
-      className="flex min-h-11 items-end gap-6 border-b border-black/10 bg-white px-4"
+      className="flex min-h-11 items-end gap-6 border-b border-separator/70 bg-white px-4"
     >
       <ViewTab
         id="experiment-current-tab"
@@ -62,7 +62,7 @@ function ViewTab({
       tabIndex={selected ? 0 : -1}
       onClick={onClick}
       className={[
-        "h-11 whitespace-nowrap border-b-2 px-1 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay/50",
+        "h-11 whitespace-nowrap border-b-2 px-1 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/50",
         selected
           ? "border-ink text-ink"
           : "border-transparent text-ink/45 hover:border-black/20 hover:text-ink/75",

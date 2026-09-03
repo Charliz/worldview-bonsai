@@ -107,7 +107,7 @@ export function Tooltip({
                 "bonsai-tooltip pointer-events-none fixed z-[100] w-max rounded-md px-2.5 py-2 text-xs leading-5",
                 appearance === "formula"
                   ? "bg-ink text-white shadow-lg"
-                  : "border border-[#d9ddd8] bg-[#f3f4f1] text-ink shadow-[0_4px_14px_rgba(31,37,34,0.11)]",
+                  : "border border-separator bg-surface-muted text-ink shadow-[0_4px_14px_rgba(29,29,31,0.10)]",
                 position.ready ? "visible" : "invisible",
               ].join(" ")}
             >

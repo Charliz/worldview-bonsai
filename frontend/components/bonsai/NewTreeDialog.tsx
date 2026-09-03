@@ -45,7 +45,7 @@ export function NewTreeDialog({ open, onCancel, onConfirm }: NewTreeDialogProps)
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id="new-tree-title" className="font-display text-2xl text-ink">
+            <h2 id="new-tree-title" className="text-xl font-semibold text-ink">
               Start a new tree?
             </h2>
             <p className="mt-2 text-sm leading-6 text-ink/60">

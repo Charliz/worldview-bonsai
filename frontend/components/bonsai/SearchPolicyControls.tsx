@@ -67,7 +67,13 @@ export function SearchPolicyControls({
           <span
             className={[
               "h-2 w-2 shrink-0 rounded-full",
-              policy === "manual" ? "bg-ink/25" : "bg-[#d6a84b]",
+              policy === "manual"
+                ? "bg-ink/25"
+                : isLoading
+                  ? "animate-pulse bg-focus"
+                  : suggestion?.node_id
+                    ? "bg-tree"
+                    : "bg-ink/25",
             ].join(" ")}
             aria-hidden="true"
           />

@@ -4,13 +4,13 @@
 
 :root {
   color-scheme: light;
-  background: #f6f0e4;
-  color: #1f2522;
+  background: #f5f5f7;
+  color: #1d1d1f;
 }
 
 body {
   min-height: 100vh;
-  background: #f6f0e4;
+  background: #f5f5f7;
 }
 
 body.bonsai-viewer-open {
@@ -22,7 +22,7 @@ body.bonsai-mobile-inspector-open {
 }
 
 .bonsai-scroll-region {
-  scrollbar-color: rgb(31 37 34 / 28%) transparent;
+  scrollbar-color: rgb(29 29 31 / 24%) transparent;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
 }
@@ -34,11 +34,11 @@ body.bonsai-mobile-inspector-open {
 
 .bonsai-scroll-region::-webkit-scrollbar-thumb {
   border-radius: 4px;
-  background: rgb(31 37 34 / 24%);
+  background: rgb(29 29 31 / 20%);
 }
 
 .bonsai-scroll-region::-webkit-scrollbar-thumb:hover {
-  background: rgb(31 37 34 / 38%);
+  background: rgb(29 29 31 / 34%);
 }
 
 .bonsai-tooltip {

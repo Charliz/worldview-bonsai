@@ -71,8 +71,8 @@ export function ExperimentSelectionTrail({
                   className={[
                     "mt-4 h-0 w-10 border-t-2 sm:w-14",
                     items[index + 1]?.kind === "next_choice"
-                      ? "border-dashed border-[#1f6f54]/70"
-                      : "border-[#1a73e8]/35",
+                      ? "border-dashed border-tree/70"
+                      : "border-ink/20",
                   ].join(" ")}
                 />
               ) : null}
@@ -112,9 +112,9 @@ function TrailMarker({
           className={[
             "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition",
             isNextChoice
-              ? "border-2 border-dashed border-[#1f6f54] bg-white text-[#1f6f54] group-hover:bg-emerald-50"
-              : "border-2 border-[#1a73e8] bg-[#1a73e8] text-white group-hover:bg-[#1558b0]",
-            selected ? "ring-2 ring-clay ring-offset-2" : "",
+              ? "border-2 border-dashed border-tree bg-white text-tree group-hover:bg-tree-soft"
+              : "border-2 border-ink/75 bg-ink/75 text-white group-hover:bg-ink",
+            selected ? "ring-2 ring-focus ring-offset-2" : "",
           ].join(" ")}
         >
           {item.stepNumber}

@@ -27,8 +27,8 @@ export function PolicyRankingView({ context }: { context: PolicyRankingContext }
   const note = policyAnalysisNote(context);
 
   return (
-    <section className="border-y border-black/10 py-3">
-      <h3 className="text-xs font-semibold uppercase text-clay">Policy analysis</h3>
+    <section className="border-y border-separator/70 py-3">
+      <h3 className="text-xs font-semibold text-muted">Policy analysis</h3>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
         <div className="min-w-0">
           <dt className="flex min-h-5 items-center gap-1 text-xs text-ink/60">
@@ -83,7 +83,7 @@ export function PolicyRankingView({ context }: { context: PolicyRankingContext }
                     ? "Explain Breadth First traversal"
                     : "Explain policy score formula"
                 }
-                className="flex h-5 w-5 items-center justify-center rounded-sm text-ink/40 transition hover:bg-black/5 hover:text-ink focus:outline-none focus:ring-2 focus:ring-clay/50"
+                className="flex h-5 w-5 items-center justify-center rounded-sm text-ink/40 transition hover:bg-black/5 hover:text-ink focus:outline-none focus:ring-2 focus:ring-focus/50"
               >
                 <Info aria-hidden="true" size={13} />
               </button>

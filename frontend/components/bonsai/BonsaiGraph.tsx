@@ -127,10 +127,10 @@ function BonsaiGraphInner({
           : false,
         style: {
           stroke: leadsToNextChoice
-            ? "#1f6f54"
+            ? "#087f5b"
             : onPolicyTrail
-              ? "#1f6f54"
-              : "#8d9b87",
+              ? "#087f5b"
+              : "#a1a1a6",
           strokeWidth: onPolicyTrail || leadsToNextChoice ? 3 : 1.5,
           strokeDasharray: leadsToNextChoice ? "6 5" : undefined,
           opacity: hasPolicyTrail && !onPolicyTrail && !leadsToNextChoice ? 0.5 : 1,
@@ -211,7 +211,7 @@ function BonsaiGraphInner({
     <div
       ref={graphContainerRef}
       className={[
-        "relative overflow-hidden bg-[#f7f6f0]",
+        "relative overflow-hidden bg-surface-muted",
         expanded
           ? "h-full min-h-0"
           : "min-h-[520px] flex-1 rounded-md border border-black/10",
@@ -229,16 +229,16 @@ function BonsaiGraphInner({
         maxZoom={2}
         onNodeClick={(_, node) => onSelectNode(node.id)}
       >
-        <Background color="#c9c9bd" gap={22} />
+        <Background color="#d2d2d7" gap={22} />
         {visibleNodeCount > 8 ? (
           <MiniMap
             pannable
             zoomable
             nodeColor={miniMapNodeColor}
-            nodeStrokeColor="#1f2522"
+            nodeStrokeColor="#1d1d1f"
             nodeStrokeWidth={1}
-            maskColor="rgba(31, 37, 34, 0.18)"
-            bgColor="#f7f6f0"
+            maskColor="rgba(29, 29, 31, 0.14)"
+            bgColor="#f7f7f9"
             className="!h-24 !w-36 !rounded-md !border !border-black/10 !shadow-md"
           />
         ) : null}
@@ -256,19 +256,19 @@ function BonsaiGraphInner({
 
 function miniMapNodeColor(node: Node): string {
   if (node.selected) {
-    return "#b9684a";
+    return "#0071e3";
   }
   const status = (node.data as BonsaiNodeData | undefined)?.status;
   if (status === "green") {
-    return "#047857";
+    return "#087f5b";
   }
   if (status === "stump") {
-    return "#a8a29e";
+    return "#8e8e93";
   }
   if (status === "pending") {
     return "#ffffff";
   }
-  return "#d6d3d1";
+  return "#d2d2d7";
 }
 
 function motionDuration(duration: number): number {

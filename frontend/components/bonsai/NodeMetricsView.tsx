@@ -17,8 +17,8 @@ export function NodeMetricsView({ metrics, isRoot }: NodeMetricsViewProps) {
   ];
 
   return (
-    <section className="border-y border-black/10 py-3">
-      <h3 className="text-xs font-semibold uppercase text-clay">Node metrics</h3>
+    <section className="border-y border-separator/70 py-3">
+      <h3 className="text-xs font-semibold text-muted">Node metrics</h3>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
         {values.map(([label, value]) => (
           <div key={label} className="min-w-0">

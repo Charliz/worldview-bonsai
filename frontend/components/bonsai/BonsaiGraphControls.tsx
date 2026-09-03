@@ -53,7 +53,7 @@ function GraphControlButton({
         type="button"
         aria-label={label}
         onClick={onClick}
-        className="flex h-9 w-9 items-center justify-center rounded-sm text-ink/65 transition hover:bg-black/5 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+        className="flex h-9 w-9 items-center justify-center rounded-sm text-ink/65 transition hover:bg-black/5 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <Icon aria-hidden="true" size={18} strokeWidth={1.8} />
       </button>

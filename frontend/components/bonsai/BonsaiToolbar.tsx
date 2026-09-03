@@ -58,7 +58,7 @@ export function BonsaiToolbar({
   const [newTreeDialogOpen, setNewTreeDialogOpen] = useState(false);
 
   return (
-    <section className="min-w-0 border-b border-black/10 bg-white/80 p-4">
+    <section className="min-w-0 border-b border-separator/70 bg-white p-4">
       <CultivatorSetup
         seedThesis={seedThesis}
         hasTree={Boolean(tree)}

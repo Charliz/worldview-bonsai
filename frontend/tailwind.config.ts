@@ -5,9 +5,17 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        parchment: "#f6f0e4",
-        ink: "#1f2522",
-        sage: "#7d8b75",
+        app: "#f5f5f7",
+        surface: "#ffffff",
+        "surface-muted": "#f7f7f9",
+        ink: "#1d1d1f",
+        muted: "#6e6e73",
+        separator: "#d2d2d7",
+        tree: "#087f5b",
+        "tree-soft": "#e8f5ef",
+        "tree-dark": "#075c46",
+        focus: "#0071e3",
+        pruned: "#8e8e93",
         clay: "#b96d4f",
       },
       fontFamily: {

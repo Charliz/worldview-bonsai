@@ -25,8 +25,8 @@ export type BonsaiFlowNode = Node<BonsaiNodeData, "bonsai">;
 
 const statusClasses: Record<NodeDisplayStatus, string> = {
   pending: "border-stone-300 bg-white text-ink shadow-black/5",
-  green: "border-emerald-700 bg-emerald-700 text-white shadow-emerald-900/15",
-  stump: "border-stone-400 bg-stone-300/60 text-stone-700 opacity-70 shadow-black/5",
+  green: "border-tree bg-tree text-white shadow-tree-dark/15",
+  stump: "border-pruned/45 bg-pruned/20 text-ink/55 opacity-75 shadow-black/5",
   hidden: "hidden",
 };
 
@@ -49,28 +49,28 @@ export function BonsaiNode({ data, selected }: NodeProps<BonsaiFlowNode>) {
       <div
         className={[
           "relative h-[132px] w-[280px] rounded-md border p-4 shadow-lg transition",
-          selected ? "ring-2 ring-clay ring-offset-2" : "",
+          selected ? "ring-2 ring-focus ring-offset-2" : "",
           statusClasses[data.status],
         ].join(" ")}
       >
         {data.policyStep !== undefined ? (
           <span
             aria-label={tooltipLabel}
-            className="absolute -left-3 -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#1a73e8] text-xs font-semibold text-white shadow-md"
+            className="absolute -left-3 -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-ink/80 text-xs font-semibold text-white shadow-md"
           >
             {data.policyStep}
           </span>
         ) : data.nextChoiceStep !== undefined ? (
           <span
             aria-label={tooltipLabel}
-            className="absolute -left-3 -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-dashed border-[#1f6f54] bg-white text-[#1f6f54] shadow-md"
+            className="absolute -left-3 -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-dashed border-tree bg-white text-tree shadow-md"
           >
             {data.nextChoiceStep}
           </span>
         ) : data.suggested ? (
           <span
             aria-label={tooltipLabel}
-            className="absolute -left-3 -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#d6a84b] text-ink shadow-md"
+            className="absolute -left-3 -top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-tree bg-white text-tree shadow-md"
           >
             <LocateFixed aria-hidden="true" size={14} />
           </span>

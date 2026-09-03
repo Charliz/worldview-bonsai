@@ -31,7 +31,7 @@ export function BonsaiMetricsPanel({ analysis, isLoading }: BonsaiMetricsPanelPr
   return (
     <section
       className={[
-        "border-y border-black/10 py-3",
+        "border-y border-separator/70 py-3",
         isLoading ? "opacity-55" : "",
       ].join(" ")}
       aria-label="Bonsai metrics"
@@ -48,7 +48,7 @@ export function BonsaiMetricsPanel({ analysis, isLoading }: BonsaiMetricsPanelPr
           aria-controls={detailsId}
           title={detailsOpen ? "Hide additional metrics" : "Show additional metrics"}
           onClick={() => setDetailsOpen((current) => !current)}
-          className="flex h-8 shrink-0 items-center gap-1 rounded-sm border border-black/10 px-2 text-xs font-semibold text-ink/65 transition hover:border-black/25 hover:bg-black/[0.03] hover:text-ink"
+          className="flex h-8 shrink-0 items-center gap-1 rounded-sm border border-separator px-2 text-xs font-semibold text-ink/65 transition hover:border-ink/25 hover:bg-black/[0.03] hover:text-ink"
         >
           Details
           <ChevronDown
@@ -61,7 +61,7 @@ export function BonsaiMetricsPanel({ analysis, isLoading }: BonsaiMetricsPanelPr
       {detailsOpen ? (
         <dl
           id={detailsId}
-          className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 rounded-sm bg-black/[0.025] px-3 py-3 sm:grid-cols-3 xl:grid-cols-6"
+          className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 rounded-sm bg-surface-muted px-3 py-3 sm:grid-cols-3 xl:grid-cols-6"
         >
           {secondaryValues.map(([label, value]) => (
             <MetricValue key={label} label={label} value={value} />

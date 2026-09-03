@@ -17,8 +17,8 @@ export function AgentEvaluationSummary({
             className={[
               "rounded-sm px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.12em]",
               decision === "keep"
-                ? "bg-emerald-100 text-emerald-800"
-                : "bg-stone-200 text-stone-700",
+                ? "bg-tree-soft text-tree-dark"
+                : "bg-pruned/20 text-ink/60",
             ].join(" ")}
           >
             {decision}

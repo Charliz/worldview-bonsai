@@ -19,7 +19,7 @@ export function ExperimentResults({
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
         <h2
           id="completed-experiments-heading"
-          className="text-xs font-semibold uppercase tracking-[0.2em] text-clay"
+          className="text-xs font-semibold text-muted"
         >
           Completed experiments
         </h2>
@@ -67,7 +67,7 @@ export function ExperimentResults({
                     key={experiment.experiment_id}
                     className={[
                       "border-b border-black/5",
-                      isSelected ? "bg-emerald-50" : "",
+                      isSelected ? "bg-focus/5" : "",
                     ].join(" ")}
                   >
                   <td className="py-3 pr-3 align-top font-semibold text-ink">

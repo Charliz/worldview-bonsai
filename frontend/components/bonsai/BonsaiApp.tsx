@@ -513,7 +513,7 @@ export function BonsaiApp() {
 
   return (
     <>
-      <main className="min-h-screen bg-parchment text-ink lg:h-dvh lg:overflow-hidden">
+      <main className="min-h-screen bg-app text-ink lg:h-dvh lg:overflow-hidden">
       <div className="mx-auto flex min-h-screen w-full min-w-0 max-w-[1560px] flex-col px-4 py-3 md:px-6 lg:h-full lg:min-h-0">
         <header className="mb-3 flex min-w-0 flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -533,7 +533,7 @@ export function BonsaiApp() {
           />
         </header>
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-black/10 bg-white shadow-xl shadow-black/10">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-separator/80 bg-white shadow-sm shadow-black/5">
           {mode === "cultivate" ? (
             <BonsaiToolbar
               seedThesis={seedThesis}
@@ -668,7 +668,7 @@ export function BonsaiApp() {
                     />
                   </>
                 ) : (
-                  <div className="flex h-full min-h-[520px] items-center justify-center rounded-md border border-dashed border-black/20 bg-[#f7f6f0] p-8 text-center">
+                  <div className="flex h-full min-h-[520px] items-center justify-center rounded-md border border-dashed border-separator bg-surface-muted p-8 text-center">
                     <p className="max-w-md text-sm leading-6 text-ink/60">
                       {mode === "cultivate"
                         ? "Plant a seed thesis to create the root node, then grow branches from selected green nodes."

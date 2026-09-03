@@ -62,15 +62,15 @@ export function BonsaiInspector({
   return (
     <aside
       className={[
-        "bonsai-scroll-region flex h-full min-h-0 flex-col gap-4 overflow-y-auto bg-white/95 p-4",
-        presentation === "panel" ? "border-l border-black/10" : "border-t border-black/10",
+        "bonsai-scroll-region flex h-full min-h-0 flex-col gap-4 overflow-y-auto bg-white p-4",
+        presentation === "panel" ? "border-l border-separator/70" : "border-t border-separator/70",
         presentation === "panel" ? "min-h-[520px]" : "min-h-0",
       ].join(" ")}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-clay">Inspector</p>
-          <h2 className="mt-2 font-display text-2xl leading-tight text-ink">Node analysis</h2>
+          <p className="text-xs font-semibold text-muted">Inspector</p>
+          <h2 className="mt-1 text-xl font-semibold leading-tight text-ink">Node analysis</h2>
         </div>
         {presentation === "drawer" && onClose ? (
           <button
@@ -128,7 +128,7 @@ function InspectorBody({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-md border border-black/10 bg-[#f7f6f0] p-3">
+      <div className="rounded-md border border-separator/70 bg-surface-muted p-3">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink/60">Node thesis</p>
         <p className="mt-2 text-sm leading-6 text-ink">{node.thesis}</p>
       </div>
@@ -150,8 +150,8 @@ function InspectorBody({
               <NodeMetricsView metrics={nodeMetrics} isRoot={!node.parent_id} />
               {policyContext ? <PolicyRankingView context={policyContext} /> : null}
               {node.parent_id ? (
-                <section className="border-y border-black/10 py-3">
-                  <h3 className="text-xs font-semibold uppercase text-clay">Agent decisions</h3>
+                <section className="border-y border-separator/70 py-3">
+                  <h3 className="text-xs font-semibold text-muted">Agent decisions</h3>
                   <div className="mt-3 divide-y divide-black/10">
                     <AgentEvaluationSummary
                       agentName="Cambridge"
@@ -164,7 +164,7 @@ function InspectorBody({
                   </div>
                 </section>
               ) : (
-                <p className="rounded-md border border-emerald-700/20 bg-emerald-50 p-3 text-sm leading-6 text-emerald-900">
+                <p className="rounded-md border border-tree/20 bg-tree-soft p-3 text-sm leading-6 text-tree-dark">
                   Root thesis planted by the Cultivator.
                 </p>
               )}

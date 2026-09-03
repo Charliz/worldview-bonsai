@@ -69,9 +69,9 @@ export function ExperimentControls({
 
   if (experiment && !configOpen) {
     return (
-      <section className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 bg-white/80 px-4 py-3">
+      <section className="flex flex-wrap items-center justify-between gap-3 border-b border-separator/70 bg-white px-4 py-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-clay">
+          <p className="text-xs font-semibold text-muted">
             Experiment configuration
           </p>
           <p className="mt-1 truncate text-sm text-ink">
@@ -96,7 +96,7 @@ export function ExperimentControls({
   }
 
   return (
-    <section className="min-w-0 border-b border-black/10 bg-white/80 p-4">
+    <section className="min-w-0 border-b border-separator/70 bg-white p-4">
       <form
         className="grid gap-x-3 gap-y-2 md:grid-cols-2 md:items-end xl:grid-cols-[minmax(300px,1fr)_auto_auto_200px]"
         onSubmit={onSubmit}
@@ -105,7 +105,7 @@ export function ExperimentControls({
           <span className="flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor="experiment-seed-thesis"
-              className="text-xs font-semibold uppercase tracking-[0.22em] text-clay"
+              className="text-xs font-semibold text-muted"
             >
               Seed thesis
             </label>
@@ -120,13 +120,13 @@ export function ExperimentControls({
             value={seedThesis}
             onChange={(event) => onSeedThesisChange(event.target.value)}
             disabled={controlsDisabled}
-            className="min-h-11 rounded-md border border-black/15 bg-white px-3 py-2 text-sm text-ink outline-none transition focus:border-emerald-700 disabled:cursor-not-allowed disabled:bg-black/5"
+            className="min-h-11 rounded-md border border-black/15 bg-white px-3 py-2 text-sm text-ink outline-none transition focus:border-focus disabled:cursor-not-allowed disabled:bg-black/5"
             placeholder="A society reveals itself through how it educates citizens."
           />
         </div>
 
         <fieldset className="flex min-w-0 flex-col gap-2" disabled={controlsDisabled}>
-          <legend className="text-xs font-semibold uppercase tracking-[0.22em] text-clay">
+          <legend className="text-xs font-semibold text-muted">
             Search policy
           </legend>
           <div className="flex min-h-11 items-center gap-1 rounded-md border border-black/15 bg-white p-1">
@@ -154,7 +154,7 @@ export function ExperimentControls({
         </fieldset>
 
         <div className="flex flex-col gap-2">
-          <span className="text-xs font-semibold uppercase tracking-[0.22em] text-clay">
+          <span className="text-xs font-semibold text-muted">
             Node budget
           </span>
           <NodeBudgetStepper
