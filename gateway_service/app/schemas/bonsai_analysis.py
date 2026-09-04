@@ -13,6 +13,8 @@ class BonsaiNodeMetrics(BaseModel):
     heidelberg_alignment: float | None = Field(default=None, ge=-1.0, le=1.0)
     alignment_gap: float | None = Field(default=None, ge=0.0, le=2.0)
     worldview_tension: float | None = Field(default=None, ge=0.0, le=1.0)
+    parent_divergence: float = Field(ge=0.0, le=1.0)
+    sibling_divergence: float = Field(ge=0.0, le=1.0)
     novelty: float = Field(ge=0.0, le=1.0)
     corpus_resonance: float | None = Field(default=None, ge=0.0, le=1.0)
     master_survivor: bool
@@ -38,6 +40,8 @@ class BonsaiTreeMetrics(BaseModel):
     average_worldview_tension: float = Field(ge=0.0, le=1.0)
     maximum_worldview_tension: float = Field(ge=0.0, le=1.0)
     tension_per_llm_call: float = Field(ge=0.0)
+    average_parent_child_divergence: float | None = Field(default=None, ge=0.0, le=1.0)
+    minimum_parent_child_divergence: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
 class BonsaiAnalysis(BaseModel):

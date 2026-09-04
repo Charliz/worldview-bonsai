@@ -13,6 +13,8 @@ The project builds on the **Nebius NPC Factory template (GPLv3)** and keeps the 
 - **Worldview Lenses**: non-destructive toggles hide rejected nodes with cascading descendant visibility.
 - **Policy Experiments**: Breadth, Tension, Consensus, and Greedy Tension can grow separate trees under the same node budget.
 - **Reproducible Benchmark**: fixed seeds, repeated runs, raw traces, aggregate metrics, and configuration fingerprints support controlled policy comparisons.
+- **Structured Branch Roles**: every growth produces one new mechanism, one consequence, and one countercondition instead of three paraphrases.
+- **Parent-Aware Branch Novelty**: each node is compared with both its parent and its closest sibling, making repeated branches measurable.
 
 This is not a chatbot. Product state must flow through Bonsai nodes and edges, not linear message history.
 
@@ -99,6 +101,18 @@ Retrieval goes through `RetrievalStore`; the current implementation is determini
 For Bonsai evaluation, BM25 first retrieves broader raw chunks. Generated child nodes carry `bm25_keywords` translated into 19th-century terminology, and the backend uses those keywords for historical search instead of the raw display text. The Bonsai retrieval layer then extracts and ranks short source snippets from those chunks before the evaluator sees them. Agents return `AgentEvaluation.evidence_snippet` only when the source snippet directly supports or refutes the candidate thesis; otherwise `evidence_snippet` should be `null`.
 
 Cambridge and Heidelberg evaluators are grounded in their own packs. The retrieval abstraction is intentionally preserved for a later RAPTOR or semantic retrieval backend.
+
+Generated nodes are analytical theses, not verified historical records. The generator is instructed to avoid invented quotations, dates, statistics, named people, documented cases, and precise events. Evaluators use retrieved snippets for empirical grounding and must not repeat unsupported historical details as established facts.
+
+Each successful Generator response contains exactly one `mechanism`, one `consequence`, and one `countercondition` branch. Every child also identifies its `new_contribution` before expressing the complete thesis. This structured contract makes distinct reasoning directions explicit without adding another model call.
+
+Branch Novelty combines two deterministic lexical measurements:
+
+```text
+Branch Novelty = sqrt(Parent Divergence x Sibling Divergence)
+```
+
+Parent Divergence measures difference from the immediate parent. Sibling Divergence measures difference from the most similar sibling. The tree analysis also reports average and minimum parent-child divergence so repeated reasoning can be tracked across benchmark runs.
 
 ## Local Run
 

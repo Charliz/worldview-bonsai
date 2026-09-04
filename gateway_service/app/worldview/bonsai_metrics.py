@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from math import sqrt
 
 from app.schemas.bonsai import (
     AgentEvaluation,
@@ -19,6 +20,7 @@ from app.worldview.bonsai_retrieval import meaningful_terms
 def analyze_bonsai_tree(tree: BonsaiTree) -> BonsaiAnalysis:
     """Calculate reproducible metrics from stored tree state only."""
 
+    nodes_by_id = {node.node_id: node for node in tree.nodes}
     siblings_by_parent: dict[str, list[BonsaiNode]] = defaultdict(list)
     for node in tree.nodes:
         if node.parent_id is not None:
@@ -27,6 +29,7 @@ def analyze_bonsai_tree(tree: BonsaiTree) -> BonsaiAnalysis:
     node_metrics = [
         calculate_node_metrics(
             node=node,
+            parent=nodes_by_id.get(node.parent_id) if node.parent_id else None,
             siblings=(
                 siblings_by_parent.get(node.parent_id, []) if node.parent_id else []
             ),
@@ -109,6 +112,9 @@ def analyze_bonsai_tree(tree: BonsaiTree) -> BonsaiAnalysis:
     tension_sum = sum(tensions)
     average_tension = tension_sum / len(tensions) if tensions else 0.0
     maximum_tension = max(tensions, default=0.0)
+    parent_divergences = [
+        metrics_by_id[node.node_id].parent_divergence for node in generated_nodes
+    ]
 
     return BonsaiAnalysis(
         tree_id=tree.tree_id,
@@ -153,6 +159,14 @@ def analyze_bonsai_tree(tree: BonsaiTree) -> BonsaiAnalysis:
             tension_per_llm_call=(
                 _rounded(tension_sum / total_llm_calls) if total_llm_calls else 0.0
             ),
+            average_parent_child_divergence=(
+                _rounded(sum(parent_divergences) / len(parent_divergences))
+                if parent_divergences
+                else None
+            ),
+            minimum_parent_child_divergence=(
+                min(parent_divergences) if parent_divergences else None
+            ),
         ),
     )
 
@@ -160,6 +174,7 @@ def analyze_bonsai_tree(tree: BonsaiTree) -> BonsaiAnalysis:
 def calculate_node_metrics(
     *,
     node: BonsaiNode,
+    parent: BonsaiNode | None,
     siblings: list[BonsaiNode],
 ) -> BonsaiNodeMetrics:
     cambridge = node.evaluations.cambridge
@@ -182,13 +197,21 @@ def calculate_node_metrics(
         _rounded(sum(resonances) / len(resonances)) if resonances else None
     )
 
+    parent_divergence = _parent_divergence(node=node, parent=parent)
+    sibling_divergence = _sibling_divergence(node=node, siblings=siblings)
+
     return BonsaiNodeMetrics(
         node_id=node.node_id,
         cambridge_alignment=cambridge_alignment,
         heidelberg_alignment=heidelberg_alignment,
         alignment_gap=alignment_gap,
         worldview_tension=tension,
-        novelty=_novelty(node=node, siblings=siblings),
+        parent_divergence=parent_divergence,
+        sibling_divergence=sibling_divergence,
+        novelty=_branch_novelty(
+            parent_divergence=parent_divergence,
+            sibling_divergence=sibling_divergence,
+        ),
         corpus_resonance=corpus_resonance,
         master_survivor=_is_kept(cambridge) and _is_kept(heidelberg),
     )
@@ -214,7 +237,18 @@ def _rate(numerator: int, denominator: int) -> float:
     return _rounded(numerator / denominator) if denominator else 0.0
 
 
-def _novelty(*, node: BonsaiNode, siblings: list[BonsaiNode]) -> float:
+def _parent_divergence(*, node: BonsaiNode, parent: BonsaiNode | None) -> float:
+    if parent is None:
+        return 1.0
+    return _rounded(
+        1.0
+        - _jaccard_similarity(
+            meaningful_terms(node.thesis), meaningful_terms(parent.thesis)
+        )
+    )
+
+
+def _sibling_divergence(*, node: BonsaiNode, siblings: list[BonsaiNode]) -> float:
     other_siblings = [
         sibling for sibling in siblings if sibling.node_id != node.node_id
     ]
@@ -227,6 +261,10 @@ def _novelty(*, node: BonsaiNode, siblings: list[BonsaiNode]) -> float:
         for sibling in other_siblings
     )
     return _rounded(1.0 - maximum_similarity)
+
+
+def _branch_novelty(*, parent_divergence: float, sibling_divergence: float) -> float:
+    return _rounded(sqrt(parent_divergence * sibling_divergence))
 
 
 def _jaccard_similarity(left: set[str], right: set[str]) -> float:

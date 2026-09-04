@@ -54,7 +54,9 @@ class BonsaiStateStore:
             tree = self.trees.get((session_id, tree_id))
             return tree.model_copy(deep=True) if tree is not None else None
 
-    def get_node(self, *, session_id: str, tree_id: str, node_id: str) -> BonsaiNode | None:
+    def get_node(
+        self, *, session_id: str, tree_id: str, node_id: str
+    ) -> BonsaiNode | None:
         tree = self.get_tree(session_id=session_id, tree_id=tree_id)
         if tree is None:
             return None
@@ -85,6 +87,8 @@ class BonsaiStateStore:
                     node_id=node_id,
                     parent_id=parent_id,
                     thesis=generated.display_text,
+                    branch_role=generated.branch_role,
+                    new_contribution=generated.new_contribution,
                     bm25_keywords=generated.bm25_keywords,
                     depth=parent.depth + 1,
                     children_ids=[],
@@ -128,7 +132,9 @@ class BonsaiStateStore:
                 tree.evaluation_status = BonsaiEvaluationStatus.complete
             return True
 
-    def mark_evaluation_failed(self, *, session_id: str, tree_id: str, error: str) -> bool:
+    def mark_evaluation_failed(
+        self, *, session_id: str, tree_id: str, error: str
+    ) -> bool:
         with self._lock:
             tree = self.trees.get((session_id, tree_id))
             if tree is None:

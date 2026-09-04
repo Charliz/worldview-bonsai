@@ -11,8 +11,8 @@ Benchmark output schema version 4 records the complete ranked candidate set at e
 | Policy | Selection behavior | What remains eligible |
 | --- | --- | --- |
 | `breadth_first` | Selects the shallowest unexpanded Master survivor. | Other survivors at that depth, followed by deeper survivors. |
-| `tension_first` | Re-ranks the complete Master frontier after every expansion using tension, novelty, and corpus resonance. | Every lower-ranked unexpanded Master survivor. |
-| `consensus_first` | Re-ranks the complete Master frontier using balanced support, novelty, and corpus resonance. | Every lower-ranked unexpanded Master survivor. |
+| `tension_first` | Re-ranks the complete Master frontier after every expansion using tension, Branch Novelty, and corpus resonance. | Every lower-ranked unexpanded Master survivor. |
+| `consensus_first` | Re-ranks the complete Master frontier using balanced support, Branch Novelty, and corpus resonance. | Every lower-ranked unexpanded Master survivor. |
 | `greedy_tension` | Selects the highest-priority Master child of the branch chosen in the previous step. | Only surviving children in that one lineage. |
 
 Tension First and Consensus First are **best-first frontier searches**. They select one node per growth step, but do not discard its siblings. A lower-ranked sibling may be expanded later if it becomes the highest-ranked available candidate while budget remains.
@@ -127,6 +127,18 @@ benchmarks/results/<UTC timestamp>_<optional label>/
 - sample standard deviations when at least two completed samples exist.
 
 The tree metrics include each agent's direct prune rate and their final-decision disagreement rate. Evaluations skipped because an upstream parent was pruned are excluded from these rates.
+
+Branch Novelty measures whether a node develops beyond both its parent and its siblings:
+
+```text
+Branch Novelty = sqrt(Parent Divergence x Sibling Divergence)
+```
+
+Parent Divergence is the lexical difference between a child and its immediate parent. Sibling Divergence is the difference from its most similar sibling. `average_parent_child_divergence` describes typical vertical development across a tree, while `minimum_parent_child_divergence` exposes its closest parent-child pair. The root is excluded from these two tree-level aggregates.
+
+Generated branches are analytical theses rather than verified historical records. The generator is instructed not to invent quotations, dates, statistics, named people, documented cases, or precise events. Retrieved snippets remain the evaluators' source of empirical grounding.
+
+Every expansion has three structured reasoning roles: a `mechanism` adds a new causal factor, a `consequence` adds a new downstream effect, and a `countercondition` identifies when the parent claim may weaken or fail. The Generator records each branch's concise `new_contribution` with its thesis, making the intended difference available in raw experiment and benchmark output.
 
 Failed runs remain visible but are excluded from numeric means. A sample standard deviation is `null` when only one completed sample exists.
 

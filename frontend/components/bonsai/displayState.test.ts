@@ -54,6 +54,8 @@ function node({
     node_id: nodeId,
     parent_id: parentId,
     thesis: nodeId,
+    branch_role: parentId === null ? null : "mechanism",
+    new_contribution: parentId === null ? null : `New contribution for ${nodeId}`,
     bm25_keywords: [],
     depth,
     children_ids: childrenIds,

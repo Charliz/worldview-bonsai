@@ -3,7 +3,14 @@ from __future__ import annotations
 from enum import Enum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, RootModel, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    RootModel,
+    field_validator,
+    model_validator,
+)
 
 
 AgentId = Literal["cambridge", "heidelberg"]
@@ -26,6 +33,12 @@ class BonsaiEvaluationStatus(str, Enum):
 class GeneratorStatus(str, Enum):
     success = "success"
     anachronism_error = "anachronism_error"
+
+
+class BranchRole(str, Enum):
+    mechanism = "mechanism"
+    consequence = "consequence"
+    countercondition = "countercondition"
 
 
 class AgentRuleScore(BaseModel):
@@ -62,16 +75,26 @@ class AgentEvaluation(BaseModel):
     @model_validator(mode="after")
     def validate_backend_derived_fields(self) -> AgentEvaluation:
         if self.decision == EvaluationDecision.skipped:
-            if self.rule_scores or self.alignment_score is not None or self.corpus_resonance is not None:
-                raise ValueError("skipped evaluations cannot contain scores or corpus resonance")
+            if (
+                self.rule_scores
+                or self.alignment_score is not None
+                or self.corpus_resonance is not None
+            ):
+                raise ValueError(
+                    "skipped evaluations cannot contain scores or corpus resonance"
+                )
             return self
 
         if len(self.rule_scores) != 3:
-            raise ValueError("completed evaluations must contain exactly three rule scores")
+            raise ValueError(
+                "completed evaluations must contain exactly three rule scores"
+            )
         if len({item.rule for item in self.rule_scores}) != 3:
             raise ValueError("completed evaluations must contain three distinct rules")
         if self.alignment_score is None or self.corpus_resonance is None:
-            raise ValueError("completed evaluations require alignment score and corpus resonance")
+            raise ValueError(
+                "completed evaluations require alignment score and corpus resonance"
+            )
 
         expected_alignment = round(
             sum(item.score for item in self.rule_scores) / len(self.rule_scores),
@@ -100,8 +123,18 @@ class NodeEvaluations(BaseModel):
 class GeneratedChildNode(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    branch_role: BranchRole
+    new_contribution: str
     display_text: str
     bm25_keywords: list[str] = Field(min_length=3, max_length=5)
+
+    @field_validator("new_contribution")
+    @classmethod
+    def validate_new_contribution(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("new_contribution cannot be empty")
+        return cleaned
 
     @field_validator("display_text")
     @classmethod
@@ -126,6 +159,27 @@ class GeneratorSuccessResult(BaseModel):
     status: Literal["success"]
     error_message: None = None
     child_nodes: list[GeneratedChildNode] = Field(min_length=3, max_length=3)
+
+    @model_validator(mode="after")
+    def validate_distinct_branches(self) -> GeneratorSuccessResult:
+        roles = [child.branch_role for child in self.child_nodes]
+        if set(roles) != set(BranchRole):
+            raise ValueError("child_nodes must contain each branch role exactly once")
+
+        contributions = {
+            " ".join(child.new_contribution.casefold().split())
+            for child in self.child_nodes
+        }
+        if len(contributions) != len(self.child_nodes):
+            raise ValueError("child_nodes must contain distinct new contributions")
+
+        theses = {
+            " ".join(child.display_text.casefold().split())
+            for child in self.child_nodes
+        }
+        if len(theses) != len(self.child_nodes):
+            raise ValueError("child_nodes must contain distinct display text")
+        return self
 
 
 class GeneratorAnachronismResult(BaseModel):
@@ -152,6 +206,8 @@ class BonsaiNode(BaseModel):
     node_id: str
     parent_id: str | None = None
     thesis: str
+    branch_role: BranchRole | None = None
+    new_contribution: str | None = None
     bm25_keywords: list[str] = Field(default_factory=list)
     depth: int
     children_ids: list[str] = Field(default_factory=list)

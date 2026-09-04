@@ -59,6 +59,8 @@ class FakeRetrievalStore:
 
 def generated_child(display_text: str = "Child A") -> GeneratedChildNode:
     return GeneratedChildNode(
+        branch_role="mechanism",
+        new_contribution=f"{display_text} adds a distinct mechanism.",
         display_text=display_text,
         bm25_keywords=["discipline", "college", "instruction"],
     )
@@ -74,11 +76,17 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
             return (
                 '{"status":"success","error_message":null,'
                 '"child_nodes":['
-                '{"display_text":"College discipline trains obedience through daily instruction.",'
+                '{"branch_role":"mechanism",'
+                '"new_contribution":"Daily instruction makes discipline habitual.",'
+                '"display_text":"College discipline trains obedience through daily instruction.",'
                 '"bm25_keywords":["discipline","college","instruction"]},'
-                '{"display_text":"University rank preserves station through classical education.",'
+                '{"branch_role":"consequence",'
+                '"new_contribution":"Academic rank preserves inherited social station.",'
+                '"display_text":"University rank preserves station through classical education.",'
                 '"bm25_keywords":["rank","station","classical education"]},'
-                '{"display_text":"Mechanical instruction may narrow education to industrial utility.",'
+                '{"branch_role":"countercondition",'
+                '"new_contribution":"Industrial utility may displace broader education.",'
+                '"display_text":"Mechanical instruction may narrow education to industrial utility.",'
                 '"bm25_keywords":["mechanical instruction","industry","utility"]}'
                 "]}"
             )
@@ -107,6 +115,11 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(
             updated.nodes[1].bm25_keywords, ["discipline", "college", "instruction"]
+        )
+        self.assertEqual(updated.nodes[1].branch_role, "mechanism")
+        self.assertEqual(
+            updated.nodes[1].new_contribution,
+            "Daily instruction makes discipline habitual.",
         )
 
     async def test_grow_anachronism_error_does_not_add_children(self) -> None:

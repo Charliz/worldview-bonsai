@@ -29,6 +29,7 @@ export const sessionArtifactsResponseSchema = z.object({
 export const evaluationDecisionSchema = z.enum(["keep", "prune", "skipped"]);
 export const bonsaiEvaluationStatusSchema = z.enum(["idle", "evaluating", "complete", "failed"]);
 export const generatorStatusSchema = z.enum(["success", "anachronism_error"]);
+export const branchRoleSchema = z.enum(["mechanism", "consequence", "countercondition"]);
 
 export const ruleScoreValueSchema = z.union([z.literal(-1), z.literal(0), z.literal(1)]);
 
@@ -56,6 +57,8 @@ export const bonsaiNodeSchema = z.object({
   node_id: z.string(),
   parent_id: z.string().nullable().optional(),
   thesis: z.string(),
+  branch_role: branchRoleSchema.nullable(),
+  new_contribution: z.string().nullable(),
   bm25_keywords: z.array(z.string()).default([]),
   depth: z.number(),
   children_ids: z.array(z.string()).default([]),
@@ -94,6 +97,8 @@ export const bonsaiNodeMetricsSchema = z.object({
   heidelberg_alignment: z.number().min(-1).max(1).nullable(),
   alignment_gap: z.number().min(0).max(2).nullable(),
   worldview_tension: z.number().min(0).max(1).nullable(),
+  parent_divergence: z.number().min(0).max(1),
+  sibling_divergence: z.number().min(0).max(1),
   novelty: z.number().min(0).max(1),
   corpus_resonance: z.number().min(0).max(1).nullable(),
   master_survivor: z.boolean(),
@@ -117,6 +122,8 @@ export const bonsaiTreeMetricsSchema = z.object({
   average_worldview_tension: z.number().min(0).max(1),
   maximum_worldview_tension: z.number().min(0).max(1),
   tension_per_llm_call: z.number().nonnegative(),
+  average_parent_child_divergence: z.number().min(0).max(1).nullable(),
+  minimum_parent_child_divergence: z.number().min(0).max(1).nullable(),
 });
 
 export const bonsaiAnalysisSchema = z.object({

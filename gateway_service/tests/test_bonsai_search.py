@@ -51,6 +51,17 @@ def evaluation(
     )
 
 
+def generated_child(
+    *, display_text: str, bm25_keywords: list[str]
+) -> GeneratedChildNode:
+    return GeneratedChildNode(
+        branch_role="mechanism",
+        new_contribution=f"New reasoning for: {display_text}",
+        display_text=display_text,
+        bm25_keywords=bm25_keywords,
+    )
+
+
 class TestBonsaiSearch(unittest.TestCase):
     def test_unexpanded_root_is_initial_suggestion_for_every_policy(self) -> None:
         store = BonsaiStateStore()
@@ -85,7 +96,7 @@ class TestBonsaiSearch(unittest.TestCase):
         self.assertEqual(tension.frontier_size, 2)
         self.assertEqual(consensus.frontier_size, 2)
         self.assertIsNone(breadth.priority_score)
-        self.assertEqual(tension.priority_score, 0.925)
+        self.assertEqual(tension.priority_score, 0.910702)
         self.assertEqual(consensus.priority_score, 0.525)
         self.assertEqual(
             [candidate.node_id for candidate in tension.ranked_candidates],
@@ -105,7 +116,7 @@ class TestBonsaiSearch(unittest.TestCase):
         self.assertEqual(tension.components.master_frontier_tension, 1.0)
         self.assertEqual(tension.components.average_alignment, 0.5)
         self.assertEqual(tension.components.shared_alignment, 0.0)
-        self.assertEqual(tension.components.novelty, 1.0)
+        self.assertEqual(tension.components.novelty, 0.942809)
         self.assertEqual(tension.components.corpus_resonance, 0.5)
         assert consensus.components is not None
         self.assertEqual(consensus.components.average_alignment, 0.333333)
@@ -118,7 +129,7 @@ class TestBonsaiSearch(unittest.TestCase):
             tree_id=tree_id,
             parent_id=children[0],
             child_nodes=[
-                GeneratedChildNode(
+                generated_child(
                     display_text="College habits continue through public administration.",
                     bm25_keywords=["college", "habit", "administration"],
                 )
@@ -139,15 +150,15 @@ class TestBonsaiSearch(unittest.TestCase):
             tree_id=tree_id,
             parent_id=children[0],
             child_nodes=[
-                GeneratedChildNode(
+                generated_child(
                     display_text="Local custom preserves established collegiate order.",
                     bm25_keywords=["custom", "college", "order"],
                 ),
-                GeneratedChildNode(
+                generated_child(
                     display_text="Empirical discipline conflicts with speculative unity.",
                     bm25_keywords=["discipline", "speculation", "unity"],
                 ),
-                GeneratedChildNode(
+                generated_child(
                     display_text="Mechanical instruction reduces education to utility.",
                     bm25_keywords=["mechanical", "instruction", "utility"],
                 ),
@@ -211,7 +222,7 @@ class TestBonsaiSearch(unittest.TestCase):
             tree_id=tree_id,
             parent_id=children[0],
             child_nodes=[
-                GeneratedChildNode(
+                generated_child(
                     display_text="A rejected continuation.",
                     bm25_keywords=["rejected", "continuation", "education"],
                 )
@@ -254,7 +265,7 @@ class TestBonsaiSearch(unittest.TestCase):
             tree_id=tree.tree_id,
             parent_id=tree.root_node_id,
             child_nodes=[
-                GeneratedChildNode(
+                generated_child(
                     display_text="College discipline orders civic conduct.",
                     bm25_keywords=["college", "discipline", "conduct"],
                 )
@@ -281,7 +292,9 @@ class TestBonsaiSearch(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(tree.model_dump(), before)
 
-    def test_equal_policy_scores_use_creation_order_without_changing_the_score(self) -> None:
+    def test_equal_policy_scores_use_creation_order_without_changing_the_score(
+        self,
+    ) -> None:
         store = BonsaiStateStore()
         tree = store.create_tree(
             session_id="s1", seed_thesis="Industrial change reshapes social order."
@@ -291,12 +304,12 @@ class TestBonsaiSearch(unittest.TestCase):
             tree_id=tree.tree_id,
             parent_id=tree.root_node_id,
             child_nodes=[
-                GeneratedChildNode(
+                generated_child(
                     display_text="Guild institutions mediate industrial change.",
                     bm25_keywords=["guild", "institution", "industry"],
                 ),
-                GeneratedChildNode(
-                    display_text="Craft institutions mediate mechanical change.",
+                generated_child(
+                    display_text="Craft institutions mediate industrial change.",
                     bm25_keywords=["craft", "institution", "mechanism"],
                 ),
             ],
@@ -319,8 +332,7 @@ class TestBonsaiSearch(unittest.TestCase):
         ):
             suggestion = suggest_next_node(evaluated_tree, policy)
             scores = [
-                candidate.priority_score
-                for candidate in suggestion.ranked_candidates
+                candidate.priority_score for candidate in suggestion.ranked_candidates
             ]
             self.assertEqual(suggestion.node_id, children[0])
             self.assertEqual(scores[0], scores[1])
@@ -336,15 +348,15 @@ class TestBonsaiSearch(unittest.TestCase):
             tree_id=tree.tree_id,
             parent_id=tree.root_node_id,
             child_nodes=[
-                GeneratedChildNode(
+                generated_child(
                     display_text="Empirical college discipline orders civic conduct.",
                     bm25_keywords=["college", "discipline", "conduct"],
                 ),
-                GeneratedChildNode(
+                generated_child(
                     display_text="Philosophical spirit unifies historical freedom.",
                     bm25_keywords=["spirit", "history", "freedom"],
                 ),
-                GeneratedChildNode(
+                generated_child(
                     display_text="Industrial mechanism narrows human education.",
                     bm25_keywords=["industry", "mechanism", "education"],
                 ),

@@ -26,6 +26,14 @@ export function BonsaiMetricsPanel({ analysis, isLoading }: BonsaiMetricsPanelPr
     ["Evaluator calls saved", formatInteger(metrics?.evaluator_calls_skipped)],
     ["Cambridge pruned", formatPercent(metrics?.cambridge_prune_rate)],
     ["Heidelberg pruned", formatPercent(metrics?.heidelberg_prune_rate)],
+    [
+      "Average parent-child divergence",
+      formatPercent(metrics?.average_parent_child_divergence),
+    ],
+    [
+      "Minimum parent-child divergence",
+      formatPercent(metrics?.minimum_parent_child_divergence),
+    ],
   ];
 
   return (
@@ -61,7 +69,7 @@ export function BonsaiMetricsPanel({ analysis, isLoading }: BonsaiMetricsPanelPr
       {detailsOpen ? (
         <dl
           id={detailsId}
-          className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 rounded-sm bg-surface-muted px-3 py-3 sm:grid-cols-3 xl:grid-cols-6"
+          className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 rounded-sm bg-surface-muted px-3 py-3 sm:grid-cols-4"
         >
           {secondaryValues.map(([label, value]) => (
             <MetricValue key={label} label={label} value={value} />
@@ -95,6 +103,6 @@ function formatInteger(value: number | undefined): string {
   return value === undefined ? "-" : String(value);
 }
 
-function formatPercent(value: number | undefined): string {
-  return value === undefined ? "-" : `${Math.round(value * 100)}%`;
+function formatPercent(value: number | null | undefined): string {
+  return value === null || value === undefined ? "-" : `${Math.round(value * 100)}%`;
 }

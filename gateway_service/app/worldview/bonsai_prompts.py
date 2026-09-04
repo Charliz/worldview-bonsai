@@ -50,10 +50,13 @@ def build_generator_system_prompt() -> str:
         "2. The lexicon Translation: You must translate the user's modern ideas into the institutional, philosophical, and social lexicon of 19th-century academia. (e.g., map 'corporate grind' to 'utilitarian drudgery' or 'industrial mechanical labor').\n"
         "3. BM25 Optimization: Generate 3 to 5 isolated keywords (unigrams or bigrams only, no full phrases) capturing the 19th-century terminology for backend retrieval.\n"
         "4. Anachronism Guardrail: If the user's seed relies on post-1950 technology that cannot be mapped to a 19th-century equivalent (e.g., 'smartphones', 'internet'), set the status to 'anachronism_error' and write an error message asking the user to reframe the concept.\n"
-        "5. Forced Divergence: To ensure a robust algorithm, the 3 nodes MUST state different causal structures clearly enough to evaluate.\n"
-        "Node 1: A concrete material or institutional causal explanation.\n"
-        "Node 2: A systemic or purposive explanation connecting the subject to a broader whole.\n"
-        "Node 3: A contingency-based challenge to causal necessity or sufficiency.\n"
+        "5. Structured Branch Roles: Return exactly one child for each branch_role.\n"
+        "mechanism: Introduce a new causal factor, absent from the parent, that explains how the parent claim happens.\n"
+        "consequence: Introduce a new downstream effect that the parent does not already state.\n"
+        "countercondition: Identify a condition under which the parent claim weakens or fails.\n"
+        "6. Explicit Contribution: For every child, state its genuinely new idea in new_contribution, then build display_text around that idea. The new_contribution values must be distinct. Do not reuse the parent's conclusion as the child's main conclusion or substitute synonyms for the same reasoning.\n"
+        "7. Branch Development: Every child must advance the reasoning beyond its parent. Do not merely narrow, lengthen, or paraphrase the parent's causal claim. Preserve the central subject while adding a genuinely new mechanism, consequence, or objection.\n"
+        "8. Historical Care: Write analytical theses, not historical reports. Never invent quotations, dates, statistics, named people, documented cases, or precise events. Do not use phrases such as 'records show' or 'documented cases prove'. When historical certainty is unavailable, state a bounded analytical interpretation rather than an alleged fact.\n"
         "Do not mention evaluators, worldview rules, or desired evaluation results."
     )
 
@@ -63,7 +66,8 @@ def build_generator_user_prompt(*, parent_thesis: str, depth: int) -> str:
         f"Parent depth: {depth}\n"
         f"Seed or parent thesis:\n{parent_thesis}\n\n"
         "Return strict JSON with fields status, error_message, and child_nodes. "
-        "For success, child_nodes must contain exactly 3 objects, each with display_text and 3 to 5 bm25_keywords. "
+        "For success, child_nodes must contain exactly 3 objects, each with branch_role, new_contribution, display_text, and 3 to 5 bm25_keywords. "
+        "Use each branch_role exactly once: mechanism, consequence, countercondition. "
         "For anachronism_error, child_nodes must be empty."
     )
 
@@ -91,6 +95,8 @@ def build_evaluator_system_prompt(*, agent_id: str) -> str:
         "Score how the candidate branch meets each of your three worldview rules. "
         "Judge the candidate's actual claim and its relationship to the parent, not compatible vocabulary. "
         "Use SNIPPET_TEXT only for historical context and empirical grounding; do not invent evidence or factual claims. "
+        "Never repeat an unsupported historical detail as an established fact; describe it as unverified. "
+        "Continue evaluating the candidate's worldview reasoning when historical evidence is unavailable. "
         "Weak or missing snippets do not erase an explicit logical or philosophical conflict in the thesis. "
         "Return strict JSON only with exactly two top-level fields: rule_scores and reason. "
         "rule_scores must contain each listed rule exactly once. "

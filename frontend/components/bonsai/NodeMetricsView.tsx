@@ -1,4 +1,8 @@
+"use client";
+
+import { Info } from "lucide-react";
 import type { BonsaiNodeMetrics } from "@/lib/types";
+import { Tooltip } from "./tooltips";
 
 type NodeMetricsViewProps = {
   metrics: BonsaiNodeMetrics | null;
@@ -7,22 +11,50 @@ type NodeMetricsViewProps = {
 
 export function NodeMetricsView({ metrics, isRoot }: NodeMetricsViewProps) {
   const values = [
-    ["Cambridge", formatAlignment(metrics?.cambridge_alignment)],
-    ["Heidelberg", formatAlignment(metrics?.heidelberg_alignment)],
-    ["Alignment gap", formatDecimal(metrics?.alignment_gap)],
-    ["Global tension", formatPercent(metrics?.worldview_tension)],
-    ["Novelty", formatPercent(metrics?.novelty)],
-    ["Corpus resonance", formatPercent(metrics?.corpus_resonance)],
-    ["Master survivor", formatMasterSurvivor(isRoot, metrics?.master_survivor)],
+    { label: "Cambridge", value: formatAlignment(metrics?.cambridge_alignment) },
+    { label: "Heidelberg", value: formatAlignment(metrics?.heidelberg_alignment) },
+    { label: "Alignment gap", value: formatDecimal(metrics?.alignment_gap) },
+    { label: "Global tension", value: formatPercent(metrics?.worldview_tension) },
+    {
+      label: "Parent divergence",
+      value: isRoot ? "-" : formatPercent(metrics?.parent_divergence),
+    },
+    {
+      label: "Sibling divergence",
+      value: isRoot ? "-" : formatPercent(metrics?.sibling_divergence),
+    },
+    {
+      label: "Branch novelty",
+      value: isRoot ? "-" : formatPercent(metrics?.novelty),
+      tooltip: "Combines divergence from the parent and the most similar sibling.",
+    },
+    { label: "Corpus resonance", value: formatPercent(metrics?.corpus_resonance) },
+    {
+      label: "Master survivor",
+      value: formatMasterSurvivor(isRoot, metrics?.master_survivor),
+    },
   ];
 
   return (
     <section className="border-y border-separator/70 py-3">
       <h3 className="text-xs font-semibold text-muted">Node metrics</h3>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
-        {values.map(([label, value]) => (
+        {values.map(({ label, value, tooltip }) => (
           <div key={label} className="min-w-0">
-            <dt className="text-xs text-ink/60">{label}</dt>
+            <dt className="flex min-h-5 items-center gap-1 text-xs text-ink/60">
+              {label}
+              {tooltip ? (
+                <Tooltip align="start" label={tooltip}>
+                  <button
+                    type="button"
+                    aria-label="Explain Branch Novelty"
+                    className="flex h-5 w-5 items-center justify-center rounded-sm text-ink/40 transition hover:bg-black/5 hover:text-ink focus:outline-none focus:ring-2 focus:ring-focus/50"
+                  >
+                    <Info aria-hidden="true" size={13} />
+                  </button>
+                </Tooltip>
+              ) : null}
+            </dt>
             <dd className="mt-1 text-sm font-semibold text-ink">{value}</dd>
           </div>
         ))}

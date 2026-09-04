@@ -19,6 +19,7 @@ import type {
   bonsaiTreeCreateRequestSchema,
   bonsaiTreeMetricsSchema,
   bonsaiTreeSchema,
+  branchRoleSchema,
   evaluationDecisionSchema,
   generatorStatusSchema,
   agentEvaluationSchema,
@@ -42,6 +43,7 @@ export type SessionArtifactsResponse = z.infer<typeof sessionArtifactsResponseSc
 export type EvaluationDecision = z.infer<typeof evaluationDecisionSchema>;
 export type BonsaiEvaluationStatus = z.infer<typeof bonsaiEvaluationStatusSchema>;
 export type GeneratorStatus = z.infer<typeof generatorStatusSchema>;
+export type BranchRole = z.infer<typeof branchRoleSchema>;
 export type AgentRuleScore = z.infer<typeof agentRuleScoreSchema>;
 export type AgentEvaluation = z.infer<typeof agentEvaluationSchema>;
 export type NodeEvaluations = z.infer<typeof nodeEvaluationsSchema>;

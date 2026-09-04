@@ -46,15 +46,21 @@ class TestBonsaiApi(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         tree = response.json()
-        self.assertEqual(tree["nodes"][0]["thesis"], "Education trains public judgment.")
+        self.assertEqual(
+            tree["nodes"][0]["thesis"], "Education trains public judgment."
+        )
 
-        get_response = self.client.get(f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}")
+        get_response = self.client.get(
+            f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}"
+        )
         self.assertEqual(get_response.status_code, 200)
         self.assertEqual(get_response.json()["tree_id"], tree["tree_id"])
 
     def test_grow_unknown_tree_returns_404(self) -> None:
         session_id = self.client.post("/sessions", json={}).json()["session_id"]
-        response = self.client.post(f"/sessions/{session_id}/bonsai/trees/missing/nodes/node/grow")
+        response = self.client.post(
+            f"/sessions/{session_id}/bonsai/trees/missing/nodes/node/grow"
+        )
         self.assertEqual(response.status_code, 404)
 
     def test_get_tree_analysis_returns_deterministic_root_metrics(self) -> None:
@@ -72,9 +78,12 @@ class TestBonsaiApi(unittest.TestCase):
         payload = response.json()
         self.assertEqual(payload["tree_id"], tree["tree_id"])
         self.assertEqual(payload["node_metrics"][0]["node_id"], tree["root_node_id"])
+        self.assertEqual(payload["node_metrics"][0]["parent_divergence"], 1.0)
+        self.assertEqual(payload["node_metrics"][0]["sibling_divergence"], 1.0)
         self.assertEqual(payload["node_metrics"][0]["novelty"], 1.0)
         self.assertEqual(payload["tree_metrics"]["generated_node_count"], 0)
         self.assertEqual(payload["tree_metrics"]["total_llm_calls"], 0)
+        self.assertIsNone(payload["tree_metrics"]["average_parent_child_divergence"])
 
     def test_get_tree_analysis_unknown_tree_returns_404(self) -> None:
         session_id = self.client.post("/sessions", json={}).json()["session_id"]
@@ -139,9 +148,24 @@ class TestBonsaiApi(unittest.TestCase):
 
         async def fake_grow(**kwargs):
             child_nodes = [
-                GeneratedChildNode(display_text="Child A", bm25_keywords=["discipline", "college", "instruction"]),
-                GeneratedChildNode(display_text="Child B", bm25_keywords=["rank", "station", "education"]),
-                GeneratedChildNode(display_text="Child C", bm25_keywords=["system", "unity", "student"]),
+                GeneratedChildNode(
+                    branch_role="mechanism",
+                    new_contribution="Contribution A",
+                    display_text="Child A",
+                    bm25_keywords=["discipline", "college", "instruction"],
+                ),
+                GeneratedChildNode(
+                    branch_role="consequence",
+                    new_contribution="Contribution B",
+                    display_text="Child B",
+                    bm25_keywords=["rank", "station", "education"],
+                ),
+                GeneratedChildNode(
+                    branch_role="countercondition",
+                    new_contribution="Contribution C",
+                    display_text="Child C",
+                    bm25_keywords=["system", "unity", "student"],
+                ),
             ]
             updated, created = bonsai_state_store.add_children(
                 session_id=session_id,
@@ -156,7 +180,9 @@ class TestBonsaiApi(unittest.TestCase):
                 status=GeneratorStatus.success,
             )
 
-        with patch("app.api.bonsai.bonsai_engine.grow", new=AsyncMock(side_effect=fake_grow)):
+        with patch(
+            "app.api.bonsai.bonsai_engine.grow", new=AsyncMock(side_effect=fake_grow)
+        ):
             response = self.client.post(
                 f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}/nodes/{root_id}/grow"
             )
@@ -166,6 +192,11 @@ class TestBonsaiApi(unittest.TestCase):
         self.assertEqual(len(payload["created_node_ids"]), 3)
         self.assertEqual(payload["status"], "success")
         self.assertEqual(len(payload["tree"]["nodes"]), 4)
+        self.assertIsNone(payload["tree"]["nodes"][0]["branch_role"])
+        self.assertEqual(payload["tree"]["nodes"][1]["branch_role"], "mechanism")
+        self.assertEqual(
+            payload["tree"]["nodes"][1]["new_contribution"], "Contribution A"
+        )
 
     def test_grow_returns_anachronism_without_children(self) -> None:
         session_id = self.client.post("/sessions", json={}).json()["session_id"]
@@ -183,7 +214,9 @@ class TestBonsaiApi(unittest.TestCase):
                 error_message="Reframe this around communication, speed of information, or public gossip.",
             )
 
-        with patch("app.api.bonsai.bonsai_engine.grow", new=AsyncMock(side_effect=fake_grow)):
+        with patch(
+            "app.api.bonsai.bonsai_engine.grow", new=AsyncMock(side_effect=fake_grow)
+        ):
             response = self.client.post(
                 f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}/nodes/{root_id}/grow"
             )
@@ -207,6 +240,8 @@ class TestBonsaiApi(unittest.TestCase):
             parent_id=tree["root_node_id"],
             child_nodes=[
                 GeneratedChildNode(
+                    branch_role="mechanism",
+                    new_contribution="Contribution A",
                     display_text="Child A",
                     bm25_keywords=["discipline", "college", "instruction"],
                 )

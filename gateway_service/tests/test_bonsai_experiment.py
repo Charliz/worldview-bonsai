@@ -87,6 +87,8 @@ class FakeExperimentEngine:
         call_number = len(self.grow_calls)
         children = [
             GeneratedChildNode(
+                branch_role=("mechanism", "consequence", "countercondition")[index - 1],
+                new_contribution=f"Branch {call_number}.{index} adds a distinct idea.",
                 display_text=f"Branch {call_number}.{index} develops historical education.",
                 bm25_keywords=[
                     "historical education",

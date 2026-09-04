@@ -140,6 +140,10 @@ Expected:
 
 In the frontend, switch from `Cultivate` to `Experiment`, choose a ready-made seed, select a policy, set a node budget, and run the experiment. The progress view separates Sprouting from Evaluating and records every selected branch. Greedy Tension follows one selected lineage and reports `Lineage exhausted` if that line has no Master-surviving child. When the budget is exhausted, the graph marks the next policy choice without growing it; click any node to see its Priority and Policy status in the Inspector.
 
+The Inspector reports Parent Divergence, Sibling Divergence, and their combined Branch Novelty for each generated node. Expand the tree metrics to see average and minimum parent-child divergence for the complete run. Low values identify branches that may be repeating earlier reasoning.
+
+Each growth creates one mechanism, one consequence, and one countercondition branch. Their role and concise `new_contribution` metadata are retained in the tree API and benchmark output without adding another LLM call.
+
 Before running a scripted benchmark, inspect its size and maximum LLM-call count:
 
 ```bash
