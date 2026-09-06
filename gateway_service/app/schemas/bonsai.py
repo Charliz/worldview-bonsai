@@ -120,12 +120,18 @@ class NodeEvaluations(BaseModel):
     heidelberg: AgentEvaluation | None = None
 
 
+GENERATOR_CONTRIBUTION_MAX_CHARS = 180
+GENERATOR_THESIS_MAX_CHARS = 700
+
+
 class GeneratedChildNode(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     branch_role: BranchRole
-    new_contribution: str
-    display_text: str
+    new_contribution: str = Field(
+        min_length=1, max_length=GENERATOR_CONTRIBUTION_MAX_CHARS
+    )
+    display_text: str = Field(min_length=1, max_length=GENERATOR_THESIS_MAX_CHARS)
     bm25_keywords: list[str] = Field(min_length=3, max_length=5)
 
     @field_validator("new_contribution")

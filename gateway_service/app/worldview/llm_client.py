@@ -72,6 +72,7 @@ async def generate_text(
     *,
     response_format: dict[str, Any] | None = None,
     max_tokens: int | None = None,
+    operation_name: str = "LLM",
 ) -> str:
     inference_service_url = get_inference_service_url(model or WORLDVIEW_MODEL)
 
@@ -105,7 +106,14 @@ async def generate_text(
     if response.status_code != 200:
         raise HTTPException(status_code=502, detail="Inference service error")
 
-    return str(response.json().get("response", "")).strip()
+    response_payload = response.json()
+    if response_payload.get("finish_reason") == "length":
+        raise HTTPException(
+            status_code=502,
+            detail=f"{operation_name} response was truncated. Please try again.",
+        )
+
+    return str(response_payload.get("response", "")).strip()
 
 
 def extract_json_object(text: str) -> dict | None:

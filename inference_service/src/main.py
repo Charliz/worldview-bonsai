@@ -74,6 +74,7 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     response: str
+    finish_reason: str | None = None
 
 
 class RuntimeMetadata(BaseModel):
@@ -121,7 +122,11 @@ async def chat_gpt(chat_request: ChatRequest) -> ChatResponse:
         response = client.chat.completions.create(
             **request_kwargs,
         )
-        return ChatResponse(response=response.choices[0].message.content)
+        choice = response.choices[0]
+        return ChatResponse(
+            response=choice.message.content,
+            finish_reason=choice.finish_reason,
+        )
     except openai.OpenAIError as e:
         # Log the error with traceback
         logger.error(f"OpenAI API error: {str(e)}", exc_info=True)

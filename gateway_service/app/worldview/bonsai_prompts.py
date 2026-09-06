@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from app.schemas.bonsai import (
+    GENERATOR_CONTRIBUTION_MAX_CHARS,
+    GENERATOR_THESIS_MAX_CHARS,
+)
 from app.worldview.bonsai_retrieval import RetrievedSnippet
 
 
@@ -54,9 +58,10 @@ def build_generator_system_prompt() -> str:
         "mechanism: Introduce a new causal factor, absent from the parent, that explains how the parent claim happens.\n"
         "consequence: Introduce a new downstream effect that the parent does not already state.\n"
         "countercondition: Identify a condition under which the parent claim weakens or fails.\n"
-        "6. Explicit Contribution: For every child, state its genuinely new idea in new_contribution, then build display_text around that idea. The new_contribution values must be distinct. Do not reuse the parent's conclusion as the child's main conclusion or substitute synonyms for the same reasoning.\n"
+        f"6. Explicit Contribution: For every child, state its genuinely new idea in new_contribution using no more than {GENERATOR_CONTRIBUTION_MAX_CHARS} characters, then build display_text around that idea. The new_contribution values must be distinct. Do not reuse the parent's conclusion as the child's main conclusion or substitute synonyms for the same reasoning.\n"
         "7. Branch Development: Every child must advance the reasoning beyond its parent. Do not merely narrow, lengthen, or paraphrase the parent's causal claim. Preserve the central subject while adding a genuinely new mechanism, consequence, or objection.\n"
         "8. Historical Care: Write analytical theses, not historical reports. Never invent quotations, dates, statistics, named people, documented cases, or precise events. Do not use phrases such as 'records show' or 'documented cases prove'. When historical certainty is unavailable, state a bounded analytical interpretation rather than an alleged fact.\n"
+        f"9. Concision: Write display_text as one concise thesis of no more than {GENERATOR_THESIS_MAX_CHARS} characters.\n"
         "Do not mention evaluators, worldview rules, or desired evaluation results."
     )
 

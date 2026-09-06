@@ -12,6 +12,8 @@ from app.schemas.bonsai import (
     AgentEvaluation,
     AgentRuleScore,
     EvaluationDecision,
+    GENERATOR_CONTRIBUTION_MAX_CHARS,
+    GENERATOR_THESIS_MAX_CHARS,
     GeneratedChildNode,
     GeneratorResultSchema,
 )
@@ -85,6 +87,24 @@ class TestBonsaiStateStore(unittest.TestCase):
                 display_text="College discipline trains obedience.",
                 bm25_keywords=["discipline", "college"],
             )
+
+    def test_generator_result_rejects_oversized_child_text(self) -> None:
+        valid_fields = {
+            "branch_role": "mechanism",
+            "new_contribution": "Daily discipline shapes conduct.",
+            "display_text": "College discipline trains obedience.",
+            "bm25_keywords": ["discipline", "college", "instruction"],
+        }
+
+        for field_name, max_length in (
+            ("new_contribution", GENERATOR_CONTRIBUTION_MAX_CHARS),
+            ("display_text", GENERATOR_THESIS_MAX_CHARS),
+        ):
+            with self.subTest(field_name=field_name):
+                with self.assertRaises(ValidationError):
+                    GeneratedChildNode(
+                        **{**valid_fields, field_name: "x" * (max_length + 1)}
+                    )
 
     def test_generator_result_rejects_duplicate_roles(self) -> None:
         children = [

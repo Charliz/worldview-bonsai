@@ -33,6 +33,9 @@ class TestBonsaiPrompts(unittest.TestCase):
         self.assertIn("advance the reasoning beyond its parent", prompt)
         self.assertIn("Do not merely narrow, lengthen, or paraphrase", prompt)
         self.assertIn("Never invent quotations, dates, statistics", prompt)
+        self.assertIn("new_contribution using no more than 180 characters", prompt)
+        self.assertIn("display_text as one concise thesis", prompt)
+        self.assertIn("no more than 700 characters", prompt)
         self.assertNotIn("appealing to Cambridge", prompt)
         self.assertNotIn("appealing to Heidelberg", prompt)
 

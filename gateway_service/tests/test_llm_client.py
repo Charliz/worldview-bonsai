@@ -3,6 +3,8 @@ from pathlib import Path
 import sys
 from unittest.mock import AsyncMock, Mock, patch
 
+from fastapi import HTTPException
+
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -36,7 +38,10 @@ class TestLLMClient(unittest.IsolatedAsyncioTestCase):
     ) -> None:
         mock_response = Mock()
         mock_response.status_code = 200
-        mock_response.json.return_value = {"response": '{"message_text":"hello"}'}
+        mock_response.json.return_value = {
+            "response": '{"message_text":"hello"}',
+            "finish_reason": "stop",
+        }
 
         mock_client = AsyncMock()
         mock_client.post.return_value = mock_response
@@ -54,6 +59,26 @@ class TestLLMClient(unittest.IsolatedAsyncioTestCase):
         _, kwargs = mock_client.post.await_args
         self.assertEqual(kwargs["json"]["response_format"], {"type": "json_schema"})
         self.assertEqual(kwargs["json"]["max_tokens"], 350)
+
+    async def test_generate_text_reports_truncated_completion(self) -> None:
+        mock_response = Mock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "response": '{"message_text":"unfinished',
+            "finish_reason": "length",
+        }
+
+        mock_client = AsyncMock()
+        mock_client.post.return_value = mock_response
+
+        with patch("app.worldview.llm_client.httpx.AsyncClient") as client_cls:
+            client_cls.return_value.__aenter__.return_value = mock_client
+            with self.assertRaisesRegex(HTTPException, "response was truncated"):
+                await generate_text(
+                    system_prompt="system",
+                    user_prompt="user",
+                    operation_name="Generator",
+                )
 
 
 if __name__ == "__main__":

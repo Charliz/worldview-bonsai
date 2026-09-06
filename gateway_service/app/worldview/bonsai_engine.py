@@ -151,7 +151,8 @@ class BonsaiEngine:
             response_format=json_schema_response_format(
                 GeneratorResultSchema, name="GeneratorResult"
             ),
-            max_tokens=700,
+            max_tokens=1200,
+            operation_name="Generator",
         )
         parsed = _parse_json_object(raw)
         return GeneratorResultSchema.model_validate(parsed).root

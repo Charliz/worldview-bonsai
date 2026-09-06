@@ -73,6 +73,8 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
 
         async def fake_generator(*args, **kwargs):
             self.assertEqual(kwargs["response_format"]["type"], "json_schema")
+            self.assertEqual(kwargs["max_tokens"], 1200)
+            self.assertEqual(kwargs["operation_name"], "Generator")
             return (
                 '{"status":"success","error_message":null,'
                 '"child_nodes":['

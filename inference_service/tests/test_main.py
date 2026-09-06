@@ -34,7 +34,8 @@ class TestInferenceService(unittest.TestCase):
                             {
                                 "message": type(
                                     "Message", (), {"content": '{"message_text":"ok"}'}
-                                )()
+                                )(),
+                                "finish_reason": "stop",
                             },
                         )()
                     ]
@@ -51,6 +52,7 @@ class TestInferenceService(unittest.TestCase):
             )
 
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["finish_reason"], "stop")
         _, kwargs = create.call_args
         self.assertEqual(kwargs["response_format"], {"type": "json_schema"})
         self.assertEqual(kwargs["max_tokens"], 321)

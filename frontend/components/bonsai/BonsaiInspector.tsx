@@ -136,8 +136,8 @@ function InspectorBody({
       {!isRevealed ? (
         <p className="rounded-md border border-stone-300 bg-stone-50 p-3 text-sm leading-6 text-ink/65">
           {evaluationsComplete
-            ? "Agent evaluations complete. Apply Worldviews to reveal the result."
-            : "Cambridge and Heidelberg are evaluating this branch."}
+            ? "This node’s evaluations are complete."
+            : "Cambridge and Heidelberg are evaluating this node."}
         </p>
       ) : (
         <>

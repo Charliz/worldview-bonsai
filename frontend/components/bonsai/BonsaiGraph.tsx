@@ -7,6 +7,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
+  useUpdateNodeInternals,
   type Edge,
   type Node,
   type NodeTypes,
@@ -152,18 +153,36 @@ function BonsaiGraphInner({
     tree,
   ]);
   const { fitView, getViewport, setViewport, zoomIn, zoomOut } = useReactFlow();
+  const updateNodeInternals = useUpdateNodeInternals();
   const graphNodesRef = useRef(graph.nodes);
   const graphContainerRef = useRef<HTMLDivElement>(null);
-  const layoutSignature = graph.nodes
-    .map((node) => `${node.id}:${node.hidden ? "hidden" : "visible"}`)
+  const topologySignature = `${tree.nodes.length}:${tree.edges.length}`;
+  const previousTopologySignatureRef = useRef(topologySignature);
+  const presentationSignature = graph.nodes
+    .map((node) => `${node.id}:${node.hidden ? "hidden" : node.data.status}`)
     .join("|");
+  const previousPresentationSignatureRef = useRef(presentationSignature);
 
   useEffect(() => {
+    if (previousTopologySignatureRef.current === topologySignature) {
+      return;
+    }
+    previousTopologySignatureRef.current = topologySignature;
     const frame = window.requestAnimationFrame(() => {
       void fitView({ padding: expanded ? 0.12 : 0.2, duration: motionDuration(300) });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [expanded, fitView, layoutSignature]);
+  }, [expanded, fitView, topologySignature]);
+
+  useEffect(() => {
+    if (previousPresentationSignatureRef.current === presentationSignature) {
+      return;
+    }
+    previousPresentationSignatureRef.current = presentationSignature;
+    updateNodeInternals(
+      graph.nodes.filter((node) => !node.hidden).map((node) => node.id),
+    );
+  }, [graph.nodes, presentationSignature, updateNodeInternals]);
 
   useEffect(() => {
     graphNodesRef.current = graph.nodes;

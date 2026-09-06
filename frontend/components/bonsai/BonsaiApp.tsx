@@ -637,6 +637,7 @@ export function BonsaiApp() {
                       isLoading={mode === "cultivate" && isApplying}
                     />
                     <BonsaiGraph
+                      key={shownTree.tree_id}
                       tree={shownTree}
                       lenses={shownLenses}
                       revealedNodeIds={shownRevealedNodeIds}
