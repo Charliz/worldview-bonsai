@@ -732,8 +732,52 @@ def aggregate_results(runs: Sequence[dict[str, Any]]) -> dict[str, Any]:
                 next_choice_metric_values
             ),
             "mean_expansions_by_depth": expansions_summary,
+            "rule_score_distributions": summarize_rule_scores(completed),
         }
     return summaries
+
+
+def summarize_rule_scores(runs: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Pool actual rule scores, so larger trees contribute more observations."""
+    counts: dict[str, dict[str, Counter[int]]] = {
+        agent: defaultdict(Counter) for agent in ("cambridge", "heidelberg")
+    }
+    for run in runs:
+        tree = run.get("tree")
+        if not isinstance(tree, dict):
+            continue
+        for node in tree.get("nodes", []):
+            if node.get("parent_id") is None:
+                continue
+            for agent, rule_counts in counts.items():
+                evaluation = node.get("evaluations", {}).get(agent)
+                if not isinstance(evaluation, dict) or evaluation.get(
+                    "decision"
+                ) not in {"keep", "prune"}:
+                    continue
+                for item in evaluation.get("rule_scores", []):
+                    rule, score = item.get("rule"), item.get("score")
+                    if (
+                        isinstance(rule, str)
+                        and type(score) is int
+                        and score in {-1, 0, 1}
+                    ):
+                        rule_counts[rule][score] += 1
+
+    return {
+        agent: {
+            rule: {
+                "sample_count": sum(scores.values()),
+                "counts": {str(score): scores[score] for score in (-1, 0, 1)},
+                "percentages": {
+                    str(score): _rounded(100 * scores[score] / sum(scores.values()))
+                    for score in (-1, 0, 1)
+                },
+            }
+            for rule, scores in sorted(rule_counts.items())
+        }
+        for agent, rule_counts in counts.items()
+    }
 
 
 def aggregate_results_by_seed_and_policy(

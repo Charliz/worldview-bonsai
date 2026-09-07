@@ -51,8 +51,8 @@ def load_calibration(path: pathlib.Path) -> dict[str, Any]:
     if not isinstance(payload.get("calibration_version"), str):
         raise CalibrationError("Calibration file requires a string calibration_version")
     cases = payload.get("cases")
-    if not isinstance(cases, list) or len(cases) != 14:
-        raise CalibrationError("Evaluator calibration must contain exactly 14 cases")
+    if not isinstance(cases, list) or not cases:
+        raise CalibrationError("Evaluator calibration requires a non-empty cases array")
 
     case_ids: set[str] = set()
     coverage: dict[tuple[str, str], set[int]] = defaultdict(set)
@@ -72,8 +72,8 @@ def load_calibration(path: pathlib.Path) -> dict[str, Any]:
             neutral_counts[agent_id] += 1
 
     for agent_id, rules in AGENT_RULES.items():
-        if neutral_counts[agent_id] != 1:
-            raise CalibrationError(f"{agent_id} requires exactly one all-neutral case")
+        if neutral_counts[agent_id] < 1:
+            raise CalibrationError(f"{agent_id} requires at least one all-neutral case")
         for rule in rules:
             if not {-1, 1}.issubset(coverage[(agent_id, rule)]):
                 raise CalibrationError(
@@ -99,12 +99,17 @@ def _validate_case(case: Any, *, index: int) -> None:
         raise CalibrationError(f"Calibration case {index} requires expected_scores")
     if not set(expected_scores).issubset(AGENT_RULES[agent_id]):
         raise CalibrationError(f"Calibration case {index} contains an invalid rule")
-    if any(score not in {-1, 0, 1} for score in expected_scores.values()):
+    if any(
+        type(score) is not int or score not in {-1, 0, 1}
+        for score in expected_scores.values()
+    ):
         raise CalibrationError(f"Calibration case {index} contains an invalid score")
 
     expected_decision = case.get("expected_decision")
-    if expected_decision not in {"keep", "prune"}:
-        raise CalibrationError(f"Calibration case {index} requires keep or prune")
+    if "expected_decision" in case and expected_decision not in {"keep", "prune"}:
+        raise CalibrationError(
+            f"Calibration case {index} expected_decision must be keep or prune"
+        )
     score_policy = case.get("score_policy", "exact")
     if score_policy not in SCORE_POLICIES:
         raise CalibrationError(f"Calibration case {index} has invalid score_policy")
@@ -116,7 +121,7 @@ def _validate_case(case: Any, *, index: int) -> None:
             f"Calibration case {index} non_pruning policy requires all rules at 0 and keep"
         )
     derived_decision = "prune" if -1 in expected_scores.values() else "keep"
-    if expected_decision != derived_decision:
+    if expected_decision is not None and expected_decision != derived_decision:
         raise CalibrationError(
             f"Calibration case {index} decision conflicts with its expected scores"
         )
@@ -133,7 +138,10 @@ def compare_evaluation(case: dict[str, Any], evaluation: dict[str, Any]) -> list
             "0 or 1" if case.get("score_policy") == "non_pruning" else expected
         )
         mismatches.append(f"{rule}: expected {expected_label}, got {actual!r}")
-    if evaluation.get("decision") != case["expected_decision"]:
+    if (
+        "expected_decision" in case
+        and evaluation.get("decision") != case["expected_decision"]
+    ):
         mismatches.append(
             "decision: expected "
             f"{case['expected_decision']}, got {evaluation.get('decision')!r}"

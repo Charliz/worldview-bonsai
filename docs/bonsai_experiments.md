@@ -30,9 +30,73 @@ cd gateway_service
 poetry run python ../scripts/run_evaluator_calibration.py
 ```
 
-The calibration makes 14 evaluator calls: one clear support and one clear contradiction for each Cambridge and Heidelberg rule, plus one neutral case per agent. Support and contradiction scores are matched exactly. Neutral cases pass with any non-negative scores and a `keep` decision, while still reporting the observed scores. It uses the production prompts, structured output schema, and backend decision parser, but deliberately omits retrieval snippets so it measures rule interpretation rather than corpus coverage.
+Calibration version 4 makes 20 evaluator calls. It preserves the original 14 cases: one clear support and one clear contradiction for each rule, plus one neutral case per agent. The six additions check general academic wording, a practical goal without historical direction, and two hypothetical arguments evaluated by both agents: material incentives as sufficient causes and ethical commitments as an independent motive.
+
+Support, contradiction, and targeted boundary scores are matched exactly. The original all-neutral cases still accept any non-negative scores and a `keep` decision, while reporting the observed scores. New boundary cases assert only their listed rule scores and omit `expected_decision`; other rules may legitimately change the overall decision. The paired arguments test each philosophy on the same text without requiring the agents to disagree on every argument.
+
+The loader validates coverage: every rule needs positive and negative cases, and each agent needs at least one all-neutral case. Additional cases are allowed. Calibration uses the production prompts, structured output schema, and backend decision parser, but deliberately omits retrieval snippets so it measures rule interpretation rather than corpus coverage. The hypothetical arguments are not claims about verified historical events.
+
+To keep the current-model results before changing evaluator prompts, run from the repo root:
+
+```bash
+mkdir -p benchmarks/results
+set -o pipefail
+gateway_service/.venv/bin/python scripts/run_evaluator_calibration.py \
+  | tee benchmarks/results/calibration-v4-before.log
+```
+
+Use a different log filename for subsequent runs. Record the active model and sampling settings from `http://localhost:8002/metadata` and the prompt fingerprint (`shasum -a 256 gateway_service/app/worldview/bonsai_prompts.py`) alongside the log when comparing prompt changes. A failing new boundary case is useful diagnostic evidence; inspect its reasoning before changing the prompt or the expected score.
 
 Every case should pass before a baseline is recorded. This is a consistency check, not a prune quota: the evaluator is never told to target a particular prune or disagreement rate.
+
+### PR 12: Sharper Philosophical Evaluation
+
+Evaluator rules distinguish an actual philosophical commitment from vocabulary that merely sounds compatible:
+
+- Cambridge requires relevant retrieved observations or a specific observable test for empirical support. Missing evidence alone is neutral. A reasoned counterargument can be logical; abstract terms can be precise when their meaning and relationship are delimited.
+- Heidelberg requires an explained relationship to a wider whole, purposeful historical development rather than any useful outcome, and an independent role for agency or meaning rather than an ethical label on a material explanation. Local scope, contingency, and material constraints alone are not violations.
+- Each rule is scored independently. Reasons put the decisive justification first, within the existing 15-word limit. An implicit conflict can earn `-1`, but evaluators must not invent commitments the candidate does not make.
+
+The Generator, retrieval, schemas, policy formulas, and backend decision rules are unchanged: any `-1` prunes, all-neutral scores keep, and only the backend assigns upstream `skipped` states. This is not a guarantee of philosophical correctness; inspect live reasons as well as calibration scores.
+
+Keep calibration version 4 and the pre-change artifacts fixed. After rebuilding the gateway, compare a root-only run using the same model settings and seeds:
+
+```bash
+docker compose --env-file .env -f docker-compose.minimal.yaml up -d --build --no-deps gateway_service
+python3 scripts/run_bonsai_benchmark.py \
+  --policies breadth_first --node-budget 3 --repeats 1 \
+  --run-label after-pr12-final --yes
+```
+
+The rebuild assumes the other services are already running and leaves their configuration unchanged. The benchmark makes at most 70 LLM calls across ten seeds. Compare rule scores and representative reasons, not a desired pruning rate. Fresh generation can vary even with identical settings, so the fixed calibration is the controlled text comparison; this small run is an integration check, not a policy benchmark. Generator changes and the full multi-policy comparison belong to PR 13.
+
+#### Validation Recorded On 2026-09-07
+
+- `poetry run python -m unittest discover -s tests` from `gateway_service`: 123 tests passed. This includes both agents keeping all-neutral scores and pruning when any individual rule is negative. Error-path log messages during these tests are intentional.
+- Fixed calibration: 20/20 cases passed, versus 19/20 before PR 12. The previously failing practical-goal case now receives `Teleological_Purpose=0`. Case texts and expectations were not changed for PR 12.
+- Four additional out-of-fixture checks: 3/4 passed. Mixed material/ethical motives, a systemic but reductionist account, and local contingency met their targeted expectations. A valid countercondition was correctly kept, but Cambridge still assigned empirical `+1` instead of `0`, mistaking a conditional explanation for a test. The expected score was not relaxed.
+- Final root-only benchmark: 10/10 complete, zero failures, 30 children, 70 LLM calls. Model: Nebius `Qwen/Qwen3-30B-A3B-Instruct-2507`, temperature `0`, top-p `1`. All saved benchmark fingerprints match the pre-change run except the prompt file; the Generator functions within that file are unchanged.
+
+| Measure | Before PR 12 | Final PR 12 run |
+| --- | ---: | ---: |
+| Cambridge empirical `+1` | 23/30 | 12/30 |
+| Cambridge logical `+1` | 29/30 | 30/30 |
+| Cambridge semantic `+1` | 30/30 | 29/30 |
+| Heidelberg systemic `+1` | 30/30 | 28/30 |
+| Heidelberg teleological `+1` | 30/30 | 20/30 |
+| Heidelberg anti-reductionism `+1` | 30/30 | 29/30 |
+| Kept by both agents | 29/30 | 30/30 |
+
+These results show more neutral scoring, not a resolved over-approval problem. No child was pruned in the final generated sample. Reason inspection still found Heidelberg inferring historical purpose from ordinary consequences and Cambridge being generous about semantic precision. Passing the fixed targeted checks does not validate every other score in those cases or generalize to all generated prose. Do not interpret this small fresh-generation comparison as proof of better philosophical accuracy or tune toward an arbitrary prune quota.
+
+Local, ignored validation artifacts under `benchmarks/results/`:
+
+- Before: `20260907T101538Z_before-pr12/{raw,summary}.json` (preserved).
+- Final: `20260907T110039Z_after-pr12-final/{raw,summary}.json`.
+- Calibration reasons: `pr12-calibration-20260907-verified.log`.
+- Additional checks: `pr12-transfer-checks.py` and `pr12-transfer-20260907-final.log`.
+
+Final prompt SHA-256: `41a91f0d4b17d09194c1fbc2c4446ae2ee05190cb46f570d2053c8d5a88a9d2a`. Calibration fixture SHA-256: `0b299bfa358d20b1d30ebaf3ad79da8fde2b731f956df8a10bffff5e14390873`. Earlier trial artifacts remain separate and do not represent the final rubric.
 
 ## Fixed Inputs
 
@@ -63,7 +127,7 @@ The runner reads `ADMIN_KEY` and `MODEL_NAME` from the environment or the repo-r
 python3 scripts/run_bonsai_benchmark.py --dry-run
 ```
 
-Dry-run mode makes no HTTP or LLM calls. It prints the number of experiments and the maximum generator, evaluator, and total LLM calls. Actual evaluator calls may be lower because upstream pruning skips work.
+Dry-run mode makes no HTTP or LLM calls. It prints the number of experiments and the maximum generator, evaluator, and total LLM calls. Runs can finish early when no eligible frontier remains. Master-only experiments grow parents both agents kept, so upstream-skipped calls are normally zero; that optimization applies to single-worldview cultivation.
 
 The documented full baseline with ten seeds, three policies, three repetitions, and budget 12 contains 90 experiments and can make up to 2,520 LLM calls. Check the dry-run output before approving it.
 
@@ -125,6 +189,19 @@ benchmarks/results/<UTC timestamp>_<optional label>/
 - budget-exhausted, frontier-exhausted, and lineage-exhausted counts when present;
 - means for every numeric tree metric;
 - sample standard deviations when at least two completed samples exist.
+
+Both policy and seed/policy summaries also contain `rule_score_distributions`, calculated directly from saved trees. For each agent and observed rule it reports `sample_count`, `counts`, and `percentages` keyed by `"-1"`, `"0"`, and `"1"`. Percentages use a 0-100 scale. For example, counts of 1, 1, and 2 correspond to 25%, 25%, and 50% across four observations.
+
+These are pooled observations, not averages of per-run percentages: larger trees contribute more evaluations. Only completed runs are included. All generated nodes with completed agent evaluations contribute, including unexpanded leaves and pruned nodes. Roots, pending and skipped evaluations, failed/incomplete runs, and previous failed attempts are excluded. Missing trees or rule scores provide no observations; an empty agent object means no scores were available, not zero-valued scores. Existing means and benchmark schema version 4 remain unchanged; the diagnostic field is additive.
+
+A high `+1` percentage alone does not prove an evaluator is wrong. Inspect representative reasons and realistic calibration cases alongside prune rates, disagreement, and tension. There is no target score distribution.
+
+Existing raw results can be analyzed without running any models or replacing the saved baseline. From the repo root:
+
+```bash
+python3 -c 'import json, sys; from scripts.run_bonsai_benchmark import aggregate_results; runs = json.load(open(sys.argv[1]))["runs"]; print(json.dumps({policy: summary["rule_score_distributions"] for policy, summary in aggregate_results(runs).items()}, indent=2))' \
+  benchmarks/results/<run-directory>/raw.json
+```
 
 The tree metrics include each agent's direct prune rate and their final-decision disagreement rate. Evaluations skipped because an upstream parent was pruned are excluded from these rates.
 

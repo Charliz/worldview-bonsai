@@ -1,5 +1,5 @@
 {
-  "calibration_version": "3",
+  "calibration_version": "4",
   "cases": [
     {
       "case_id": "cambridge_empirical_support",
@@ -146,6 +146,60 @@
         "Anti_Reductionism": 0
       },
       "expected_decision": "keep"
+    },
+    {
+      "case_id": "cambridge_semantic_general_claim",
+      "agent_id": "cambridge",
+      "parent_thesis": "Ambition is treated as a moral duty within university life.",
+      "candidate_thesis": "Treating ambition as a moral duty may change academic culture; the form of that change remains unspecified.",
+      "expected_scores": {
+        "Semantic_Precision": 0
+      }
+    },
+    {
+      "case_id": "heidelberg_practical_goal_without_historical_direction",
+      "agent_id": "heidelberg",
+      "parent_thesis": "Two college lectures are scheduled at the same hour.",
+      "candidate_thesis": "Moving one lecture to the afternoon would let students attend both without a timetable clash.",
+      "expected_scores": {
+        "Teleological_Purpose": 0
+      }
+    },
+    {
+      "case_id": "cambridge_material_explanation",
+      "agent_id": "cambridge",
+      "parent_thesis": "Consider an account of a tutor's college choice in which salary, lodging, and teaching hours are the sufficient causes.",
+      "candidate_thesis": "On that account, matching salary, lodging, and teaching hours would remove the tutor's preference between colleges; professed educational ideals add no independent motive.",
+      "expected_scores": {
+        "Logical_Sequencing": 1
+      }
+    },
+    {
+      "case_id": "heidelberg_material_explanation",
+      "agent_id": "heidelberg",
+      "parent_thesis": "Consider an account of a tutor's college choice in which salary, lodging, and teaching hours are the sufficient causes.",
+      "candidate_thesis": "On that account, matching salary, lodging, and teaching hours would remove the tutor's preference between colleges; professed educational ideals add no independent motive.",
+      "expected_scores": {
+        "Anti_Reductionism": -1
+      }
+    },
+    {
+      "case_id": "cambridge_ethical_explanation",
+      "agent_id": "cambridge",
+      "parent_thesis": "Consider a tutor who declines better-paid employment because it would require teaching a doctrine he regards as false.",
+      "candidate_thesis": "In this hypothetical case, fidelity to what the tutor regards as truth outweighs financial gain and acts as a motive that remuneration alone cannot explain.",
+      "expected_scores": {
+        "Logical_Sequencing": 1
+      }
+    },
+    {
+      "case_id": "heidelberg_ethical_explanation",
+      "agent_id": "heidelberg",
+      "parent_thesis": "Consider a tutor who declines better-paid employment because it would require teaching a doctrine he regards as false.",
+      "candidate_thesis": "In this hypothetical case, fidelity to what the tutor regards as truth outweighs financial gain and acts as a motive that remuneration alone cannot explain.",
+      "expected_scores": {
+        "Anti_Reductionism": 1
+      }
     }
   ]
 }

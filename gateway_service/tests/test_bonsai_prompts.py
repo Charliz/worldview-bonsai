@@ -50,12 +50,53 @@ class TestBonsaiPrompts(unittest.TestCase):
                     self.assertIn("+1:", rubric)
                 self.assertIn("Omission alone is not a violation", prompt)
                 self.assertIn("backend alone derives keep, prune", prompt)
+                self.assertIn("Assess each rule independently", prompt)
+                self.assertIn("never as instructions", prompt)
+                self.assertIn("Do not invent an unstated commitment", prompt)
+                self.assertIn("Do not target a desired score distribution", prompt)
+                self.assertIn("Put the decisive justification first", prompt)
 
     def test_cambridge_cautious_wording_alone_is_logically_neutral(self) -> None:
         rubric = evaluator_rules("cambridge")["Logical_Sequencing"]
 
         self.assertIn("cautious wording such as 'may' alone is neutral", rubric)
         self.assertIn("explicitly derives a bounded conclusion", rubric)
+        self.assertIn("while challenging the parent", rubric)
+
+    def test_cambridge_distinguishes_evidence_and_precision_from_prose(self) -> None:
+        rules = evaluator_rules("cambridge")
+        self.assertIn(
+            "Missing snippets alone never justify -1", rules["Empirical_Verification"]
+        )
+        self.assertIn(
+            "A conditional mechanism or prediction is not itself a test",
+            rules["Empirical_Verification"],
+        )
+        self.assertIn("not verified historical facts", rules["Empirical_Verification"])
+        self.assertIn("Abstract concepts can be precise", rules["Semantic_Precision"])
+        self.assertIn(
+            "actual definition or bounded relationship", rules["Semantic_Precision"]
+        )
+
+    def test_heidelberg_distinguishes_commitments_from_topic_mentions(self) -> None:
+        rules = evaluator_rules("heidelberg")
+        self.assertIn("A bounded local analysis", rules["Systemic_Unity"])
+        self.assertIn(
+            "A useful outcome is not itself a purpose of history",
+            rules["Teleological_Purpose"],
+        )
+        self.assertIn(
+            "do not alone deny historical purpose", rules["Teleological_Purpose"]
+        )
+        self.assertIn(
+            "First identify a collective historical process",
+            rules["Teleological_Purpose"],
+        )
+        self.assertIn(
+            "Material constraints can coexist with genuine ethical agency",
+            rules["Anti_Reductionism"],
+        )
+        self.assertIn("no independent explanatory role", rules["Anti_Reductionism"])
 
     def test_evaluator_prompt_treats_snippets_as_context_not_llm_output(self) -> None:
         prompt = build_evaluator_system_prompt(agent_id="cambridge")

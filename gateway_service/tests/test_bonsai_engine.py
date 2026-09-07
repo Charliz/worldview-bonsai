@@ -345,6 +345,26 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(evaluation.decision, EvaluationDecision.prune)
         self.assertEqual(evaluation.alignment_score, 0.333333)
 
+    def test_neutral_scores_keep_and_each_rule_can_independently_prune(self) -> None:
+        for agent_id in AGENT_RULES:
+            for negative_index in (None, 0, 1, 2):
+                with self.subTest(agent_id=agent_id, negative_index=negative_index):
+                    scores = [0, 0, 0] if negative_index is None else [1, 1, 1]
+                    if negative_index is not None:
+                        scores[negative_index] = -1
+                    evaluation = parse_agent_evaluation(
+                        agent_id=agent_id,
+                        raw=evaluator_json(agent_id, scores=tuple(scores)),
+                    )
+                    self.assertEqual(
+                        evaluation.decision,
+                        EvaluationDecision.keep
+                        if negative_index is None
+                        else EvaluationDecision.prune,
+                    )
+                    if negative_index is None:
+                        self.assertEqual(evaluation.alignment_score, 0.0)
+
     def test_evaluator_rejects_wrong_agent_rule_set(self) -> None:
         with self.assertRaisesRegex(ValueError, "must score each cambridge rule"):
             parse_agent_evaluation(
