@@ -87,7 +87,7 @@ class BonsaiStateStore:
                     node_id=node_id,
                     parent_id=parent_id,
                     thesis=generated.display_text,
-                    branch_role=generated.branch_role,
+                    debate_position=generated.debate_position,
                     new_contribution=generated.new_contribution,
                     bm25_keywords=generated.bm25_keywords,
                     depth=parent.depth + 1,

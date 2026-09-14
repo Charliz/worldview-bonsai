@@ -101,7 +101,7 @@ Expected:
 
 - Final status is `complete` or `failed`.
 - On `complete`, child nodes contain strict JSON AgentEvaluation objects for both agents.
-- Generated child nodes carry 19th-century `bm25_keywords`; BM25 retrieves raw chunks from those keywords, Bonsai selects short source snippets, and weak matches should produce `evidence_snippet=null`.
+- Generated child nodes carry 19th-century `bm25_keywords`; BM25 retrieves raw chunks from those keywords, Bonsai selects short source snippets, and empty or weak matches are acceptable. Inspect the stance and reason; missing historical support must not be presented as verified fact.
 - On upstream pruning, descendants may receive `skipped` for that agent without an LLM call.
 
 ### 6. Optional Flavor Read
@@ -142,7 +142,7 @@ In the frontend, switch from `Cultivate` to `Experiment`, choose a ready-made se
 
 The Inspector reports Parent Divergence, Sibling Divergence, and their combined Branch Novelty for each generated node. Expand the tree metrics to see average and minimum parent-child divergence for the complete run. Low values identify branches that may be repeating earlier reasoning.
 
-Each growth creates one mechanism, one consequence, and one countercondition branch. Their role and concise `new_contribution` metadata are retained in the tree API and benchmark output without adding another LLM call.
+Each growth creates one mechanism, one consequence, and one countercondition branch. The siblings also take supporting, challenging, and qualifying positions on one shared claim. Branch roles and debate positions are independent, and both are retained with the concise `new_contribution` in the tree API and benchmark output without adding another LLM call.
 
 Before running a scripted benchmark, inspect its size and maximum LLM-call count:
 

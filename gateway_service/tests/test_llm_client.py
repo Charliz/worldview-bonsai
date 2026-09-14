@@ -21,6 +21,7 @@ class TestLLMClient(unittest.IsolatedAsyncioTestCase):
             "model_name": "test-model",
             "temperature": None,
             "top_p": None,
+            "reasoning_effort": "low",
             "sampling_source": "provider_default",
         }
         mock_client = AsyncMock()
@@ -32,6 +33,7 @@ class TestLLMClient(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(result.provider, "nebius")
         self.assertEqual(result.model_name, "test-model")
+        self.assertEqual(result.reasoning_effort, "low")
 
     async def test_generate_text_forwards_optional_structured_output_fields(
         self,

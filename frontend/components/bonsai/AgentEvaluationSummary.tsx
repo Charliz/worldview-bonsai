@@ -16,12 +16,12 @@ export function AgentEvaluationSummary({
           <span
             className={[
               "rounded-sm px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.12em]",
-              decision === "keep"
+              evaluation?.stance === "support"
                 ? "bg-tree-soft text-tree-dark"
                 : "bg-pruned/20 text-ink/60",
             ].join(" ")}
           >
-            {decision}
+            {evaluation?.stance ?? decision}
           </span>
         ) : null}
       </div>

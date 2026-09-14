@@ -14,7 +14,8 @@ from pydantic import (
 
 
 AgentId = Literal["cambridge", "heidelberg"]
-RuleScoreValue = Literal[-1, 0, 1]
+EVALUATOR_REASON_MAX_WORDS = 40
+EVALUATOR_MAX_TOKENS = 2000
 
 
 class EvaluationDecision(str, Enum):
@@ -35,31 +36,40 @@ class GeneratorStatus(str, Enum):
     anachronism_error = "anachronism_error"
 
 
-class BranchRole(str, Enum):
-    mechanism = "mechanism"
-    consequence = "consequence"
-    countercondition = "countercondition"
+class DebatePosition(str, Enum):
+    supports = "supports"
+    challenges = "challenges"
+    qualifies = "qualifies"
 
 
-class AgentRuleScore(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class EvaluationStance(str, Enum):
+    support = "support"
+    undecided = "undecided"
+    oppose = "oppose"
 
-    rule: str
-    score: RuleScoreValue
-    reason: str
+
+STANCE_ALIGNMENT = {
+    EvaluationStance.support: 1.0,
+    EvaluationStance.undecided: 0.0,
+    EvaluationStance.oppose: -1.0,
+}
 
 
 class EvaluatorResult(BaseModel):
-    """Strict shape returned by an evaluator LLM.
-
-    Agent identity, keep/prune, alignment, resonance, and skipped evaluations
-    are deliberately absent because the backend owns those values.
-    """
+    """The model judges stance; the backend owns pruning and numerical values."""
 
     model_config = ConfigDict(extra="forbid")
 
-    rule_scores: list[AgentRuleScore] = Field(min_length=3, max_length=3)
-    reason: str
+    stance: EvaluationStance
+    candidate_basis: str = Field(max_length=700)
+    reason: str = Field(min_length=1)
+
+    @field_validator("reason")
+    @classmethod
+    def validate_reason(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("reason cannot be blank")
+        return value.strip()
 
 
 class AgentEvaluation(BaseModel):
@@ -67,8 +77,10 @@ class AgentEvaluation(BaseModel):
 
     agent_id: AgentId
     decision: EvaluationDecision
+    stance: EvaluationStance | None = None
+    candidate_basis: str = ""
+    grounding_corrected: bool = False
     alignment_score: float | None = Field(default=None, ge=-1.0, le=1.0)
-    rule_scores: list[AgentRuleScore] = Field(default_factory=list)
     corpus_resonance: float | None = Field(default=None, ge=0.0, le=1.0)
     reason: str
 
@@ -76,40 +88,36 @@ class AgentEvaluation(BaseModel):
     def validate_backend_derived_fields(self) -> AgentEvaluation:
         if self.decision == EvaluationDecision.skipped:
             if (
-                self.rule_scores
+                self.stance is not None
+                or self.candidate_basis
+                or self.grounding_corrected
                 or self.alignment_score is not None
                 or self.corpus_resonance is not None
             ):
                 raise ValueError(
-                    "skipped evaluations cannot contain scores or corpus resonance"
+                    "skipped evaluations cannot contain a stance or scores"
                 )
             return self
-
-        if len(self.rule_scores) != 3:
+        if self.stance is None or self.corpus_resonance is None:
             raise ValueError(
-                "completed evaluations must contain exactly three rule scores"
+                "completed evaluations require stance and corpus resonance"
             )
-        if len({item.rule for item in self.rule_scores}) != 3:
-            raise ValueError("completed evaluations must contain three distinct rules")
-        if self.alignment_score is None or self.corpus_resonance is None:
-            raise ValueError(
-                "completed evaluations require alignment score and corpus resonance"
-            )
-
-        expected_alignment = round(
-            sum(item.score for item in self.rule_scores) / len(self.rule_scores),
-            6,
-        )
-        if abs(self.alignment_score - expected_alignment) > 0.000001:
-            raise ValueError("alignment score must equal the average rule score")
-
-        expected_decision = (
+        if self.alignment_score != STANCE_ALIGNMENT[self.stance]:
+            raise ValueError("alignment score must match stance")
+        expected = (
             EvaluationDecision.prune
-            if any(item.score == -1 for item in self.rule_scores)
+            if self.stance == EvaluationStance.oppose
             else EvaluationDecision.keep
         )
-        if self.decision != expected_decision:
-            raise ValueError("decision must be derived from the rule scores")
+        if self.decision != expected:
+            raise ValueError("decision must be derived from stance")
+        if (
+            self.stance != EvaluationStance.undecided
+            and not self.candidate_basis.strip()
+        ):
+            raise ValueError("support and opposition require a candidate basis")
+        if self.grounding_corrected and self.stance != EvaluationStance.undecided:
+            raise ValueError("corrected evaluations must be undecided")
         return self
 
 
@@ -127,7 +135,7 @@ GENERATOR_THESIS_MAX_CHARS = 700
 class GeneratedChildNode(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    branch_role: BranchRole
+    debate_position: DebatePosition
     new_contribution: str = Field(
         min_length=1, max_length=GENERATOR_CONTRIBUTION_MAX_CHARS
     )
@@ -168,9 +176,11 @@ class GeneratorSuccessResult(BaseModel):
 
     @model_validator(mode="after")
     def validate_distinct_branches(self) -> GeneratorSuccessResult:
-        roles = [child.branch_role for child in self.child_nodes]
-        if set(roles) != set(BranchRole):
-            raise ValueError("child_nodes must contain each branch role exactly once")
+        positions = [child.debate_position for child in self.child_nodes]
+        if set(positions) != set(DebatePosition):
+            raise ValueError(
+                "child_nodes must contain each debate position exactly once"
+            )
 
         contributions = {
             " ".join(child.new_contribution.casefold().split())
@@ -212,12 +222,22 @@ class BonsaiNode(BaseModel):
     node_id: str
     parent_id: str | None = None
     thesis: str
-    branch_role: BranchRole | None = None
+    debate_position: DebatePosition | None = None
     new_contribution: str | None = None
     bm25_keywords: list[str] = Field(default_factory=list)
     depth: int
     children_ids: list[str] = Field(default_factory=list)
     evaluations: NodeEvaluations = Field(default_factory=NodeEvaluations)
+
+    @model_validator(mode="after")
+    def validate_generation_metadata(self) -> BonsaiNode:
+        metadata = (self.debate_position, self.new_contribution)
+        if self.parent_id is None:
+            if any(value is not None for value in metadata):
+                raise ValueError("root nodes cannot contain generation metadata")
+        elif any(value is None for value in metadata):
+            raise ValueError("child nodes require debate position and new contribution")
+        return self
 
 
 class BonsaiEdge(BaseModel):

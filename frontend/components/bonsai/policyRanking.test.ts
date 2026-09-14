@@ -49,7 +49,7 @@ function node(nodeId: string, childrenIds: string[] = []): BonsaiNode {
     node_id: nodeId,
     parent_id: "root",
     thesis: nodeId,
-    branch_role: "mechanism",
+    debate_position: "supports",
     new_contribution: `New contribution for ${nodeId}`,
     bm25_keywords: [],
     depth: 1,
@@ -296,8 +296,8 @@ describe("node policy ranking", () => {
   });
 
   it("explains each policy's actual ranking rule", () => {
-    expect(policyAnalysisExplanation("greedy_tension").lines[0]).toContain("alignment gap");
-    expect(policyAnalysisExplanation("consensus_first").lines[0]).toContain("shared alignment");
+    expect(policyAnalysisExplanation("greedy_tension").lines[0]).toContain("stance score gap");
+    expect(policyAnalysisExplanation("consensus_first").lines[0]).toContain("shared stance score");
     expect(policyAnalysisExplanation("breadth_first")).toEqual({
       title: "Breadth First traversal",
       lines: ["Traverses the tree level by level, from the root downward."],

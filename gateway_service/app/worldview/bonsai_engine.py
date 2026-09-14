@@ -10,7 +10,10 @@ from typing import Any
 from app.schemas.bonsai import (
     AgentEvaluation,
     AgentId,
-    AgentRuleScore,
+    EvaluationStance,
+    STANCE_ALIGNMENT,
+    EVALUATOR_MAX_TOKENS,
+    EVALUATOR_REASON_MAX_WORDS,
     EvaluationDecision,
     EvaluatorResult,
     GeneratedChildNode,
@@ -28,7 +31,6 @@ from app.worldview.bonsai_prompts import (
     build_evaluator_user_prompt,
     build_generator_system_prompt,
     build_generator_user_prompt,
-    evaluator_rules,
 )
 from app.worldview.bonsai_state import BonsaiStateStore, bonsai_state_store
 from app.worldview.llm_client import generate_text, json_schema_response_format
@@ -81,7 +83,11 @@ class BonsaiEngine:
             raise ValueError("Node has already been expanded")
 
         generator_result = await self._generate_child_nodes(
-            parent_thesis=parent.thesis, depth=parent.depth
+            seed_thesis=next(
+                node.thesis for node in tree.nodes if node.node_id == tree.root_node_id
+            ),
+            parent_thesis=parent.thesis,
+            depth=parent.depth,
         )
         if generator_result.status == "anachronism_error":
             return BonsaiGrowResult(
@@ -142,12 +148,15 @@ class BonsaiEngine:
     async def _generate_child_nodes(
         self,
         *,
+        seed_thesis: str,
         parent_thesis: str,
         depth: int,
     ) -> GeneratorSuccessResult | GeneratorAnachronismResult:
         raw = await self.generator(
             build_generator_system_prompt(),
-            build_generator_user_prompt(parent_thesis=parent_thesis, depth=depth),
+            build_generator_user_prompt(
+                seed_thesis=seed_thesis, parent_thesis=parent_thesis, depth=depth
+            ),
             response_format=json_schema_response_format(
                 GeneratorResultSchema, name="GeneratorResult"
             ),
@@ -175,7 +184,6 @@ class BonsaiEngine:
         )
         if parent is None:
             raise ValueError("Parent node not found")
-
         await asyncio.gather(
             self._evaluate_agent_for_node(
                 session_id=session_id,
@@ -252,11 +260,12 @@ class BonsaiEngine:
             response_format=json_schema_response_format(
                 EvaluatorResult, name="EvaluatorResult"
             ),
-            max_tokens=500,
+            max_tokens=EVALUATOR_MAX_TOKENS,
         )
         evaluation = parse_agent_evaluation(
             agent_id=agent_id,
             raw=raw,
+            candidate_thesis=candidate_thesis,
             corpus_resonance=corpus_resonance,
         )
         self.state_store.set_evaluation(
@@ -285,43 +294,50 @@ def _truncate_words(value: str, *, limit: int) -> str:
     return " ".join(cleaned.split()[:limit])
 
 
+def _normalized_quote(value: str) -> str:
+    return " ".join(value.casefold().split())
+
+
 def parse_agent_evaluation(
     *,
     agent_id: AgentId,
     raw: str,
+    candidate_thesis: str,
     corpus_resonance: float = 0.0,
 ) -> AgentEvaluation:
     result = EvaluatorResult.model_validate(_parse_json_object(raw))
-    expected_rules = evaluator_rules(agent_id)
-    scores_by_rule = {item.rule: item for item in result.rule_scores}
-    if set(scores_by_rule) != set(expected_rules):
-        raise ValueError(f"Evaluator must score each {agent_id} rule exactly once")
-
-    ordered_scores = [
-        AgentRuleScore(
-            rule=rule,
-            score=scores_by_rule[rule].score,
-            reason=_truncate_words(scores_by_rule[rule].reason, limit=15),
+    normalized_basis = _normalized_quote(result.candidate_basis)
+    corrected = result.stance != EvaluationStance.undecided and (
+        not normalized_basis
+        or normalized_basis not in _normalized_quote(candidate_thesis)
+        or len(result.candidate_basis.split()) > 40
+    )
+    stance = EvaluationStance.undecided if corrected else result.stance
+    if corrected:
+        logger.warning(
+            "Evaluator returned an ungrounded stance; treating it as undecided"
         )
-        for rule in expected_rules
-    ]
-    alignment_score = round(
-        sum(item.score for item in ordered_scores) / len(ordered_scores),
-        6,
-    )
-    decision = (
-        EvaluationDecision.prune
-        if any(item.score == -1 for item in ordered_scores)
-        else EvaluationDecision.keep
-    )
-
     return AgentEvaluation(
         agent_id=agent_id,
-        decision=decision,
-        alignment_score=alignment_score,
-        rule_scores=ordered_scores,
+        decision=(
+            EvaluationDecision.prune
+            if stance == EvaluationStance.oppose
+            else EvaluationDecision.keep
+        ),
+        stance=stance,
+        candidate_basis=(
+            result.candidate_basis.strip()
+            if not corrected and normalized_basis in _normalized_quote(candidate_thesis)
+            else ""
+        ),
+        grounding_corrected=corrected,
+        alignment_score=STANCE_ALIGNMENT[stance],
         corpus_resonance=corpus_resonance,
-        reason=_truncate_words(result.reason, limit=15),
+        reason=(
+            "No matching thesis quote supplied; judgment left undecided."
+            if corrected
+            else _truncate_words(result.reason, limit=EVALUATOR_REASON_MAX_WORDS)
+        ),
     )
 
 

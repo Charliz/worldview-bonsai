@@ -8,7 +8,6 @@ if str(ROOT) not in sys.path:
 
 from app.schemas.bonsai import (
     AgentEvaluation,
-    AgentRuleScore,
     EvaluationDecision,
     GeneratedChildNode,
 )
@@ -17,37 +16,19 @@ from app.worldview.bonsai_search import suggest_next_node
 from app.worldview.bonsai_state import BonsaiStateStore
 
 
-AGENT_RULES = {
-    "cambridge": [
-        "Empirical_Verification",
-        "Logical_Sequencing",
-        "Semantic_Precision",
-    ],
-    "heidelberg": [
-        "Systemic_Unity",
-        "Teleological_Purpose",
-        "Anti_Reductionism",
-    ],
-}
-
-
 def evaluation(
-    agent_id: str,
-    scores: tuple[int, int, int],
-    *,
-    resonance: float = 0.5,
+    agent_id: str, stance: str, *, resonance: float = 0.5
 ) -> AgentEvaluation:
-    rule_scores = [
-        AgentRuleScore(rule=rule, score=score, reason=f"{rule} receives score {score}.")
-        for rule, score in zip(AGENT_RULES[agent_id], scores)
-    ]
     return AgentEvaluation(
         agent_id=agent_id,
-        decision=EvaluationDecision.prune if -1 in scores else EvaluationDecision.keep,
-        alignment_score=round(sum(scores) / len(scores), 6),
-        rule_scores=rule_scores,
+        decision=(
+            EvaluationDecision.prune if stance == "oppose" else EvaluationDecision.keep
+        ),
+        stance=stance,
+        candidate_basis="Test claim",
+        alignment_score={"support": 1, "undecided": 0, "oppose": -1}[stance],
         corpus_resonance=resonance,
-        reason="Calculated search test evaluation.",
+        reason="Controlled worldview judgment.",
     )
 
 
@@ -55,7 +36,7 @@ def generated_child(
     *, display_text: str, bm25_keywords: list[str]
 ) -> GeneratedChildNode:
     return GeneratedChildNode(
-        branch_role="mechanism",
+        debate_position="supports",
         new_contribution=f"New reasoning for: {display_text}",
         display_text=display_text,
         bm25_keywords=bm25_keywords,
@@ -97,7 +78,7 @@ class TestBonsaiSearch(unittest.TestCase):
         self.assertEqual(consensus.frontier_size, 2)
         self.assertIsNone(breadth.priority_score)
         self.assertEqual(tension.priority_score, 0.910702)
-        self.assertEqual(consensus.priority_score, 0.525)
+        self.assertEqual(consensus.priority_score, 0.925)
         self.assertEqual(
             [candidate.node_id for candidate in tension.ranked_candidates],
             [children[0], children[1]],
@@ -119,8 +100,8 @@ class TestBonsaiSearch(unittest.TestCase):
         self.assertEqual(tension.components.novelty, 0.942809)
         self.assertEqual(tension.components.corpus_resonance, 0.5)
         assert consensus.components is not None
-        self.assertEqual(consensus.components.average_alignment, 0.333333)
-        self.assertEqual(consensus.components.shared_alignment, 0.333333)
+        self.assertEqual(consensus.components.average_alignment, 1.0)
+        self.assertEqual(consensus.components.shared_alignment, 1.0)
 
     def test_expanded_nodes_leave_the_search_frontier(self) -> None:
         store, tree_id, children = self._evaluated_tree()
@@ -166,16 +147,16 @@ class TestBonsaiSearch(unittest.TestCase):
         )
         descendant_evaluations = [
             (
-                evaluation("cambridge", (0, 0, 0)),
-                evaluation("heidelberg", (0, 0, 0)),
+                evaluation("cambridge", "undecided"),
+                evaluation("heidelberg", "undecided"),
             ),
             (
-                evaluation("cambridge", (1, 1, 1)),
-                evaluation("heidelberg", (0, 0, 0)),
+                evaluation("cambridge", "support"),
+                evaluation("heidelberg", "undecided"),
             ),
             (
-                evaluation("cambridge", (1, 0, 0)),
-                evaluation("heidelberg", (1, -1, 0)),
+                evaluation("cambridge", "support"),
+                evaluation("heidelberg", "oppose"),
             ),
         ]
         for node_id, (cambridge, heidelberg) in zip(
@@ -233,14 +214,14 @@ class TestBonsaiSearch(unittest.TestCase):
             tree_id=tree_id,
             node_id=descendants[0],
             agent_id="cambridge",
-            evaluation=evaluation("cambridge", (-1, 0, 0)),
+            evaluation=evaluation("cambridge", "oppose"),
         )
         store.set_evaluation(
             session_id="s1",
             tree_id=tree_id,
             node_id=descendants[0],
             agent_id="heidelberg",
-            evaluation=evaluation("heidelberg", (1, 0, 0)),
+            evaluation=evaluation("heidelberg", "support"),
         )
         tree = store.get_tree(session_id="s1", tree_id=tree_id)
         assert tree is not None
@@ -321,7 +302,7 @@ class TestBonsaiSearch(unittest.TestCase):
                     tree_id=tree.tree_id,
                     node_id=node_id,
                     agent_id=agent_id,
-                    evaluation=evaluation(agent_id, (1, 1, 0), resonance=0.0),
+                    evaluation=evaluation(agent_id, "support", resonance=0.0),
                 )
         evaluated_tree = store.get_tree(session_id="s1", tree_id=tree.tree_id)
         assert evaluated_tree is not None
@@ -365,16 +346,16 @@ class TestBonsaiSearch(unittest.TestCase):
 
         evaluations = [
             (
-                evaluation("cambridge", (1, 1, 1)),
-                evaluation("heidelberg", (0, 0, 0)),
+                evaluation("cambridge", "support"),
+                evaluation("heidelberg", "undecided"),
             ),
             (
-                evaluation("cambridge", (1, 0, 0)),
-                evaluation("heidelberg", (1, 0, 0)),
+                evaluation("cambridge", "support"),
+                evaluation("heidelberg", "support"),
             ),
             (
-                evaluation("cambridge", (1, 1, 1)),
-                evaluation("heidelberg", (1, -1, 0)),
+                evaluation("cambridge", "support"),
+                evaluation("heidelberg", "oppose"),
             ),
         ]
         for node_id, (cambridge, heidelberg) in zip(children, evaluations):

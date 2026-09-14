@@ -33,10 +33,10 @@ export function AgentEvaluationView({ agentName, evaluation }: AgentEvaluationVi
         <span
           className={[
             "rounded-sm px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.14em]",
-            evaluation.decision === "keep" ? "bg-tree-soft text-tree-dark" : "bg-pruned/20 text-ink/60",
+            evaluation.stance === "support" ? "bg-tree-soft text-tree-dark" : "bg-pruned/20 text-ink/60",
           ].join(" ")}
         >
-          {evaluation.decision}
+          {evaluation.stance}
         </span>
       </div>
       <dl className="mt-3 space-y-2 text-sm leading-6">
@@ -53,17 +53,11 @@ export function AgentEvaluationView({ agentName, evaluation }: AgentEvaluationVi
           <dd className="text-ink/70">{evaluation.reason}</dd>
         </div>
       </dl>
-      <div className="mt-3 divide-y divide-black/10 border-y border-black/10">
-        {evaluation.rule_scores.map((ruleScore) => (
-          <div key={ruleScore.rule} className="py-3">
-            <div className="flex items-start justify-between gap-3">
-              <p className="break-words text-xs font-semibold text-ink">{ruleScore.rule.replaceAll("_", " ")}</p>
-              <span className="shrink-0 text-xs font-semibold text-ink/65">{formatRuleScore(ruleScore.score)}</span>
-            </div>
-            <p className="mt-1 text-xs leading-5 text-ink/60">{ruleScore.reason}</p>
-          </div>
-        ))}
-      </div>
+      {evaluation.candidate_basis ? (
+        <blockquote className="mt-3 border-l-2 border-separator pl-3 text-sm leading-6 text-ink/70">
+          {evaluation.candidate_basis}
+        </blockquote>
+      ) : null}
     </section>
   );
 }
@@ -81,11 +75,4 @@ function formatResonance(value: number | null): string {
     return "Not measured";
   }
   return `${Math.round(value * 100)}%`;
-}
-
-function formatRuleScore(value: -1 | 0 | 1): string {
-  if (value > 0) {
-    return "+1";
-  }
-  return String(value);
 }

@@ -10,7 +10,6 @@ if str(ROOT) not in sys.path:
 
 from app.schemas.bonsai import (
     AgentEvaluation,
-    AgentRuleScore,
     EvaluationDecision,
     GeneratedChildNode,
     GeneratorStatus,
@@ -27,32 +26,19 @@ from app.worldview.bonsai_experiment_state import BonsaiExperimentStateStore
 from app.worldview.bonsai_state import BonsaiStateStore
 
 
-AGENT_RULES = {
-    "cambridge": [
-        "Empirical_Verification",
-        "Logical_Sequencing",
-        "Semantic_Precision",
-    ],
-    "heidelberg": [
-        "Systemic_Unity",
-        "Teleological_Purpose",
-        "Anti_Reductionism",
-    ],
-}
-
-
-def evaluation(agent_id: str, scores: tuple[int, int, int]) -> AgentEvaluation:
-    rule_scores = [
-        AgentRuleScore(rule=rule, score=score, reason=f"{rule} receives score {score}.")
-        for rule, score in zip(AGENT_RULES[agent_id], scores)
-    ]
+def evaluation(
+    agent_id: str, stance: str, *, resonance: float = 0.5
+) -> AgentEvaluation:
     return AgentEvaluation(
         agent_id=agent_id,
-        decision=EvaluationDecision.prune if -1 in scores else EvaluationDecision.keep,
-        alignment_score=round(sum(scores) / len(scores), 6),
-        rule_scores=rule_scores,
+        decision=(
+            EvaluationDecision.prune if stance == "oppose" else EvaluationDecision.keep
+        ),
+        stance=stance,
+        candidate_basis="Test claim",
+        alignment_score={"support": 1, "undecided": 0, "oppose": -1}[stance],
         corpus_resonance=0.5,
-        reason="Controlled experiment evaluation.",
+        reason="Controlled worldview judgment.",
     )
 
 
@@ -87,7 +73,7 @@ class FakeExperimentEngine:
         call_number = len(self.grow_calls)
         children = [
             GeneratedChildNode(
-                branch_role=("mechanism", "consequence", "countercondition")[index - 1],
+                debate_position=("supports", "challenges", "qualifies")[index - 1],
                 new_contribution=f"Branch {call_number}.{index} adds a distinct idea.",
                 display_text=f"Branch {call_number}.{index} develops historical education.",
                 bm25_keywords=[
@@ -134,7 +120,7 @@ class FakeExperimentEngine:
                 agent_id="cambridge",
                 evaluation=evaluation(
                     "cambridge",
-                    (-1, 0, 0) if should_prune else (1, 0, 1),
+                    "oppose" if should_prune else "support",
                 ),
             )
             self.tree_store.set_evaluation(
@@ -142,7 +128,7 @@ class FakeExperimentEngine:
                 tree_id=tree_id,
                 node_id=node_id,
                 agent_id="heidelberg",
-                evaluation=evaluation("heidelberg", (1, 0, 1)),
+                evaluation=evaluation("heidelberg", "support"),
             )
         self.tree_store.mark_evaluation_complete(session_id=session_id, tree_id=tree_id)
 

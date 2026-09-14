@@ -186,7 +186,7 @@ export function policyAnalysisExplanation(
     return {
       title: `${searchPolicyName(policy)} score`,
       lines: [
-        `${formatWeight(POLICY_SCORE_WEIGHTS.primary)} × shared alignment`,
+        `${formatWeight(POLICY_SCORE_WEIGHTS.primary)} × shared stance score`,
         `+ ${formatWeight(POLICY_SCORE_WEIGHTS.novelty)} × Branch Novelty`,
         `+ ${formatWeight(POLICY_SCORE_WEIGHTS.corpusResonance)} × corpus resonance`,
       ],
@@ -196,7 +196,7 @@ export function policyAnalysisExplanation(
   return {
     title: `${searchPolicyName(policy)} score`,
     lines: [
-      `${formatWeight(POLICY_SCORE_WEIGHTS.primary)} × alignment gap`,
+      `${formatWeight(POLICY_SCORE_WEIGHTS.primary)} × stance score gap`,
       `+ ${formatWeight(POLICY_SCORE_WEIGHTS.novelty)} × Branch Novelty`,
       `+ ${formatWeight(POLICY_SCORE_WEIGHTS.corpusResonance)} × corpus resonance`,
     ],

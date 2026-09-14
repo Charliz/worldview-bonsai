@@ -272,7 +272,7 @@ class TestBonsaiBenchmark(unittest.TestCase):
         self.assertEqual(summary["failed_run_count"], 0)
         self.assertEqual(summary["incomplete_run_count"], 1)
 
-    def test_rule_distributions_pool_completed_evaluations_and_include_leaves(
+    def test_stance_distributions_pool_completed_evaluations_and_include_leaves(
         self,
     ) -> None:
         def node(score: int, *, root: bool = False, skipped: bool = False) -> dict:
@@ -284,7 +284,8 @@ class TestBonsaiBenchmark(unittest.TestCase):
                         "decision": (
                             "skipped" if skipped else "prune" if score == -1 else "keep"
                         ),
-                        "rule_scores": [{"rule": "Semantic_Precision", "score": score}],
+                        "stance": {-1: "oppose", 0: "undecided", 1: "support"}[score],
+                        "grounding_corrected": score == 0,
                     },
                     "heidelberg": None,
                 },
@@ -313,33 +314,33 @@ class TestBonsaiBenchmark(unittest.TestCase):
             runs.append({**runs[0], "status": status, "tree": {"nodes": [node(-1)]}})
 
         result = benchmark.aggregate_results(runs)["tension_first"][
-            "rule_score_distributions"
+            "stance_distributions"
         ]
         self.assertEqual(
-            result["cambridge"]["Semantic_Precision"],
+            result["cambridge"],
             {
                 "sample_count": 4,
-                "counts": {"-1": 1, "0": 1, "1": 2},
-                "percentages": {"-1": 25.0, "0": 25.0, "1": 50.0},
+                "counts": {"oppose": 1, "undecided": 1, "support": 2},
+                "grounding_corrections": 1,
             },
         )
-        self.assertEqual(result["heidelberg"], {})
+        self.assertEqual(result["heidelberg"]["sample_count"], 0)
         by_seed = benchmark.aggregate_results_by_seed_and_policy(runs)
         self.assertEqual(
-            by_seed["second"]["tension_first"]["rule_score_distributions"]["cambridge"][
-                "Semantic_Precision"
-            ]["counts"],
-            {"-1": 0, "0": 0, "1": 1},
+            by_seed["second"]["tension_first"]["stance_distributions"]["cambridge"][
+                "counts"
+            ],
+            {"oppose": 0, "undecided": 0, "support": 1},
         )
 
-    def test_rule_distributions_do_not_invent_scores_for_missing_trees(self) -> None:
+    def test_stance_distributions_do_not_invent_scores_for_missing_trees(self) -> None:
         run = completed_run(
             policy="breadth_first", tension=0.0, stop_reason="budget_exhausted"
         )
         result = benchmark.aggregate_results([run])["breadth_first"][
-            "rule_score_distributions"
+            "stance_distributions"
         ]
-        self.assertEqual(result, {"cambridge": {}, "heidelberg": {}})
+        self.assertTrue(all(values["sample_count"] == 0 for values in result.values()))
 
     def test_metadata_records_content_fingerprints(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:

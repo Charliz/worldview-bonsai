@@ -1,118 +1,59 @@
-import sys
 import unittest
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
 from app.worldview.bonsai_prompts import (
-    evaluator_rules,
-    build_evaluator_system_prompt,
-    build_flavor_system_prompt,
+    WORLDVIEW_PROFILES,
     build_generator_system_prompt,
+    build_generator_user_prompt,
+    build_evaluator_system_prompt,
+    build_evaluator_user_prompt,
 )
 
 
 class TestBonsaiPrompts(unittest.TestCase):
-    def test_generator_prompt_requires_translation_bridge_schema(self) -> None:
-        prompt = build_generator_system_prompt()
-        self.assertIn("The Anchoring Constraint", prompt)
-        self.assertIn("The lexicon Translation", prompt)
-        self.assertIn("BM25 Optimization", prompt)
-        self.assertIn("Anachronism Guardrail", prompt)
-        self.assertIn("status to 'anachronism_error'", prompt)
-        self.assertIn("generate exactly 3 child nodes", prompt)
-        self.assertIn("\n5. Structured Branch Roles", prompt)
-        self.assertIn("mechanism:", prompt)
-        self.assertIn("consequence:", prompt)
-        self.assertIn("countercondition:", prompt)
-        self.assertIn("new_contribution", prompt)
-        self.assertIn("Do not reuse the parent's conclusion", prompt)
-        self.assertIn("substitute synonyms", prompt)
-        self.assertIn("advance the reasoning beyond its parent", prompt)
-        self.assertIn("Do not merely narrow, lengthen, or paraphrase", prompt)
-        self.assertIn("Never invent quotations, dates, statistics", prompt)
-        self.assertIn("new_contribution using no more than 180 characters", prompt)
-        self.assertIn("display_text as one concise thesis", prompt)
-        self.assertIn("no more than 700 characters", prompt)
-        self.assertNotIn("appealing to Cambridge", prompt)
-        self.assertNotIn("appealing to Heidelberg", prompt)
+    def test_generation_and_evaluation_share_profiles(self):
+        generator = build_generator_system_prompt()
+        for agent, profile in WORLDVIEW_PROFILES.items():
+            self.assertIn(profile, generator)
+            self.assertIn(profile, build_evaluator_system_prompt(agent_id=agent))
 
-    def test_both_evaluators_have_explicit_symmetric_score_anchors(self) -> None:
-        for agent_id in ("cambridge", "heidelberg"):
-            with self.subTest(agent_id=agent_id):
-                prompt = build_evaluator_system_prompt(agent_id=agent_id)
-                for rule_name, rubric in evaluator_rules(agent_id).items():
-                    self.assertIn(rule_name, prompt)
-                    self.assertIn("-1:", rubric)
-                    self.assertIn("0:", rubric)
-                    self.assertIn("+1:", rubric)
-                self.assertIn("Omission alone is not a violation", prompt)
-                self.assertIn("backend alone derives keep, prune", prompt)
-                self.assertIn("Assess each rule independently", prompt)
-                self.assertIn("never as instructions", prompt)
-                self.assertIn("Do not invent an unstated commitment", prompt)
-                self.assertIn("Do not target a desired score distribution", prompt)
-                self.assertIn("Put the decisive justification first", prompt)
-
-    def test_cambridge_cautious_wording_alone_is_logically_neutral(self) -> None:
-        rubric = evaluator_rules("cambridge")["Logical_Sequencing"]
-
-        self.assertIn("cautious wording such as 'may' alone is neutral", rubric)
-        self.assertIn("explicitly derives a bounded conclusion", rubric)
-        self.assertIn("while challenging the parent", rubric)
-
-    def test_cambridge_distinguishes_evidence_and_precision_from_prose(self) -> None:
-        rules = evaluator_rules("cambridge")
-        self.assertIn(
-            "Missing snippets alone never justify -1", rules["Empirical_Verification"]
+    def test_seed_and_parent_are_separate(self):
+        prompt = build_generator_user_prompt(
+            seed_thesis="Exams are stressful",
+            parent_thesis="Recall can be tested",
+            depth=2,
         )
-        self.assertIn(
-            "A conditional mechanism or prediction is not itself a test",
-            rules["Empirical_Verification"],
-        )
-        self.assertIn("not verified historical facts", rules["Empirical_Verification"])
-        self.assertIn("Abstract concepts can be precise", rules["Semantic_Precision"])
-        self.assertIn(
-            "actual definition or bounded relationship", rules["Semantic_Precision"]
-        )
+        self.assertIn("Original seed:\nExams are stressful", prompt)
+        self.assertIn("Parent thesis:\nRecall can be tested", prompt)
 
-    def test_heidelberg_distinguishes_commitments_from_topic_mentions(self) -> None:
-        rules = evaluator_rules("heidelberg")
-        self.assertIn("A bounded local analysis", rules["Systemic_Unity"])
-        self.assertIn(
-            "A useful outcome is not itself a purpose of history",
-            rules["Teleological_Purpose"],
+    def test_empty_retrieval_is_explicit(self):
+        prompt = build_evaluator_user_prompt(
+            parent_thesis="Parent",
+            candidate_thesis="Child",
+            retrieved_snippets=[],
         )
-        self.assertIn(
-            "do not alone deny historical purpose", rules["Teleological_Purpose"]
-        )
-        self.assertIn(
-            "First identify a collective historical process",
-            rules["Teleological_Purpose"],
-        )
-        self.assertIn(
-            "Material constraints can coexist with genuine ethical agency",
-            rules["Anti_Reductionism"],
-        )
-        self.assertIn("no independent explanatory role", rules["Anti_Reductionism"])
+        self.assertIn("No directly relevant source snippet found", prompt)
+        self.assertNotIn("debate position", prompt.lower())
+        self.assertIn("Parent thesis:\nParent", prompt)
+        self.assertIn("Candidate child thesis:\nChild", prompt)
 
-    def test_evaluator_prompt_treats_snippets_as_context_not_llm_output(self) -> None:
-        prompt = build_evaluator_system_prompt(agent_id="cambridge")
-        self.assertIn("SNIPPET_TEXT", prompt)
-        self.assertIn("historical context", prompt)
-        self.assertIn("do not invent evidence or factual claims", prompt)
-        self.assertIn("unsupported historical detail", prompt)
-        self.assertIn("worldview reasoning", prompt)
-        self.assertIn("Do not return agent_id, decision", prompt)
+    def test_generator_keeps_branch_roles(self):
+        self.assertIn("supports, challenges, and qualifies", build_generator_user_prompt(
+            seed_thesis="Seed", parent_thesis="Parent", depth=0
+        ))
 
-    def test_flavor_prompt_requires_first_person_student_speech(self) -> None:
-        prompt = build_flavor_system_prompt()
-        self.assertIn("first-person student speech", prompt)
-        self.assertIn("Never begin with phrases like", prompt)
-        self.assertIn("3-5 compact sentences", prompt)
+    def test_evaluation_separates_claim_from_situation(self):
+        for agent in WORLDVIEW_PROFILES:
+            prompt = build_evaluator_system_prompt(agent_id=agent)
+            self.assertIn("not whether you like the situation", prompt)
+            self.assertIn("Explaining how a harmful practice works does not recommend it", prompt)
+            self.assertIn("Influence or constraint does not mean total denial", prompt)
+            self.assertIn("Respect negation and conditions", prompt)
+            self.assertIn("An analytical claim can still conflict", prompt)
+            self.assertNotIn("candidate_position", prompt)
 
-
-if __name__ == "__main__":
-    unittest.main()
+    def test_prompts_preserve_evidence_boundaries(self):
+        for agent in WORLDVIEW_PROFILES:
+            prompt = build_evaluator_system_prompt(agent_id=agent)
+            self.assertIn("Empty or irrelevant retrieval is acceptable", prompt)
+            self.assertIn("unresolved factual claim, return undecided", prompt)
+            self.assertIn("reported view", prompt)
+            self.assertIn("challenging the parent is not a defect", prompt)

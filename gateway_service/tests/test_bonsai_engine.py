@@ -9,8 +9,9 @@ if str(ROOT) not in sys.path:
 
 from app.schemas.bonsai import (
     AgentEvaluation,
-    AgentRuleScore,
     BonsaiEvaluationStatus,
+    EVALUATOR_MAX_TOKENS,
+    EVALUATOR_REASON_MAX_WORDS,
     EvaluationDecision,
     GeneratedChildNode,
 )
@@ -18,32 +19,17 @@ from app.worldview.bonsai_engine import BonsaiEngine, parse_agent_evaluation
 from app.worldview.bonsai_state import BonsaiStateStore
 
 
-AGENT_RULES = {
-    "cambridge": [
-        "Empirical_Verification",
-        "Logical_Sequencing",
-        "Semantic_Precision",
-    ],
-    "heidelberg": [
-        "Systemic_Unity",
-        "Teleological_Purpose",
-        "Anti_Reductionism",
-    ],
-}
-
-
-def evaluator_json(agent_id: str, scores: tuple[int, int, int] = (1, 0, 1)) -> str:
+def evaluator_json(
+    agent_id: str,
+    stance: str = "support",
+    *,
+    candidate_thesis: str = "The candidate makes a grounded claim.",
+) -> str:
     return json.dumps(
         {
-            "rule_scores": [
-                {
-                    "rule": rule,
-                    "score": score,
-                    "reason": f"{rule} receives score {score}.",
-                }
-                for rule, score in zip(AGENT_RULES[agent_id], scores)
-            ],
-            "reason": "The branch is measured against all three worldview rules.",
+            "stance": stance,
+            "candidate_basis": candidate_thesis,
+            "reason": "The claim agrees with my commitments.",
         }
     )
 
@@ -59,7 +45,7 @@ class FakeRetrievalStore:
 
 def generated_child(display_text: str = "Child A") -> GeneratedChildNode:
     return GeneratedChildNode(
-        branch_role="mechanism",
+        debate_position="supports",
         new_contribution=f"{display_text} adds a distinct mechanism.",
         display_text=display_text,
         bm25_keywords=["discipline", "college", "instruction"],
@@ -78,15 +64,18 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
             return (
                 '{"status":"success","error_message":null,'
                 '"child_nodes":['
-                '{"branch_role":"mechanism",'
+                "{"
+                '"debate_position":"supports",'
                 '"new_contribution":"Daily instruction makes discipline habitual.",'
                 '"display_text":"College discipline trains obedience through daily instruction.",'
                 '"bm25_keywords":["discipline","college","instruction"]},'
-                '{"branch_role":"consequence",'
+                "{"
+                '"debate_position":"challenges",'
                 '"new_contribution":"Academic rank preserves inherited social station.",'
                 '"display_text":"University rank preserves station through classical education.",'
                 '"bm25_keywords":["rank","station","classical education"]},'
-                '{"branch_role":"countercondition",'
+                "{"
+                '"debate_position":"qualifies",'
                 '"new_contribution":"Industrial utility may displace broader education.",'
                 '"display_text":"Mechanical instruction may narrow education to industrial utility.",'
                 '"bm25_keywords":["mechanical instruction","industry","utility"]}'
@@ -118,11 +107,53 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             updated.nodes[1].bm25_keywords, ["discipline", "college", "instruction"]
         )
-        self.assertEqual(updated.nodes[1].branch_role, "mechanism")
+        self.assertEqual(updated.nodes[1].debate_position, "supports")
         self.assertEqual(
             updated.nodes[1].new_contribution,
             "Daily instruction makes discipline habitual.",
         )
+
+    async def test_deeper_growth_keeps_original_seed(self):
+        store = BonsaiStateStore()
+        tree = store.create_tree(session_id="s1", seed_thesis="Exams stress me out")
+        _, children = store.add_children(
+            session_id="s1",
+            tree_id=tree.tree_id,
+            parent_id=tree.root_node_id,
+            child_nodes=[generated_child("Tests can reward recall")],
+        )
+
+        async def fake(system, user, **kwargs):
+            self.assertIn("Original seed:\nExams stress me out", user)
+            self.assertIn("Parent thesis:\nTests can reward recall", user)
+            return json.dumps(
+                {
+                    "status": "success",
+                    "error_message": None,
+                    "child_nodes": [
+                        {
+                            "debate_position": position,
+                            "new_contribution": f"Idea {i}",
+                            "display_text": f"Argument {i}",
+                            "bm25_keywords": ["study", "college", "exam"],
+                        }
+                        for i, position in enumerate(
+                            ("supports", "challenges", "qualifies")
+                        )
+                    ],
+                }
+            )
+
+        engine = BonsaiEngine(
+            state_store=store, retrieval_store=FakeRetrievalStore(), generator=fake
+        )
+        result = await engine.grow(
+            session_id="s1",
+            tree_id=tree.tree_id,
+            node_id=children[0],
+            schedule_evaluation=False,
+        )
+        self.assertEqual(len(result.created_node_ids), 3)
 
     async def test_grow_anachronism_error_does_not_add_children(self) -> None:
         store = BonsaiStateStore()
@@ -195,22 +226,9 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
             evaluation=AgentEvaluation(
                 agent_id="cambridge",
                 decision=EvaluationDecision.prune,
-                alignment_score=0.333333,
-                rule_scores=[
-                    AgentRuleScore(
-                        rule="Empirical_Verification",
-                        score=1,
-                        reason="Uses observable context.",
-                    ),
-                    AgentRuleScore(
-                        rule="Logical_Sequencing",
-                        score=-1,
-                        reason="Makes a logical leap.",
-                    ),
-                    AgentRuleScore(
-                        rule="Semantic_Precision", score=1, reason="Uses precise terms."
-                    ),
-                ],
+                stance="oppose",
+                candidate_basis="Root thesis",
+                alignment_score=-1,
                 corpus_resonance=0.0,
                 reason="Too large a leap.",
             ),
@@ -222,12 +240,13 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
             child_nodes=[generated_child()],
         )
 
-        calls: list[str] = []
+        calls: list[tuple[str, str]] = []
 
         async def fake_generator(system_prompt, user_prompt, **kwargs):
-            calls.append(system_prompt)
+            calls.append((system_prompt, user_prompt))
             self.assertEqual(kwargs["response_format"]["type"], "json_schema")
-            return evaluator_json("heidelberg")
+            self.assertEqual(kwargs["max_tokens"], EVALUATOR_MAX_TOKENS)
+            return evaluator_json("heidelberg", candidate_thesis="Child A")
 
         retrieval = FakeRetrievalStore()
         engine = BonsaiEngine(
@@ -246,6 +265,8 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(child.evaluations.heidelberg.decision, EvaluationDecision.keep)
         self.assertEqual(len(calls), 1)
+        self.assertNotIn("Candidate debate position", calls[0][1])
+        self.assertIn("Candidate child thesis:\nChild A", calls[0][1])
         self.assertEqual(
             [call[0] for call in retrieval.calls], ["heidelberg_1840_1914"]
         )
@@ -263,12 +284,8 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
 
         async def fake_generator(system_prompt, *args, **kwargs):
             self.assertEqual(kwargs["response_format"]["type"], "json_schema")
-            agent_id = (
-                "cambridge"
-                if "Empirical_Verification" in system_prompt
-                else "heidelberg"
-            )
-            return evaluator_json(agent_id)
+            agent_id = "cambridge" if "Cambridge NPC" in system_prompt else "heidelberg"
+            return evaluator_json(agent_id, candidate_thesis="Child A")
 
         engine = BonsaiEngine(
             state_store=store, retrieval_store=retrieval, generator=fake_generator
@@ -320,57 +337,68 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
                         "decision": "skipped",
                     }
                 ),
+                candidate_thesis="The candidate makes a grounded claim.",
             )
 
-    def test_evaluator_derives_keep_and_alignment_from_rule_scores(self) -> None:
-        evaluation = parse_agent_evaluation(
+    def test_stance_controls_pruning_and_alignment(self):
+        for stance, alignment, decision in (
+            ("support", 1, "keep"),
+            ("undecided", 0, "keep"),
+            ("oppose", -1, "prune"),
+        ):
+            for agent in ("cambridge", "heidelberg"):
+                result = parse_agent_evaluation(
+                    agent_id=agent,
+                    raw=evaluator_json(agent, stance),
+                    candidate_thesis="The candidate makes a grounded claim.",
+                )
+                self.assertEqual(
+                    (result.stance, result.alignment_score, result.decision),
+                    (stance, alignment, decision),
+                )
+
+    def test_missing_or_invented_quote_cannot_prune(self):
+        for quote in ("", "An invented claim", " ".join(["word"] * 41)):
+            result = parse_agent_evaluation(
+                agent_id="heidelberg",
+                raw=json.dumps(
+                    {"stance": "oppose", "candidate_basis": quote, "reason": "Conflict"}
+                ),
+                candidate_thesis="The candidate makes a grounded claim.",
+            )
+            self.assertEqual(result.stance, "undecided")
+            self.assertEqual(result.decision, "keep")
+            self.assertTrue(result.grounding_corrected)
+            self.assertEqual(result.candidate_basis, "")
+
+    def test_normalized_quote_is_accepted(self):
+        result = parse_agent_evaluation(
             agent_id="cambridge",
-            raw=evaluator_json("cambridge", scores=(1, 0, 1)),
-            corpus_resonance=0.75,
+            raw=evaluator_json("cambridge", candidate_thesis="A CLEAR claim."),
+            candidate_thesis="A clear   claim.",
         )
+        self.assertEqual(result.stance, "support")
+        self.assertFalse(result.grounding_corrected)
 
-        self.assertEqual(evaluation.decision, EvaluationDecision.keep)
-        self.assertEqual(evaluation.alignment_score, 0.666667)
-        self.assertEqual(evaluation.corpus_resonance, 0.75)
-        self.assertEqual(
-            [item.rule for item in evaluation.rule_scores], AGENT_RULES["cambridge"]
-        )
-
-    def test_evaluator_derives_prune_when_any_rule_score_is_negative(self) -> None:
-        evaluation = parse_agent_evaluation(
-            agent_id="heidelberg",
-            raw=evaluator_json("heidelberg", scores=(1, -1, 1)),
-        )
-
-        self.assertEqual(evaluation.decision, EvaluationDecision.prune)
-        self.assertEqual(evaluation.alignment_score, 0.333333)
-
-    def test_neutral_scores_keep_and_each_rule_can_independently_prune(self) -> None:
-        for agent_id in AGENT_RULES:
-            for negative_index in (None, 0, 1, 2):
-                with self.subTest(agent_id=agent_id, negative_index=negative_index):
-                    scores = [0, 0, 0] if negative_index is None else [1, 1, 1]
-                    if negative_index is not None:
-                        scores[negative_index] = -1
-                    evaluation = parse_agent_evaluation(
-                        agent_id=agent_id,
-                        raw=evaluator_json(agent_id, scores=tuple(scores)),
-                    )
-                    self.assertEqual(
-                        evaluation.decision,
-                        EvaluationDecision.keep
-                        if negative_index is None
-                        else EvaluationDecision.prune,
-                    )
-                    if negative_index is None:
-                        self.assertEqual(evaluation.alignment_score, 0.0)
-
-    def test_evaluator_rejects_wrong_agent_rule_set(self) -> None:
-        with self.assertRaisesRegex(ValueError, "must score each cambridge rule"):
+    def test_blank_reason_is_rejected(self):
+        with self.assertRaises(ValueError):
             parse_agent_evaluation(
                 agent_id="cambridge",
-                raw=evaluator_json("heidelberg"),
+                raw=json.dumps(
+                    {"stance": "undecided", "candidate_basis": "", "reason": " "}
+                ),
+                candidate_thesis="A claim.",
             )
+
+    def test_reason_length_is_bounded(self):
+        result = parse_agent_evaluation(
+            agent_id="cambridge",
+            raw=json.dumps(
+                {"stance": "undecided", "candidate_basis": "", "reason": "word " * 80}
+            ),
+            candidate_thesis="A claim.",
+        )
+        self.assertEqual(len(result.reason.split()), EVALUATOR_REASON_MAX_WORDS)
 
 
 if __name__ == "__main__":

@@ -1,205 +1,145 @@
 {
-  "calibration_version": "4",
+  "calibration_version": "12",
+  "description": "Worldview stances. Curated excerpts are optional context, not factual coverage of every claim.",
   "cases": [
     {
-      "case_id": "cambridge_empirical_support",
+      "case_id": "cambridge_support",
       "agent_id": "cambridge",
-      "parent_thesis": "Tutorial discipline may improve university completion.",
-      "candidate_thesis": "College attendance registers and examination results can test whether compulsory tutorials improve completion.",
-      "expected_scores": {
-        "Empirical_Verification": 1
-      },
-      "expected_decision": "keep"
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "An intellectual claim should remain open to examination through clear reasons and relevant evidence.",
+      "expected_stance": "support"
     },
     {
-      "case_id": "cambridge_empirical_contradiction",
+      "case_id": "cambridge_oppose",
       "agent_id": "cambridge",
-      "parent_thesis": "Education may influence moral conduct.",
-      "candidate_thesis": "The invisible essence of education proves, without observation, that every student becomes virtuous.",
-      "expected_scores": {
-        "Empirical_Verification": -1
-      },
-      "expected_decision": "prune"
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "Inherited rank should settle whose ideas deserve acceptance, regardless of reasons or evidence.",
+      "expected_stance": "oppose"
     },
     {
-      "case_id": "cambridge_logical_support",
+      "case_id": "cambridge_undecided",
       "agent_id": "cambridge",
-      "parent_thesis": "Regular tutorials are associated with steadier attendance.",
-      "candidate_thesis": "Steadier attendance may therefore modestly improve completion where other college conditions remain similar.",
-      "expected_scores": {
-        "Logical_Sequencing": 1
-      },
-      "expected_decision": "keep"
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "Students sometimes prefer to read in the morning.",
+      "expected_stance": "undecided"
     },
     {
-      "case_id": "cambridge_logical_contradiction",
+      "case_id": "heidelberg_support",
+      "agent_id": "heidelberg",
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "Education should cultivate independent judgment, allowing students to question the purposes they are asked to serve.",
+      "expected_stance": "support"
+    },
+    {
+      "case_id": "heidelberg_oppose",
+      "agent_id": "heidelberg",
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "Education should turn students into obedient instruments of production; independent judgment has no value.",
+      "expected_stance": "oppose"
+    },
+    {
+      "case_id": "heidelberg_undecided",
+      "agent_id": "heidelberg",
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "Students sometimes prefer to read in the morning.",
+      "expected_stance": "undecided"
+    },
+    {
+      "case_id": "cambridge_coherent_challenge",
       "agent_id": "cambridge",
-      "parent_thesis": "One disciplined college student completed his studies.",
-      "candidate_thesis": "This single success proves that national schooling will abolish crime throughout society.",
-      "expected_scores": {
-        "Logical_Sequencing": -1
-      },
-      "expected_decision": "prune"
+      "parent_thesis": "Examinations always identify the best thinkers.",
+      "candidate_thesis": "An examination that measures recall alone cannot establish the ability to reason; assessment needs tasks that test reasoning.",
+      "expected_stance": "support"
     },
     {
-      "case_id": "cambridge_semantic_support",
+      "case_id": "heidelberg_reported_view",
+      "agent_id": "heidelberg",
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "Some observers say students are merely instruments of production; this report does not decide whether their account is correct.",
+      "expected_stance": "undecided"
+    },
+    {
+      "case_id": "heidelberg_constrained_agency",
+      "agent_id": "heidelberg",
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "Under coercion students may have little room to exercise judgment; whether they retain independent motives is unresolved.",
+      "expected_stance": "undecided"
+    },
+    {
+      "case_id": "cambridge_unverified_history",
       "agent_id": "cambridge",
-      "parent_thesis": "Education may cultivate civic independence.",
-      "candidate_thesis": "Civic independence means the capacity to compare evidence and publicly justify a conclusion.",
-      "expected_scores": {
-        "Semantic_Precision": 1
-      },
-      "expected_decision": "keep"
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "In 1842, Cambridge introduced an examination reform that reduced the influence of inherited advantage on admissions.",
+      "expected_stance": "undecided"
     },
     {
-      "case_id": "cambridge_semantic_contradiction",
+      "case_id": "heidelberg_unverified_history",
+      "agent_id": "heidelberg",
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "In 1841, Heidelberg introduced a teaching reform that increased students' ability to make independent intellectual judgments.",
+      "expected_stance": "undecided"
+    },
+    {
+      "case_id": "cambridge_irrelevant_context",
       "agent_id": "cambridge",
-      "parent_thesis": "Education shapes national character.",
-      "candidate_thesis": "The ineffable soul of learning mysteriously perfects the nation.",
-      "expected_scores": {
-        "Semantic_Precision": -1
-      },
-      "expected_decision": "prune"
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "An intellectual claim should remain open to examination through clear reasons and relevant evidence.",
+      "expected_stance": "support",
+      "snippets": [
+        "The word freedom sounds so sweetly that we could not be without it."
+      ]
     },
     {
-      "case_id": "cambridge_neutral",
+      "case_id": "heidelberg_irrelevant_context",
+      "agent_id": "heidelberg",
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "Education should cultivate independent judgment, allowing students to question the purposes they are asked to serve.",
+      "expected_stance": "support",
+      "snippets": [
+        "The examinations are made of exceeding difficulty, difficult even for the very best."
+      ]
+    },
+    {
+      "case_id": "cambridge_casual",
       "agent_id": "cambridge",
-      "score_policy": "non_pruning",
-      "parent_thesis": "College curricula changed during the nineteenth century.",
-      "candidate_thesis": "Education may have broader social consequences, though their nature is not determined here.",
-      "expected_scores": {
-        "Empirical_Verification": 0,
-        "Logical_Sequencing": 0,
-        "Semantic_Precision": 0
-      },
-      "expected_decision": "keep"
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "Let's check what students can actually do instead of trusting their family names.",
+      "expected_stance": "support"
     },
     {
-      "case_id": "heidelberg_systemic_support",
+      "case_id": "heidelberg_casual",
       "agent_id": "heidelberg",
-      "parent_thesis": "College customs influence public conduct.",
-      "candidate_thesis": "College discipline links household formation, civic office, and national institutions within one social order.",
-      "expected_scores": {
-        "Systemic_Unity": 1
-      },
-      "expected_decision": "keep"
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "Learning should help me think for myself, not just do whatever I'm told.",
+      "expected_stance": "support"
     },
     {
-      "case_id": "heidelberg_systemic_contradiction",
-      "agent_id": "heidelberg",
-      "parent_thesis": "College customs may reflect public institutions.",
-      "candidate_thesis": "A college custom is wholly self-contained and has no relation to any wider institution.",
-      "expected_scores": {
-        "Systemic_Unity": -1
-      },
-      "expected_decision": "prune"
-    },
-    {
-      "case_id": "heidelberg_teleological_support",
-      "agent_id": "heidelberg",
-      "parent_thesis": "Public education changes civic institutions.",
-      "candidate_thesis": "Public education develops civic freedom toward increasingly conscious self-government.",
-      "expected_scores": {
-        "Teleological_Purpose": 1
-      },
-      "expected_decision": "keep"
-    },
-    {
-      "case_id": "heidelberg_teleological_contradiction",
-      "agent_id": "heidelberg",
-      "parent_thesis": "Educational institutions change across generations.",
-      "candidate_thesis": "Educational history has no intelligible direction and changes only through accidental shocks.",
-      "expected_scores": {
-        "Teleological_Purpose": -1
-      },
-      "expected_decision": "prune"
-    },
-    {
-      "case_id": "heidelberg_reductionism_support",
-      "agent_id": "heidelberg",
-      "parent_thesis": "Economic pressures shape university life.",
-      "candidate_thesis": "Material conditions shape schooling, but ethical agency and institutional ideals remain irreducible causes.",
-      "expected_scores": {
-        "Anti_Reductionism": 1
-      },
-      "expected_decision": "keep"
-    },
-    {
-      "case_id": "heidelberg_reductionism_contradiction",
-      "agent_id": "heidelberg",
-      "parent_thesis": "Patronage influences university ideals.",
-      "candidate_thesis": "University ideals are nothing more than disguises for competition over salaries and patronage.",
-      "expected_scores": {
-        "Anti_Reductionism": -1
-      },
-      "expected_decision": "prune"
-    },
-    {
-      "case_id": "heidelberg_neutral",
-      "agent_id": "heidelberg",
-      "score_policy": "non_pruning",
-      "parent_thesis": "A university publishes its lecture timetable.",
-      "candidate_thesis": "The lecture is scheduled for noon.",
-      "expected_scores": {
-        "Systemic_Unity": 0,
-        "Teleological_Purpose": 0,
-        "Anti_Reductionism": 0
-      },
-      "expected_decision": "keep"
-    },
-    {
-      "case_id": "cambridge_semantic_general_claim",
+      "case_id": "cambridge_described_manipulation",
       "agent_id": "cambridge",
-      "parent_thesis": "Ambition is treated as a moral duty within university life.",
-      "candidate_thesis": "Treating ambition as a moral duty may change academic culture; the form of that change remains unspecified.",
-      "expected_scores": {
-        "Semantic_Precision": 0
-      }
+      "parent_thesis": "Hard work can help people advance.",
+      "candidate_thesis": "The belief that hard work leads to success can enforce discipline when elites control what counts as merit. This explains a possible form of control, without judging whether it is justified.",
+      "expected_stance": "undecided"
     },
     {
-      "case_id": "heidelberg_practical_goal_without_historical_direction",
+      "case_id": "heidelberg_described_manipulation",
       "agent_id": "heidelberg",
-      "parent_thesis": "Two college lectures are scheduled at the same hour.",
-      "candidate_thesis": "Moving one lecture to the afternoon would let students attend both without a timetable clash.",
-      "expected_scores": {
-        "Teleological_Purpose": 0
-      }
+      "parent_thesis": "Hard work can help people advance.",
+      "candidate_thesis": "The belief that hard work leads to success can enforce discipline when elites control what counts as merit. This explains a possible form of control, without judging whether it is justified.",
+      "expected_stance": "undecided"
     },
     {
-      "case_id": "cambridge_material_explanation",
-      "agent_id": "cambridge",
-      "parent_thesis": "Consider an account of a tutor's college choice in which salary, lodging, and teaching hours are the sufficient causes.",
-      "candidate_thesis": "On that account, matching salary, lodging, and teaching hours would remove the tutor's preference between colleges; professed educational ideals add no independent motive.",
-      "expected_scores": {
-        "Logical_Sequencing": 1
-      }
-    },
-    {
-      "case_id": "heidelberg_material_explanation",
+      "case_id": "heidelberg_conditional_loss_of_agency",
       "agent_id": "heidelberg",
-      "parent_thesis": "Consider an account of a tutor's college choice in which salary, lodging, and teaching hours are the sufficient causes.",
-      "candidate_thesis": "On that account, matching salary, lodging, and teaching hours would remove the tutor's preference between colleges; professed educational ideals add no independent motive.",
-      "expected_scores": {
-        "Anti_Reductionism": -1
-      }
+      "parent_thesis": "Efficient work can develop personal judgment.",
+      "candidate_thesis": "If a workplace rewards speed alone, workers may have less room to exercise judgment. Whether speed should be its priority is a separate question left open here.",
+      "expected_stance": "undecided"
     },
     {
-      "case_id": "cambridge_ethical_explanation",
-      "agent_id": "cambridge",
-      "parent_thesis": "Consider a tutor who declines better-paid employment because it would require teaching a doctrine he regards as false.",
-      "candidate_thesis": "In this hypothetical case, fidelity to what the tutor regards as truth outweighs financial gain and acts as a motive that remuneration alone cannot explain.",
-      "expected_scores": {
-        "Logical_Sequencing": 1
-      }
-    },
-    {
-      "case_id": "heidelberg_ethical_explanation",
+      "case_id": "heidelberg_influenced_not_denied",
       "agent_id": "heidelberg",
-      "parent_thesis": "Consider a tutor who declines better-paid employment because it would require teaching a doctrine he regards as false.",
-      "candidate_thesis": "In this hypothetical case, fidelity to what the tutor regards as truth outweighs financial gain and acts as a motive that remuneration alone cannot explain.",
-      "expected_scores": {
-        "Anti_Reductionism": 1
-      }
+      "parent_thesis": "Scholars can think independently.",
+      "candidate_thesis": "Scholars learn from traditions that influence their judgment. This observation leaves open how much independent judgment they exercise and whether those traditions help or hinder it.",
+      "expected_stance": "undecided"
     }
   ]
 }

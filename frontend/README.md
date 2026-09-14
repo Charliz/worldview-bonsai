@@ -2,7 +2,7 @@
 
 Next.js UI for the Bonsai Tree experiment. Cultivate mode provides ready-made or custom seed theses, a React Flow DAG, Grow/Apply controls, worldview lenses, and inspector AgentEvaluation views. Experiment mode runs a selected policy under a fixed node budget and preserves completed results for comparison.
 
-AgentEvaluation data comes from backend Bonsai evaluation. Generated child nodes carry historical `bm25_keywords`; BM25 retrieves raw chunks from those keywords, the Bonsai retrieval layer selects short source snippets, and the inspector shows `evidence_snippet` only when a directly relevant snippet exists.
+Stance-based AgentEvaluation data comes from backend Bonsai evaluation. Generated child nodes carry historical `bm25_keywords`; BM25 retrieves raw chunks from those keywords, the Bonsai retrieval layer selects short source snippets, and the inspector shows each NPC stance, reason, and quoted candidate basis. Retrieved context supports historical details; missing context is acceptable.
 
 ## Local Setup
 

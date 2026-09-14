@@ -9,11 +9,11 @@ The project builds on the **Nebius NPC Factory template (GPLv3)** and keeps the 
 - **Bonsai Engine**: state-machine orchestration for a node-based Tree of Thoughts.
 - **Cultivator Loop**: the user chooses one visible node and manually triggers `Grow`.
 - **Eager Evaluation**: generated children render as pending while Cambridge and Heidelberg evaluate them in the background.
-- **Worldview Pruning**: Cambridge and Heidelberg each return strict JSON AgentEvaluation objects, and the UI reveals survivors or stumps only when the user clicks `Apply Worldviews`.
+- **Worldview Pruning**: Cambridge and Heidelberg each return a structured stance and explanation, and the UI reveals survivors or stumps only when the user clicks `Apply Worldviews`.
 - **Worldview Lenses**: non-destructive toggles hide rejected nodes with cascading descendant visibility.
 - **Policy Experiments**: Breadth, Tension, Consensus, and Greedy Tension can grow separate trees under the same node budget.
 - **Reproducible Benchmark**: fixed seeds, repeated runs, raw traces, aggregate metrics, and configuration fingerprints support controlled policy comparisons.
-- **Structured Branch Roles**: every growth produces one new mechanism, one consequence, and one countercondition instead of three paraphrases.
+- **Competing Arguments**: each growth develops supporting, challenging, and qualifying positions, guided by shared NPC worldview profiles.
 - **Parent-Aware Branch Novelty**: each node is compared with both its parent and its closest sibling, making repeated branches measurable.
 
 This is not a chatbot. Product state must flow through Bonsai nodes and edges, not linear message history.
@@ -56,28 +56,28 @@ Create a tree:
 }
 ```
 
-AgentEvaluation objects are stored as permanent node data:
+Agent evaluations are stored as permanent node data. The model returns only
+`stance`, `candidate_basis`, and `reason`; the backend derives the other fields:
 
 ```json
 {
-  "cambridge": {
-    "agent_id": "cambridge",
-    "decision": "keep",
-    "rule": "Logical_Sequencing",
-    "evidence_snippet": null,
-    "reason": "The claim follows cautiously from the retrieved context."
-  },
-  "heidelberg": {
-    "agent_id": "heidelberg",
-    "decision": "prune",
-    "rule": "Anti_Reductionism",
-    "evidence_snippet": null,
-    "reason": "It reduces social formation to material mechanism."
-  }
+  "agent_id": "cambridge",
+  "decision": "keep",
+  "stance": "undecided",
+  "candidate_basis": "",
+  "grounding_corrected": false,
+  "alignment_score": 0,
+  "corpus_resonance": 0,
+  "reason": "This claim does not establish a position on intellectual inquiry."
 }
 ```
 
-`skipped` is assigned only by the backend when an upstream parent was already pruned for that agent.
+Support maps to +1, undecided to 0, and opposition to -1. Only opposition prunes.
+A kept branch is not necessarily endorsed. `skipped` is assigned only by the
+backend after an upstream rejection; it has no stance, alignment, or resonance.
+The backend verifies that a definite stance quotes the candidate, and converts
+missing or mismatched quotes to undecided with `grounding_corrected=true`.
+This checks attribution, not philosophical correctness.
 
 Grow responses include a generator status:
 
@@ -89,7 +89,7 @@ Grow responses include a generator status:
 }
 ```
 
-If the seed relies on unmappable post-1950 digital technology, `status` may be `anachronism_error`, `created_node_ids` will be empty, and the root thesis remains unchanged.
+If no honest historical analogy is possible, `status` may be `anachronism_error`, `created_node_ids` will be empty, and the root thesis remains unchanged.
 
 ## Retrieval
 
@@ -98,13 +98,22 @@ Retrieval goes through `RetrievalStore`; the current implementation is determini
 - `packs/cambridge_1820_1914/index/chunks.json`
 - `packs/heidelberg_1840_1914/index/chunks.json`
 
-For Bonsai evaluation, BM25 first retrieves broader raw chunks. Generated child nodes carry `bm25_keywords` translated into 19th-century terminology, and the backend uses those keywords for historical search instead of the raw display text. The Bonsai retrieval layer then extracts and ranks short source snippets from those chunks before the evaluator sees them. Agents return `AgentEvaluation.evidence_snippet` only when the source snippet directly supports or refutes the candidate thesis; otherwise `evidence_snippet` should be `null`.
+BM25 retrieves context using generated keywords, then selects relevant snippets.
+The existing pipeline is unchanged. Empty retrieval is acceptable. A loosely
+related passage must never be treated as proof, and absence of evidence is not opposition.
 
-Cambridge and Heidelberg evaluators are grounded in their own packs. The retrieval abstraction is intentionally preserved for a later RAPTOR or semantic retrieval backend.
+Stable NPC profiles in `bonsai_prompts.py` guide both generation and evaluation.
+They are interpretive characters informed by the curated Cambridge examination
+and Heidelberg student-freedom artifacts, not representatives of every historical thinker.
+Retrieved text supports specific details; it does not redefine these commitments.
+When a judgment depends on an unresolved factual claim, the evaluator is instructed
+to remain undecided. Analytical arguments do not need a matching historical example.
 
-Generated nodes are analytical theses, not verified historical records. The generator is instructed to avoid invented quotations, dates, statistics, named people, documented cases, and precise events. Evaluators use retrieved snippets for empirical grounding and must not repeat unsupported historical details as established facts.
-
-Each successful Generator response contains exactly one `mechanism`, one `consequence`, and one `countercondition` branch. Every child also identifies its `new_contribution` before expressing the complete thesis. This structured contract makes distinct reasoning directions explicit without adding another model call.
+The Generator receives the original seed and immediate parent. Each success returns
+one `supports`, one `challenges`, and one `qualifies` child, with plain text,
+a distinct `new_contribution`, and keywords. It must not invent facts, assign
+branches to NPCs, or target a pruning rate. Modern topics use explicit historical
+analogies when possible. There is no mandatory mechanism/consequence classification.
 
 Branch Novelty combines two deterministic lexical measurements:
 
@@ -112,7 +121,7 @@ Branch Novelty combines two deterministic lexical measurements:
 Branch Novelty = sqrt(Parent Divergence x Sibling Divergence)
 ```
 
-Parent Divergence measures difference from the immediate parent. Sibling Divergence measures difference from the most similar sibling. The tree analysis also reports average and minimum parent-child divergence so repeated reasoning can be tracked across benchmark runs.
+Parent Divergence measures difference from the immediate parent. Sibling Divergence measures difference from the most similar sibling. The tree analysis also reports average and minimum parent-child divergence as lexical diagnostics. Different words do not prove different reasoning.
 
 ## Local Run
 

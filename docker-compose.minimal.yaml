@@ -32,6 +32,7 @@ services:
       MODEL_NAME: ${MODEL_NAME:-openai/gpt-oss-20b}
       LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0}
       LLM_TOP_P: ${LLM_TOP_P:-1}
+      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-}
 
   gateway_service:
     build: ./gateway_service

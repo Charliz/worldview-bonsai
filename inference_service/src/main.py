@@ -32,6 +32,19 @@ def read_bounded_float(
     return value
 
 
+def read_optional_reasoning_effort() -> Literal["low", "medium", "high"] | None:
+    raw_value = os.getenv("LLM_REASONING_EFFORT", "").strip().lower()
+    if not raw_value:
+        return None
+    if raw_value == "low":
+        return "low"
+    if raw_value == "medium":
+        return "medium"
+    if raw_value == "high":
+        return "high"
+    raise RuntimeError("LLM_REASONING_EFFORT must be low, medium, high, or empty")
+
+
 # Set API client
 client_name = os.getenv("CLIENT_NAME")
 if client_name == "nebius":
@@ -58,6 +71,7 @@ top_p = read_bounded_float(
     minimum=0.0,
     maximum=1.0,
 )
+reasoning_effort = read_optional_reasoning_effort()
 
 
 class Message(BaseModel):
@@ -84,6 +98,7 @@ class RuntimeMetadata(BaseModel):
     model_name: str
     temperature: float | None = None
     top_p: float | None = None
+    reasoning_effort: Literal["low", "medium", "high"] | None = None
     sampling_source: Literal["explicit", "provider_default"]
 
 
@@ -94,6 +109,7 @@ async def runtime_metadata() -> RuntimeMetadata:
         model_name=model_name or "unconfigured",
         temperature=temperature,
         top_p=top_p,
+        reasoning_effort=reasoning_effort,
         sampling_source="explicit",
     )
 
@@ -118,6 +134,12 @@ async def chat_gpt(chat_request: ChatRequest) -> ChatResponse:
             request_kwargs["response_format"] = chat_request.response_format
         if chat_request.max_tokens is not None:
             request_kwargs["max_tokens"] = chat_request.max_tokens
+        if reasoning_effort is not None:
+            # The pinned OpenAI SDK predates this top-level argument. extra_body
+            # forwards it to compatible providers without requiring an SDK upgrade.
+            request_kwargs["extra_body"] = {
+                "reasoning_effort": reasoning_effort,
+            }
 
         response = client.chat.completions.create(
             **request_kwargs,

@@ -8,7 +8,6 @@ if str(ROOT) not in sys.path:
 
 from app.schemas.bonsai import (
     AgentEvaluation,
-    AgentRuleScore,
     EvaluationDecision,
     GeneratedChildNode,
 )
@@ -16,39 +15,19 @@ from app.worldview.bonsai_metrics import analyze_bonsai_tree
 from app.worldview.bonsai_state import BonsaiStateStore
 
 
-AGENT_RULES = {
-    "cambridge": [
-        "Empirical_Verification",
-        "Logical_Sequencing",
-        "Semantic_Precision",
-    ],
-    "heidelberg": [
-        "Systemic_Unity",
-        "Teleological_Purpose",
-        "Anti_Reductionism",
-    ],
-}
-
-
 def evaluation(
-    agent_id: str,
-    scores: tuple[int, int, int],
-    *,
-    resonance: float,
+    agent_id: str, stance: str, *, resonance: float = 0.5
 ) -> AgentEvaluation:
-    rule_scores = [
-        AgentRuleScore(rule=rule, score=score, reason=f"{rule} receives score {score}.")
-        for rule, score in zip(AGENT_RULES[agent_id], scores)
-    ]
-    alignment = round(sum(scores) / len(scores), 6)
-    decision = EvaluationDecision.prune if -1 in scores else EvaluationDecision.keep
     return AgentEvaluation(
         agent_id=agent_id,
-        decision=decision,
-        alignment_score=alignment,
-        rule_scores=rule_scores,
+        decision=(
+            EvaluationDecision.prune if stance == "oppose" else EvaluationDecision.keep
+        ),
+        stance=stance,
+        candidate_basis="Test claim",
+        alignment_score={"support": 1, "undecided": 0, "oppose": -1}[stance],
         corpus_resonance=resonance,
-        reason="Calculated test evaluation.",
+        reason="Controlled worldview judgment.",
     )
 
 
@@ -64,7 +43,7 @@ def generated_child(
     *, display_text: str, bm25_keywords: list[str]
 ) -> GeneratedChildNode:
     return GeneratedChildNode(
-        branch_role="mechanism",
+        debate_position="supports",
         new_contribution=f"New reasoning for: {display_text}",
         display_text=display_text,
         bm25_keywords=bm25_keywords,
@@ -116,8 +95,8 @@ class TestBonsaiMetrics(unittest.TestCase):
             store,
             tree.tree_id,
             children[0],
-            cambridge=evaluation("cambridge", (1, 1, 1), resonance=0.5),
-            heidelberg=evaluation("heidelberg", (-1, -1, -1), resonance=0.5),
+            cambridge=evaluation("cambridge", "support", resonance=0.5),
+            heidelberg=evaluation("heidelberg", "oppose", resonance=0.5),
         )
         completed_tree = store.get_tree(session_id="s1", tree_id=tree.tree_id)
         assert completed_tree is not None
@@ -160,22 +139,22 @@ class TestBonsaiMetrics(unittest.TestCase):
             store,
             tree.tree_id,
             children[0],
-            cambridge=evaluation("cambridge", (1, 0, 1), resonance=0.5),
-            heidelberg=evaluation("heidelberg", (0, 1, 0), resonance=0.25),
+            cambridge=evaluation("cambridge", "support", resonance=0.5),
+            heidelberg=evaluation("heidelberg", "support", resonance=0.25),
         )
         self._set_pair(
             store,
             tree.tree_id,
             children[1],
-            cambridge=evaluation("cambridge", (1, 0, 0), resonance=0.75),
-            heidelberg=evaluation("heidelberg", (1, -1, 0), resonance=0.5),
+            cambridge=evaluation("cambridge", "support", resonance=0.75),
+            heidelberg=evaluation("heidelberg", "oppose", resonance=0.5),
         )
         self._set_pair(
             store,
             tree.tree_id,
             children[2],
-            cambridge=evaluation("cambridge", (-1, 0, 0), resonance=0.0),
-            heidelberg=evaluation("heidelberg", (0, -1, 0), resonance=0.25),
+            cambridge=evaluation("cambridge", "oppose", resonance=0.0),
+            heidelberg=evaluation("heidelberg", "oppose", resonance=0.25),
         )
 
         _, grandchildren = store.add_children(
@@ -193,7 +172,7 @@ class TestBonsaiMetrics(unittest.TestCase):
             store,
             tree.tree_id,
             grandchildren[0],
-            cambridge=evaluation("cambridge", (1, 0, 0), resonance=0.5),
+            cambridge=evaluation("cambridge", "support", resonance=0.5),
             heidelberg=skipped("heidelberg"),
         )
 
@@ -216,17 +195,17 @@ class TestBonsaiMetrics(unittest.TestCase):
         self.assertEqual(metrics.cambridge_prune_rate, 0.25)
         self.assertEqual(metrics.heidelberg_prune_rate, 0.666667)
         self.assertEqual(metrics.agent_disagreement_rate, 0.333333)
-        self.assertEqual(metrics.average_worldview_tension, 0.111111)
-        self.assertEqual(metrics.maximum_worldview_tension, 0.166667)
-        self.assertEqual(metrics.tension_per_llm_call, 0.037037)
+        self.assertEqual(metrics.average_worldview_tension, 0.333333)
+        self.assertEqual(metrics.maximum_worldview_tension, 1.0)
+        self.assertEqual(metrics.tension_per_llm_call, 0.111111)
 
         by_id = {item.node_id: item for item in analysis.node_metrics}
         self.assertEqual(by_id[children[0]].parent_divergence, 0.714286)
         self.assertEqual(by_id[children[0]].sibling_divergence, 0.333333)
         self.assertEqual(by_id[children[0]].novelty, 0.48795)
         self.assertEqual(by_id[children[0]].corpus_resonance, 0.375)
-        self.assertEqual(by_id[children[0]].alignment_gap, 0.333334)
-        self.assertEqual(by_id[children[0]].worldview_tension, 0.166667)
+        self.assertEqual(by_id[children[0]].alignment_gap, 0.0)
+        self.assertEqual(by_id[children[0]].worldview_tension, 0.0)
         self.assertTrue(by_id[children[0]].master_survivor)
         self.assertIsNone(by_id[grandchildren[0]].heidelberg_alignment)
         self.assertIsNone(by_id[grandchildren[0]].alignment_gap)

@@ -29,23 +29,29 @@ export const sessionArtifactsResponseSchema = z.object({
 export const evaluationDecisionSchema = z.enum(["keep", "prune", "skipped"]);
 export const bonsaiEvaluationStatusSchema = z.enum(["idle", "evaluating", "complete", "failed"]);
 export const generatorStatusSchema = z.enum(["success", "anachronism_error"]);
-export const branchRoleSchema = z.enum(["mechanism", "consequence", "countercondition"]);
+export const debatePositionSchema = z.enum(["supports", "challenges", "qualifies"]);
 
-export const ruleScoreValueSchema = z.union([z.literal(-1), z.literal(0), z.literal(1)]);
-
-export const agentRuleScoreSchema = z.object({
-  rule: z.string(),
-  score: ruleScoreValueSchema,
-  reason: z.string(),
-});
+export const evaluationStanceSchema = z.enum(["support", "undecided", "oppose"]);
 
 export const agentEvaluationSchema = z.object({
   agent_id: z.enum(["cambridge", "heidelberg"]),
   decision: evaluationDecisionSchema,
   alignment_score: z.number().min(-1).max(1).nullable(),
-  rule_scores: z.array(agentRuleScoreSchema),
+  stance: evaluationStanceSchema.nullable(),
+  candidate_basis: z.string(),
+  grounding_corrected: z.boolean(),
   corpus_resonance: z.number().min(0).max(1).nullable(),
   reason: z.string(),
+}).strict().superRefine((evaluation, context) => {
+  const scores = { support: 1, undecided: 0, oppose: -1 };
+  const invalid = evaluation.decision === "skipped"
+    ? evaluation.stance !== null || evaluation.alignment_score !== null || evaluation.corpus_resonance !== null || evaluation.candidate_basis !== "" || evaluation.grounding_corrected
+    : evaluation.stance === null || evaluation.corpus_resonance === null
+      || evaluation.alignment_score !== scores[evaluation.stance]
+      || evaluation.decision !== (evaluation.stance === "oppose" ? "prune" : "keep")
+      || (evaluation.stance !== "undecided" && !evaluation.candidate_basis.trim())
+      || (evaluation.grounding_corrected && evaluation.stance !== "undecided");
+  if (invalid) context.addIssue({ code: z.ZodIssueCode.custom, message: "Evaluation does not match its stance" });
 });
 
 export const nodeEvaluationsSchema = z.object({
@@ -55,14 +61,30 @@ export const nodeEvaluationsSchema = z.object({
 
 export const bonsaiNodeSchema = z.object({
   node_id: z.string(),
-  parent_id: z.string().nullable().optional(),
+  parent_id: z.string().nullable(),
   thesis: z.string(),
-  branch_role: branchRoleSchema.nullable(),
+  debate_position: debatePositionSchema.nullable(),
   new_contribution: z.string().nullable(),
   bm25_keywords: z.array(z.string()).default([]),
   depth: z.number(),
   children_ids: z.array(z.string()).default([]),
   evaluations: nodeEvaluationsSchema.default({}),
+}).superRefine((node, context) => {
+  const metadata = [node.debate_position, node.new_contribution];
+  const hasMetadata = metadata.some((value) => value !== null);
+  const hasMissingMetadata = metadata.some((value) => value === null);
+
+  if (node.parent_id === null && hasMetadata) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Root nodes cannot contain generation metadata",
+    });
+  } else if (node.parent_id !== null && hasMissingMetadata) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Child nodes require debate position and new contribution",
+    });
+  }
 });
 
 export const bonsaiEdgeSchema = z.object({

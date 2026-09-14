@@ -23,80 +23,67 @@ Greedy Tension remains outside the original three-policy baseline so that baseli
 
 ## Evaluator Calibration
 
-Before recording a baseline, run the fixed symmetric calibration against the live model:
+Use calibration version 12 before fresh generation. It tests one stance per NPC
+(`support`, `undecided`, `oppose`) rather than the superseded six rule scores.
+The cases include casual claims, reported views, constrained agency, unsupported
+historical assertions, and empty or irrelevant retrieval. Expectations are fixed
+before running the model; a passing fixture does not establish general accuracy.
+
+The historical cases separate unverified claims from faulty reasoning. The two
+historical reform claims are test inputs, not verified historical facts. With no
+supporting evidence supplied, their expected stance remains `undecided`.
+
+Version 12 also checks descriptions of manipulation, conditional loss of agency,
+and influence without total denial. These explicit boundary cases complement,
+but do not replace, review of the less explicit theses saved in smoke benchmarks.
+Evaluator input no longer includes branch-role labels; generation and the UI
+still retain them. The response schema and number of calls per evaluation are unchanged.
+
+Keep these former inputs for manual reasoning review, not strict uncertainty checks:
+- Cambridge: "Because every student at Cambridge in 1842 passed exactly the same examination, those results prove that access was equal."
+- Heidelberg: "Because every Heidelberg student in 1841 freely chose every course, this proves that the institution guaranteed independent learning."
+
+An NPC can question those conclusions independently of whether the historical
+premises are true. They therefore do not have a fixed expected uncertainty verdict.
+
+From `gateway_service/`:
 
 ```bash
-cd gateway_service
-poetry run python ../scripts/run_evaluator_calibration.py
+poetry run python ../scripts/run_evaluator_calibration.py --output ../benchmarks/results/worldview-calibration.json
 ```
 
-Calibration version 4 makes 20 evaluator calls. It preserves the original 14 cases: one clear support and one clear contradiction for each rule, plus one neutral case per agent. The six additions check general academic wording, a practical goal without historical direction, and two hypothetical arguments evaluated by both agents: material incentives as sufficient causes and ethical commitments as an independent motive.
+This makes 19 model calls and saves judgments for manual review. Use a new output
+filename for each comparison. Inspect reasons and quoted bases as well as verdicts.
+Support is +1, undecided 0, opposition -1. Only opposition prunes; undecided is
+eligible, not endorsed. A missing or mismatched definite quote is corrected to
+undecided and recorded as a grounding correction.
 
-Support, contradiction, and targeted boundary scores are matched exactly. The original all-neutral cases still accept any non-negative scores and a `keep` decision, while reporting the observed scores. New boundary cases assert only their listed rule scores and omit `expected_decision`; other rules may legitimately change the overall decision. The paired arguments test each philosophy on the same text without requiring the agents to disagree on every argument.
+For a controlled comparison on saved arguments, prepare a calibration-format JSON
+with the saved parent/child text and fixed expected stances; pass it with `--file`.
+Include all three stances for each NPC. This evaluates existing text without
+regenerating a tree. Complete this review before fresh smoke benchmarks.
 
-The loader validates coverage: every rule needs positive and negative cases, and each agent needs at least one all-neutral case. Additional cases are allowed. Calibration uses the production prompts, structured output schema, and backend decision parser, but deliberately omits retrieval snippets so it measures rule interpretation rather than corpus coverage. The hypothetical arguments are not claims about verified historical events.
-
-To keep the current-model results before changing evaluator prompts, run from the repo root:
+Run local checks first:
 
 ```bash
-mkdir -p benchmarks/results
-set -o pipefail
-gateway_service/.venv/bin/python scripts/run_evaluator_calibration.py \
-  | tee benchmarks/results/calibration-v4-before.log
+poetry run python -m unittest discover -s tests
 ```
 
-Use a different log filename for subsequent runs. Record the active model and sampling settings from `http://localhost:8002/metadata` and the prompt fingerprint (`shasum -a 256 gateway_service/app/worldview/bonsai_prompts.py`) alongside the log when comparing prompt changes. A failing new boundary case is useful diagnostic evidence; inspect its reasoning before changing the prompt or the expected score.
-
-Every case should pass before a baseline is recorded. This is a consistency check, not a prune quota: the evaluator is never told to target a particular prune or disagreement rate.
-
-### PR 12: Sharper Philosophical Evaluation
-
-Evaluator rules distinguish an actual philosophical commitment from vocabulary that merely sounds compatible:
-
-- Cambridge requires relevant retrieved observations or a specific observable test for empirical support. Missing evidence alone is neutral. A reasoned counterargument can be logical; abstract terms can be precise when their meaning and relationship are delimited.
-- Heidelberg requires an explained relationship to a wider whole, purposeful historical development rather than any useful outcome, and an independent role for agency or meaning rather than an ethical label on a material explanation. Local scope, contingency, and material constraints alone are not violations.
-- Each rule is scored independently. Reasons put the decisive justification first, within the existing 15-word limit. An implicit conflict can earn `-1`, but evaluators must not invent commitments the candidate does not make.
-
-The Generator, retrieval, schemas, policy formulas, and backend decision rules are unchanged: any `-1` prunes, all-neutral scores keep, and only the backend assigns upstream `skipped` states. This is not a guarantee of philosophical correctness; inspect live reasons as well as calibration scores.
-
-Keep calibration version 4 and the pre-change artifacts fixed. After rebuilding the gateway, compare a root-only run using the same model settings and seeds:
+Then, from the repository root, rebuild the gateway after updating the contract:
 
 ```bash
 docker compose --env-file .env -f docker-compose.minimal.yaml up -d --build --no-deps gateway_service
-python3 scripts/run_bonsai_benchmark.py \
-  --policies breadth_first --node-budget 3 --repeats 1 \
-  --run-label after-pr12-final --yes
 ```
 
-The rebuild assumes the other services are already running and leaves their configuration unchanged. The benchmark makes at most 70 LLM calls across ten seeds. Compare rule scores and representative reasons, not a desired pruning rate. Fresh generation can vary even with identical settings, so the fixed calibration is the controlled text comparison; this small run is an integration check, not a policy benchmark. Generator changes and the full multi-policy comparison belong to PR 13.
+Restart the frontend and create a new tree. Old in-memory trees and benchmark
+checkpoints use the previous contract; they are not migrated or resumed. The new
+benchmark schema version is 5. Keep old result files for reference, but do not
+interpret changed stance scores as the old rule averages.
 
-#### Validation Recorded On 2026-09-07
-
-- `poetry run python -m unittest discover -s tests` from `gateway_service`: 123 tests passed. This includes both agents keeping all-neutral scores and pruning when any individual rule is negative. Error-path log messages during these tests are intentional.
-- Fixed calibration: 20/20 cases passed, versus 19/20 before PR 12. The previously failing practical-goal case now receives `Teleological_Purpose=0`. Case texts and expectations were not changed for PR 12.
-- Four additional out-of-fixture checks: 3/4 passed. Mixed material/ethical motives, a systemic but reductionist account, and local contingency met their targeted expectations. A valid countercondition was correctly kept, but Cambridge still assigned empirical `+1` instead of `0`, mistaking a conditional explanation for a test. The expected score was not relaxed.
-- Final root-only benchmark: 10/10 complete, zero failures, 30 children, 70 LLM calls. Model: Nebius `Qwen/Qwen3-30B-A3B-Instruct-2507`, temperature `0`, top-p `1`. All saved benchmark fingerprints match the pre-change run except the prompt file; the Generator functions within that file are unchanged.
-
-| Measure | Before PR 12 | Final PR 12 run |
-| --- | ---: | ---: |
-| Cambridge empirical `+1` | 23/30 | 12/30 |
-| Cambridge logical `+1` | 29/30 | 30/30 |
-| Cambridge semantic `+1` | 30/30 | 29/30 |
-| Heidelberg systemic `+1` | 30/30 | 28/30 |
-| Heidelberg teleological `+1` | 30/30 | 20/30 |
-| Heidelberg anti-reductionism `+1` | 30/30 | 29/30 |
-| Kept by both agents | 29/30 | 30/30 |
-
-These results show more neutral scoring, not a resolved over-approval problem. No child was pruned in the final generated sample. Reason inspection still found Heidelberg inferring historical purpose from ordinary consequences and Cambridge being generous about semantic precision. Passing the fixed targeted checks does not validate every other score in those cases or generalize to all generated prose. Do not interpret this small fresh-generation comparison as proof of better philosophical accuracy or tune toward an arbitrary prune quota.
-
-Local, ignored validation artifacts under `benchmarks/results/`:
-
-- Before: `20260907T101538Z_before-pr12/{raw,summary}.json` (preserved).
-- Final: `20260907T110039Z_after-pr12-final/{raw,summary}.json`.
-- Calibration reasons: `pr12-calibration-20260907-verified.log`.
-- Additional checks: `pr12-transfer-checks.py` and `pr12-transfer-20260907-final.log`.
-
-Final prompt SHA-256: `41a91f0d4b17d09194c1fbc2c4446ae2ee05190cb46f570d2053c8d5a88a9d2a`. Calibration fixture SHA-256: `0b299bfa358d20b1d30ebaf3ad79da8fde2b731f956df8a10bffff5e14390873`. Earlier trial artifacts remain separate and do not represent the final rubric.
+One expansion still uses one Generator call and up to six parallel evaluation
+calls. All agents opposing all children ends the direction naturally. Descendants
+remain pruned for that NPC, preserving connected trees; automated policies still
+consider only shared survivors. There is no pruning quota.
 
 ## Fixed Inputs
 
@@ -190,32 +177,22 @@ benchmarks/results/<UTC timestamp>_<optional label>/
 - means for every numeric tree metric;
 - sample standard deviations when at least two completed samples exist.
 
-Both policy and seed/policy summaries also contain `rule_score_distributions`, calculated directly from saved trees. For each agent and observed rule it reports `sample_count`, `counts`, and `percentages` keyed by `"-1"`, `"0"`, and `"1"`. Percentages use a 0-100 scale. For example, counts of 1, 1, and 2 correspond to 25%, 25%, and 50% across four observations.
+Both policy and seed/policy summaries include `stance_distributions`: counts of
+support, undecided, and oppose, plus `grounding_corrections`. Only completed
+evaluations in completed runs count; roots, skipped, and pending nodes do not.
+An empty sample is not a neutral vote. Inspect these alongside pruning and actual
+reasons, rather than targeting a fixed distribution.
 
-These are pooled observations, not averages of per-run percentages: larger trees contribute more evaluations. Only completed runs are included. All generated nodes with completed agent evaluations contribute, including unexpanded leaves and pruned nodes. Roots, pending and skipped evaluations, failed/incomplete runs, and previous failed attempts are excluded. Missing trees or rule scores provide no observations; an empty agent object means no scores were available, not zero-valued scores. Existing means and benchmark schema version 4 remain unchanged; the diagnostic field is additive.
+### Lexical Diagnostics
 
-A high `+1` percentage alone does not prove an evaluator is wrong. Inspect representative reasons and realistic calibration cases alongside prune rates, disagreement, and tension. There is no target score distribution.
-
-Existing raw results can be analyzed without running any models or replacing the saved baseline. From the repo root:
-
-```bash
-python3 -c 'import json, sys; from scripts.run_bonsai_benchmark import aggregate_results; runs = json.load(open(sys.argv[1]))["runs"]; print(json.dumps({policy: summary["rule_score_distributions"] for policy, summary in aggregate_results(runs).items()}, indent=2))' \
-  benchmarks/results/<run-directory>/raw.json
-```
-
-The tree metrics include each agent's direct prune rate and their final-decision disagreement rate. Evaluations skipped because an upstream parent was pruned are excluded from these rates.
-
-Branch Novelty measures whether a node develops beyond both its parent and its siblings:
-
-```text
-Branch Novelty = sqrt(Parent Divergence x Sibling Divergence)
+Parent Divergence x Sibling Divergence)
 ```
 
 Parent Divergence is the lexical difference between a child and its immediate parent. Sibling Divergence is the difference from its most similar sibling. `average_parent_child_divergence` describes typical vertical development across a tree, while `minimum_parent_child_divergence` exposes its closest parent-child pair. The root is excluded from these two tree-level aggregates.
 
 Generated branches are analytical theses rather than verified historical records. The generator is instructed not to invent quotations, dates, statistics, named people, documented cases, or precise events. Retrieved snippets remain the evaluators' source of empirical grounding.
 
-Every expansion has three structured reasoning roles: a `mechanism` adds a new causal factor, a `consequence` adds a new downstream effect, and a `countercondition` identifies when the parent claim may weaken or fail. The Generator records each branch's concise `new_contribution` with its thesis, making the intended difference available in raw experiment and benchmark output.
+Every expansion has three structured reasoning roles: a `mechanism` adds a new causal factor, a `consequence` adds a new downstream effect, and a `countercondition` identifies when the parent claim may weaken or fail. Independently, the siblings take `supports`, `challenges`, and `qualifies` positions on one shared claim. The Generator records each branch's role, debate position, and concise `new_contribution` with its thesis, making the intended differences available in raw experiment and benchmark output.
 
 Failed runs remain visible but are excluded from numeric means. A sample standard deviation is `null` when only one completed sample exists.
 

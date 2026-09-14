@@ -149,19 +149,19 @@ class TestBonsaiApi(unittest.TestCase):
         async def fake_grow(**kwargs):
             child_nodes = [
                 GeneratedChildNode(
-                    branch_role="mechanism",
+                    debate_position="supports",
                     new_contribution="Contribution A",
                     display_text="Child A",
                     bm25_keywords=["discipline", "college", "instruction"],
                 ),
                 GeneratedChildNode(
-                    branch_role="consequence",
+                    debate_position="challenges",
                     new_contribution="Contribution B",
                     display_text="Child B",
                     bm25_keywords=["rank", "station", "education"],
                 ),
                 GeneratedChildNode(
-                    branch_role="countercondition",
+                    debate_position="qualifies",
                     new_contribution="Contribution C",
                     display_text="Child C",
                     bm25_keywords=["system", "unity", "student"],
@@ -192,8 +192,8 @@ class TestBonsaiApi(unittest.TestCase):
         self.assertEqual(len(payload["created_node_ids"]), 3)
         self.assertEqual(payload["status"], "success")
         self.assertEqual(len(payload["tree"]["nodes"]), 4)
-        self.assertIsNone(payload["tree"]["nodes"][0]["branch_role"])
-        self.assertEqual(payload["tree"]["nodes"][1]["branch_role"], "mechanism")
+        self.assertIsNone(payload["tree"]["nodes"][0]["debate_position"])
+        self.assertEqual(payload["tree"]["nodes"][1]["debate_position"], "supports")
         self.assertEqual(
             payload["tree"]["nodes"][1]["new_contribution"], "Contribution A"
         )
@@ -240,7 +240,7 @@ class TestBonsaiApi(unittest.TestCase):
             parent_id=tree["root_node_id"],
             child_nodes=[
                 GeneratedChildNode(
-                    branch_role="mechanism",
+                    debate_position="supports",
                     new_contribution="Contribution A",
                     display_text="Child A",
                     bm25_keywords=["discipline", "college", "instruction"],

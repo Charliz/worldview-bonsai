@@ -24,7 +24,7 @@ DEFAULT_SEED_PATH = REPO_ROOT / "benchmarks" / "bonsai_seeds.json"
 DEFAULT_RESULTS_DIR = REPO_ROOT / "benchmarks" / "results"
 DEFAULT_POLICIES = ("breadth_first", "tension_first", "consensus_first")
 TERMINAL_STATUSES = {"complete", "failed"}
-BENCHMARK_SCHEMA_VERSION = "4"
+BENCHMARK_SCHEMA_VERSION = "5"
 POLICY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 
 FINGERPRINT_PATHS = {
@@ -542,9 +542,7 @@ def derive_run_measurements(run: dict[str, Any]) -> dict[str, Any]:
     }
     next_choice_measurement = None
     next_choice = (
-        experiment.get("next_choice")
-        if isinstance(experiment, dict)
-        else None
+        experiment.get("next_choice") if isinstance(experiment, dict) else None
     )
     if isinstance(next_choice, dict):
         next_choice_node_id = next_choice.get("node_id")
@@ -554,9 +552,7 @@ def derive_run_measurements(run: dict[str, Any]) -> dict[str, Any]:
             next_choice_measurement = {
                 "node_id": next_choice_node_id,
                 "depth": depths.get(next_choice_node_id),
-                "priority": _optional_number(
-                    next_choice.get("priority_score")
-                ),
+                "priority": _optional_number(next_choice.get("priority_score")),
                 "master_frontier_tension": _optional_number(
                     components.get("master_frontier_tension")
                     if isinstance(components, dict)
@@ -728,55 +724,41 @@ def aggregate_results(runs: Sequence[dict[str, Any]]) -> dict[str, Any]:
             "stop_reason_counts": dict(sorted(stop_reason_counts.items())),
             "metrics": metrics_summary,
             "run_metrics": run_metrics_summary,
-            "next_choice_metrics": _summarize_numeric_values(
-                next_choice_metric_values
-            ),
+            "next_choice_metrics": _summarize_numeric_values(next_choice_metric_values),
             "mean_expansions_by_depth": expansions_summary,
-            "rule_score_distributions": summarize_rule_scores(completed),
+            "stance_distributions": summarize_stances(completed),
         }
     return summaries
 
 
-def summarize_rule_scores(runs: Sequence[dict[str, Any]]) -> dict[str, Any]:
-    """Pool actual rule scores, so larger trees contribute more observations."""
-    counts: dict[str, dict[str, Counter[int]]] = {
-        agent: defaultdict(Counter) for agent in ("cambridge", "heidelberg")
-    }
+def summarize_stances(runs: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Count actual judgments; skipped branches never count as neutrality."""
+    counts = {agent: Counter() for agent in ("cambridge", "heidelberg")}
+    corrections = Counter()
     for run in runs:
-        tree = run.get("tree")
-        if not isinstance(tree, dict):
-            continue
-        for node in tree.get("nodes", []):
+        for node in (run.get("tree") or {}).get("nodes", []):
             if node.get("parent_id") is None:
                 continue
-            for agent, rule_counts in counts.items():
+            for agent in counts:
                 evaluation = node.get("evaluations", {}).get(agent)
-                if not isinstance(evaluation, dict) or evaluation.get(
-                    "decision"
-                ) not in {"keep", "prune"}:
+                if (
+                    not isinstance(evaluation, dict)
+                    or evaluation.get("decision") == "skipped"
+                ):
                     continue
-                for item in evaluation.get("rule_scores", []):
-                    rule, score = item.get("rule"), item.get("score")
-                    if (
-                        isinstance(rule, str)
-                        and type(score) is int
-                        and score in {-1, 0, 1}
-                    ):
-                        rule_counts[rule][score] += 1
-
+                stance = evaluation.get("stance")
+                if stance in {"support", "undecided", "oppose"}:
+                    counts[agent][stance] += 1
+                    corrections[agent] += bool(evaluation.get("grounding_corrected"))
     return {
         agent: {
-            rule: {
-                "sample_count": sum(scores.values()),
-                "counts": {str(score): scores[score] for score in (-1, 0, 1)},
-                "percentages": {
-                    str(score): _rounded(100 * scores[score] / sum(scores.values()))
-                    for score in (-1, 0, 1)
-                },
-            }
-            for rule, scores in sorted(rule_counts.items())
+            "sample_count": sum(values.values()),
+            "counts": {
+                stance: values[stance] for stance in ("support", "undecided", "oppose")
+            },
+            "grounding_corrections": corrections[agent],
         }
-        for agent, rule_counts in counts.items()
+        for agent, values in counts.items()
     }
 
 

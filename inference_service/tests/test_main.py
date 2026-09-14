@@ -22,7 +22,10 @@ class TestInferenceService(unittest.TestCase):
         self.client = TestClient(main.app)
 
     def test_chat_accepts_and_forwards_structured_output_fields(self) -> None:
-        with patch.object(main.client.chat.completions, "create") as create:
+        with (
+            patch.object(main.client.chat.completions, "create") as create,
+            patch.object(main, "reasoning_effort", "low"),
+        ):
             create.return_value = type(
                 "Response",
                 (),
@@ -58,9 +61,44 @@ class TestInferenceService(unittest.TestCase):
         self.assertEqual(kwargs["max_tokens"], 321)
         self.assertEqual(kwargs["temperature"], 0.0)
         self.assertEqual(kwargs["top_p"], 1.0)
+        self.assertEqual(kwargs["extra_body"], {"reasoning_effort": "low"})
+
+    def test_chat_omits_reasoning_effort_when_not_configured(self) -> None:
+        with (
+            patch.object(main.client.chat.completions, "create") as create,
+            patch.object(main, "reasoning_effort", None),
+        ):
+            create.return_value = type(
+                "Response",
+                (),
+                {
+                    "choices": [
+                        type(
+                            "Choice",
+                            (),
+                            {
+                                "message": type("Message", (), {"content": "ok"})(),
+                                "finish_reason": "stop",
+                            },
+                        )()
+                    ]
+                },
+            )()
+            response = self.client.post(
+                "/chat/",
+                json={
+                    "message": "hello",
+                    "chat_history": [{"role": "system", "text": "hi"}],
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        _, kwargs = create.call_args
+        self.assertNotIn("extra_body", kwargs)
 
     def test_metadata_reports_actual_runtime_configuration(self) -> None:
-        response = self.client.get("/metadata")
+        with patch.object(main, "reasoning_effort", "low"):
+            response = self.client.get("/metadata")
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["model_name"], "test-model")
@@ -68,6 +106,7 @@ class TestInferenceService(unittest.TestCase):
         self.assertEqual(response.json()["sampling_source"], "explicit")
         self.assertEqual(response.json()["temperature"], 0.0)
         self.assertEqual(response.json()["top_p"], 1.0)
+        self.assertEqual(response.json()["reasoning_effort"], "low")
 
     def test_sampling_configuration_rejects_out_of_range_values(self) -> None:
         with patch.dict(os.environ, {"TEST_SAMPLING_VALUE": "3"}):
@@ -78,6 +117,11 @@ class TestInferenceService(unittest.TestCase):
                     minimum=0.0,
                     maximum=2.0,
                 )
+
+    def test_reasoning_effort_rejects_unknown_values(self) -> None:
+        with patch.dict(os.environ, {"LLM_REASONING_EFFORT": "minimal"}):
+            with self.assertRaisesRegex(RuntimeError, "must be low, medium, high"):
+                main.read_optional_reasoning_effort()
 
 
 if __name__ == "__main__":

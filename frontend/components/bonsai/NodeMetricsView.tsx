@@ -26,9 +26,9 @@ export function NodeMetricsView({ metrics, isRoot }: NodeMetricsViewProps) {
     {
       label: "Branch novelty",
       value: isRoot ? "-" : formatPercent(metrics?.novelty),
-      tooltip: "Combines divergence from the parent and the most similar sibling.",
+      tooltip: "Word differences from the parent and closest sibling; not a measure of reasoning quality.",
     },
-    { label: "Corpus resonance", value: formatPercent(metrics?.corpus_resonance) },
+    { label: "Corpus resonance", value: formatPercent(metrics?.corpus_resonance), tooltip: "Keyword overlap with retrieved context; not factual verification." },
     {
       label: "Master survivor",
       value: formatMasterSurvivor(isRoot, metrics?.master_survivor),
@@ -47,7 +47,7 @@ export function NodeMetricsView({ metrics, isRoot }: NodeMetricsViewProps) {
                 <Tooltip align="start" label={tooltip}>
                   <button
                     type="button"
-                    aria-label="Explain Branch Novelty"
+                    aria-label={`Explain ${label}`}
                     className="flex h-5 w-5 items-center justify-center rounded-sm text-ink/40 transition hover:bg-black/5 hover:text-ink focus:outline-none focus:ring-2 focus:ring-focus/50"
                   >
                     <Info aria-hidden="true" size={13} />
@@ -67,7 +67,7 @@ function formatAlignment(value: number | null | undefined): string {
   if (value === null || value === undefined) {
     return "Unscored";
   }
-  return `${value > 0 ? "+" : ""}${value.toFixed(2)}`;
+  return value === 1 ? "Support" : value === -1 ? "Oppose" : "Undecided";
 }
 
 function formatDecimal(value: number | null | undefined): string {
