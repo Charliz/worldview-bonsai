@@ -11,7 +11,7 @@ from app.schemas.bonsai import (
     AgentEvaluation,
     BonsaiEvaluationStatus,
     EVALUATOR_MAX_TOKENS,
-    EVALUATOR_REASON_MAX_WORDS,
+    EVALUATOR_REASON_MAX_CHARS,
     EvaluationDecision,
     GeneratedChildNode,
 )
@@ -390,15 +390,25 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
                 candidate_thesis="A claim.",
             )
 
-    def test_reason_length_is_bounded(self):
+    def test_complete_reason_is_preserved_beyond_prompt_word_target(self):
+        reason = "This explanation is complete. " * 12
         result = parse_agent_evaluation(
             agent_id="cambridge",
             raw=json.dumps(
-                {"stance": "undecided", "candidate_basis": "", "reason": "word " * 80}
+                {"stance": "undecided", "candidate_basis": "", "reason": reason}
             ),
             candidate_thesis="A claim.",
         )
-        self.assertEqual(len(result.reason.split()), EVALUATOR_REASON_MAX_WORDS)
+        self.assertEqual(result.reason, reason.strip())
+
+    def test_oversized_reason_is_rejected_not_silently_cut(self):
+        with self.assertRaises(ValueError):
+            parse_agent_evaluation(
+                agent_id="cambridge",
+                raw=json.dumps({"stance": "undecided", "candidate_basis": "",
+                                "reason": "x" * (EVALUATOR_REASON_MAX_CHARS + 1)}),
+                candidate_thesis="A claim.",
+            )
 
 
 if __name__ == "__main__":

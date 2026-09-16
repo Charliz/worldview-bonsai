@@ -4,7 +4,7 @@ The Bonsai benchmark runs the same fixed seed theses through multiple search pol
 
 The benchmark uses the existing experiment API. It does not contain a second generator, evaluator, retrieval pipeline, or policy implementation.
 
-Benchmark output schema version 4 records the complete ranked candidate set at every growth step and the policy's next choice after budget exhaustion. This makes a policy decision auditable: the trace shows actual expansions, while `next_choice` shows where the policy would go next without growing another node.
+Benchmark output schema version 5 records the complete ranked candidate set at every growth step and the policy's next choice after budget exhaustion. This makes a policy decision auditable: the trace shows actual expansions, while `next_choice` shows where the policy would go next without growing another node.
 
 ## Current Policies
 
@@ -23,11 +23,12 @@ Greedy Tension remains outside the original three-policy baseline so that baseli
 
 ## Evaluator Calibration
 
-Use calibration version 12 before fresh generation. It tests one stance per NPC
+Calibration version 12 diagnoses one stance per NPC
 (`support`, `undecided`, `oppose`) rather than the superseded six rule scores.
 The cases include casual claims, reported views, constrained agency, unsupported
 historical assertions, and empty or irrelevant retrieval. Expectations are fixed
-before running the model; a passing fixture does not establish general accuracy.
+before running the model. They are reference judgments, not an objective answer key.
+Matching a fixture does not establish general accuracy.
 
 The historical cases separate unverified claims from faulty reasoning. The two
 historical reform claims are test inputs, not verified historical facts. With no
@@ -36,8 +37,8 @@ supporting evidence supplied, their expected stance remains `undecided`.
 Version 12 also checks descriptions of manipulation, conditional loss of agency,
 and influence without total denial. These explicit boundary cases complement,
 but do not replace, review of the less explicit theses saved in smoke benchmarks.
-Evaluator input no longer includes branch-role labels; generation and the UI
-still retain them. The response schema and number of calls per evaluation are unchanged.
+Evaluator input does not include debate-position labels; generation and the UI
+retain the `supports`, `challenges`, and `qualifies` positions.
 
 Keep these former inputs for manual reasoning review, not strict uncertainty checks:
 - Cambridge: "Because every student at Cambridge in 1842 passed exactly the same examination, those results prove that access was equal."
@@ -58,10 +59,23 @@ Support is +1, undecided 0, opposition -1. Only opposition prunes; undecided is
 eligible, not endorsed. A missing or mismatched definite quote is corrected to
 undecided and recorded as a grounding correction.
 
+The report separates three outcomes:
+- `PASS`: matches the expected judgment without a quote correction.
+- `REVIEW`: a valid judgment differs from the expectation, or a quote was corrected.
+- `ERROR`: execution failed or the response violated the evaluation contract.
+
+Saved results retain the expected case, returned evaluation, `status`, `mismatches`,
+`errors`, and `grounding_corrected`. Quote corrections remain visible even when the
+corrected stance matches the expectation; they are not evidence of sound reasoning.
+Exit code 0 means technical completion, including runs with `REVIEW` outcomes.
+Exit code 1 means a configuration or technical failure. Review the summary, not
+just the exit code. Deterministic scoring, pruning, and schema tests remain strict.
+
 For a controlled comparison on saved arguments, prepare a calibration-format JSON
 with the saved parent/child text and fixed expected stances; pass it with `--file`.
 Include all three stances for each NPC. This evaluates existing text without
-regenerating a tree. Complete this review before fresh smoke benchmarks.
+regenerating a tree. Use it for focused diagnosis, not repeated prompt tuning until
+every subjective expectation matches. Preserve the original expectations and results.
 
 Run local checks first:
 
@@ -75,15 +89,34 @@ Then, from the repository root, rebuild the gateway after updating the contract:
 docker compose --env-file .env -f docker-compose.minimal.yaml up -d --build --no-deps gateway_service
 ```
 
-Restart the frontend and create a new tree. Old in-memory trees and benchmark
-checkpoints use the previous contract; they are not migrated or resumed. The new
-benchmark schema version is 5. Keep old result files for reference, but do not
-interpret changed stance scores as the old rule averages.
+Restart the frontend after frontend changes. When changing the API contract, create
+a new tree and benchmark run; this pre-release MVP does not migrate older contracts.
 
 One expansion still uses one Generator call and up to six parallel evaluation
 calls. All agents opposing all children ends the direction naturally. Descendants
 remain pruned for that NPC, preserving connected trees; automated policies still
 consider only shared survivors. There is no pruning quota.
+
+## Bounded MVP Acceptance
+
+After local tests pass, run one small check with a fixed model and node budget:
+- Three fixed seeds using one policy, one repetition, and 12 generated nodes per tree.
+- Two casual seeds entered in Cultivator, with at most two expansions each, such as
+  "School should help people think for themselves" and "Working hard should pay off."
+
+Review completed runs for readable, meaningfully different branches; understandable
+NPC interpretations; and visible differences between worldview lenses where the ideas
+warrant them. Inspect a few support, undecided, and oppose judgments, not every sentence.
+Check that pruning follows the returned stance, upstream skips preserve connected
+trees, and growth stops for the recorded budget or eligibility reason.
+Check zoom, selection, Apply Worldviews, and the expanded viewer without state loss.
+
+Record pruning, disagreement, shared survival, depth, stop reasons, and latency/call
+counts as observations, not quotas. A debatable interpretation alone is not a launch
+blocker; broken contracts, state loss, or repeated invented claims need attention.
+If this bounded review is satisfactory, seek feedback from a few external users
+before another model or prompt experiment. Live checks incur model calls and are
+separate from local tests.
 
 ## Fixed Inputs
 
@@ -185,14 +218,15 @@ reasons, rather than targeting a fixed distribution.
 
 ### Lexical Diagnostics
 
-Parent Divergence x Sibling Divergence)
+```text
+Branch Novelty = sqrt(Parent Divergence x Sibling Divergence)
 ```
 
 Parent Divergence is the lexical difference between a child and its immediate parent. Sibling Divergence is the difference from its most similar sibling. `average_parent_child_divergence` describes typical vertical development across a tree, while `minimum_parent_child_divergence` exposes its closest parent-child pair. The root is excluded from these two tree-level aggregates.
 
 Generated branches are analytical theses rather than verified historical records. The generator is instructed not to invent quotations, dates, statistics, named people, documented cases, or precise events. Retrieved snippets remain the evaluators' source of empirical grounding.
 
-Every expansion has three structured reasoning roles: a `mechanism` adds a new causal factor, a `consequence` adds a new downstream effect, and a `countercondition` identifies when the parent claim may weaken or fail. Independently, the siblings take `supports`, `challenges`, and `qualifies` positions on one shared claim. The Generator records each branch's role, debate position, and concise `new_contribution` with its thesis, making the intended differences available in raw experiment and benchmark output.
+Every expansion has three siblings taking `supports`, `challenges`, and `qualifies` positions on one shared claim. The Generator records each child's debate position and concise `new_contribution` with its thesis. These describe its intended addition to the discussion; lexical divergence alone does not prove that its reasoning is new.
 
 Failed runs remain visible but are excluded from numeric means. A sample standard deviation is `null` when only one completed sample exists.
 
@@ -211,7 +245,7 @@ python3 scripts/run_bonsai_benchmark.py \
 
 Completed experiments are skipped. An in-flight experiment is polled if the gateway still holds it; if an in-memory session was lost after a gateway restart, the unfinished case is recreated. Terminal failures remain recorded unless `--retry-failed` is supplied. Retried cases retain a compact attempt history, including the failed attempt's duration and known LLM calls. Resume is rejected when the seed selection, policies, budget, model runtime, or content fingerprints differ.
 
-In addition to tree metrics, schema version 4 reports:
+In addition to tree metrics, schema version 5 reports:
 
 - duration and actual generator/evaluator call counts per experiment;
 - average selected tension and priority;

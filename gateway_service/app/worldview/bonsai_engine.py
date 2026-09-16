@@ -13,7 +13,6 @@ from app.schemas.bonsai import (
     EvaluationStance,
     STANCE_ALIGNMENT,
     EVALUATOR_MAX_TOKENS,
-    EVALUATOR_REASON_MAX_WORDS,
     EvaluationDecision,
     EvaluatorResult,
     GeneratedChildNode,
@@ -287,13 +286,6 @@ def _parse_json_object(raw: str) -> dict[str, Any]:
     return parsed
 
 
-def _truncate_words(value: str, *, limit: int) -> str:
-    cleaned = value.strip()
-    if not cleaned:
-        raise ValueError("Evaluator reason cannot be empty")
-    return " ".join(cleaned.split()[:limit])
-
-
 def _normalized_quote(value: str) -> str:
     return " ".join(value.casefold().split())
 
@@ -336,7 +328,7 @@ def parse_agent_evaluation(
         reason=(
             "No matching thesis quote supplied; judgment left undecided."
             if corrected
-            else _truncate_words(result.reason, limit=EVALUATOR_REASON_MAX_WORDS)
+            else result.reason
         ),
     )
 

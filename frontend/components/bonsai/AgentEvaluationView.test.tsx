@@ -19,6 +19,8 @@ describe("NPC judgments", () => {
       expect(summary).toContain("A clear explanation");
       const detail = renderToStaticMarkup(<AgentEvaluationView agentName="Cambridge" evaluation={evaluation} />);
       expect(detail).toContain("An inspectable claim");
+      expect(detail).toContain("NPC interpretation");
+      expect(detail).toContain('aria-label="Explain alignment"');
       expect(detail).not.toContain("Semantic Precision");
     }
   });

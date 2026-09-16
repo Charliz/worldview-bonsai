@@ -57,3 +57,17 @@ class TestBonsaiPrompts(unittest.TestCase):
             self.assertIn("unresolved factual claim, return undecided", prompt)
             self.assertIn("reported view", prompt)
             self.assertIn("challenging the parent is not a defect", prompt)
+
+    def test_interpretations_are_self_contained_without_losing_factual_caution(self):
+        for agent in WORLDVIEW_PROFILES:
+            with self.subTest(agent=agent):
+                prompt = build_evaluator_system_prompt(agent_id=agent)
+                self.assertIn("someone who sees only the thesis and your worldview", prompt)
+                self.assertIn("which claim you agree with, disagree with, or remain uncertain about", prompt)
+                self.assertIn("Do not refer to snippets, retrieval, or prompt context in the reason", prompt)
+                self.assertIn("Missing source coverage alone does not require an undecided stance", prompt)
+                self.assertIn(
+                    "If your judgment depends on an unresolved factual claim, return undecided "
+                    "and name the specific claim you cannot verify", prompt
+                )
+                self.assertIn("Do not invent historical claims", prompt)

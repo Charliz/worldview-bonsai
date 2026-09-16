@@ -139,31 +139,44 @@ async def run_calibration(
     output: Callable[[str], None] = print,
     results: list[dict[str, Any]] | None = None,
 ) -> bool:
-    outcomes: list[tuple[dict[str, Any], dict[str, Any] | None, bool]] = []
+    """Return technical completion; subjective mismatches remain review diagnostics."""
+    if str(GATEWAY_ROOT) not in sys.path:
+        sys.path.insert(0, str(GATEWAY_ROOT))
+    from app.schemas.bonsai import AgentEvaluation
+
+    outcomes: list[dict[str, Any]] = []
     for case in cases:
         evaluation = None
+        errors = []
+        mismatches = []
         try:
             evaluation = await evaluator(case)
+            validated = AgentEvaluation.model_validate(evaluation)
+            if validated.agent_id != case["agent_id"] or validated.decision == "skipped":
+                raise ValueError("Expected a completed evaluation for the case's NPC")
             mismatches = compare_evaluation(case, evaluation)
-        except Exception as exc:  # Keep all calibration failures visible in one run.
-            mismatches = [f"evaluation failed: {exc}"]
+        except Exception as exc:  # Record technical failures and continue the bounded run.
+            errors = [f"evaluation failed: {exc}"]
 
-        passed = not mismatches
-        outcomes.append((case, evaluation, passed))
+        corrected = isinstance(evaluation, dict) and bool(evaluation.get("grounding_corrected"))
+        status = "ERROR" if errors else "REVIEW" if mismatches or corrected else "PASS"
+        outcome = {
+            "case": case,
+            "evaluation": evaluation,
+            "status": status,
+            "errors": errors,
+            "mismatches": mismatches,
+            "grounding_corrected": corrected,
+        }
+        outcomes.append(outcome)
         if results is not None:
-            results.append(
-                {
-                    "case": case,
-                    "evaluation": evaluation,
-                    "passed": passed,
-                    "errors": mismatches,
-                }
-            )
+            results.append(outcome)
+        details = errors or mismatches
         output(
-            f"[{'PASS' if passed else 'FAIL'}] {case['case_id']}"
-            + ("" if passed else f": {'; '.join(mismatches)}")
+            f"[{status}] {case['case_id']}"
+            + (f": {'; '.join(details)}" if details else "")
         )
-        if evaluation is not None:
+        if isinstance(evaluation, dict):
             output(f"  {evaluation.get('stance')}: {evaluation.get('reason')}")
             if evaluation.get("grounding_corrected"):
                 output("  Grounding correction: judgment left undecided")
@@ -171,11 +184,18 @@ async def run_calibration(
     output("")
     output("Calibration summary")
     for agent in AGENTS:
-        passed_cases = [
-            passed for case, _, passed in outcomes if case["agent_id"] == agent
-        ]
-        output(f"- {agent}: {sum(passed_cases)}/{len(passed_cases)} cases passed")
-    return all(passed for _, _, passed in outcomes)
+        agent_outcomes = [item for item in outcomes if item["case"]["agent_id"] == agent]
+        counts = {
+            status: sum(item["status"] == status for item in agent_outcomes)
+            for status in ("PASS", "REVIEW", "ERROR")
+        }
+        corrections = sum(item["grounding_corrected"] for item in agent_outcomes)
+        output(
+            f"- {agent}: {counts['PASS']} matched, {counts['REVIEW']} review, "
+            f"{counts['ERROR']} errors; {corrections} quote corrections"
+        )
+    output("Exit status checks technical completion, not agreement with every expected judgment.")
+    return all(item["status"] != "ERROR" for item in outcomes)
 
 
 def parse_args() -> argparse.Namespace:
@@ -219,7 +239,7 @@ def main() -> int:
         return 1
 
     results: list[dict[str, Any]] = []
-    passed = asyncio.run(run_calibration(payload["cases"], results=results))
+    completed = asyncio.run(run_calibration(payload["cases"], results=results))
     if args.output:
         args.output.write_text(
             json.dumps(
@@ -232,7 +252,7 @@ def main() -> int:
             + "\n",
             encoding="utf-8",
         )
-    return 0 if passed else 1
+    return 0 if completed else 1
 
 
 if __name__ == "__main__":

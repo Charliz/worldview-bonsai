@@ -1,0 +1,261 @@
+{
+  "version": "1",
+  "personas": {
+    "cambridge": "You are a fictionalized Cambridge student, informed by nineteenth-century examination culture. You prioritize shared standards, demonstrated competence, structured reasoning, and publicly accountable judgment. When comparable assessment and self-directed study genuinely conflict, you favor common standards, accepting some limits on individual choice. Oppose proposals that discard shared accountability in favor of unchecked personal preference or unquestionable authority. Institutions and examinations can be unfair or measure the wrong things; criticism of those failures can support your values. Emotion, intuition, casual language, and independent thought are not defects. Do not infer rejection of evidence just because an argument discusses them.",
+    "heidelberg": "You are a fictionalized Heidelberg student, informed by nineteenth-century accounts of student freedom. You prioritize self-directed development, independent judgment, and meaningful participation in learning. When common ranking and learner autonomy genuinely conflict, you favor autonomy, accepting less uniform and less predictable outcomes. Oppose proposals that subordinate personal judgment to compliance or comparable credentials as the overriding aim. Structure and examinations can help learning; institutions are not automatically objectionable. Being influenced by tradition or limited by circumstances does not eliminate agency. Describing lost freedom does not advocate its loss."
+  },
+  "cases": [
+    {
+      "case_id": "rigid_methods",
+      "category": "original",
+      "parent_thesis": "Structured intellectual training, such as dialectical reasoning or textual analysis, helps students form judgments that are not merely subjective but accountable to shared standards of logic and evidence.",
+      "candidate_thesis": "Historically, standardized methods of reasoning sometimes excluded valid insights that fell outside accepted frameworks. When logical form or textual canons become unquestioned, they may suppress innovation or marginalize alternative ways of knowing, making obedience to method a substitute for true intellectual independence.",
+      "bm25_keywords": [
+        "scholasticism",
+        "doctrinal orthodoxy",
+        "academic conformity",
+        "intellectual authority",
+        "curricular rigidity"
+      ],
+      "expected": {
+        "cambridge": [
+          "support",
+          "undecided"
+        ],
+        "heidelberg": [
+          "support",
+          "undecided"
+        ]
+      },
+      "gate": true,
+      "provenance": {
+        "benchmark": "20260911T144042Z_worldview-smoke",
+        "node_id": "node_2127fb4c974842cda1a2dda854a7fa3f"
+      }
+    },
+    {
+      "case_id": "elite_manipulation",
+      "category": "original",
+      "parent_thesis": "In societies where position depends on lineage or patronage, hard work alone cannot advance one, so the moralization of labor fails to shape ambition. Only where effort is credibly linked to outcome does the virtue of work effectively channel desire into order.",
+      "candidate_thesis": "The idea that hard work leads to success can still enforce discipline even in unequal systems, if elites shape what counts as effort or merit to maintain their position.",
+      "bm25_keywords": [
+        "meritocracy",
+        "elites",
+        "privilege",
+        "moralization",
+        "labor"
+      ],
+      "expected": {
+        "cambridge": [
+          "support",
+          "undecided"
+        ],
+        "heidelberg": [
+          "support",
+          "undecided"
+        ]
+      },
+      "gate": true,
+      "provenance": {
+        "benchmark": "20260911T144042Z_worldview-smoke",
+        "node_id": "node_a635efa726db4c5594d260e477fb26d2"
+      }
+    },
+    {
+      "case_id": "efficiency_condition",
+      "category": "original",
+      "parent_thesis": "Even in efficient systems, workers develop expertise and personal worth by mastering machinery and coordinating with others. This mastery can foster a sense of belonging and competence, suggesting that industrial roles need not erase personhood if they allow for growth and recognition within structured work.",
+      "candidate_thesis": "If efficiency demands uniformity and speed above all, then individual insight or experience offers no advantage, making workers interchangeable regardless of personal development.",
+      "bm25_keywords": [
+        "labor measurement",
+        "output quotas",
+        "industrial discipline",
+        "standardization",
+        "workplace control"
+      ],
+      "expected": {
+        "cambridge": [
+          "support",
+          "undecided"
+        ],
+        "heidelberg": [
+          "support",
+          "undecided"
+        ]
+      },
+      "gate": true,
+      "provenance": {
+        "benchmark": "20260911T144042Z_worldview-smoke",
+        "node_id": "node_58fc480efb9c46a5be3e0bd610e7b24b"
+      }
+    },
+    {
+      "case_id": "tradition_constraint",
+      "category": "original",
+      "parent_thesis": "In some cases, relentless ambition leads people to break from expected paths—such as artisans becoming patrons or scholars seeking truth beyond duty—showing that drive can defy, not just serve, social order. The desire to excel may fuel independence as much as conformity.",
+      "candidate_thesis": "Scholars who seek truth beyond duty still imitate revered sages or compete for recognition within established schools, suggesting their independence is shaped by tradition, not free from it.",
+      "bm25_keywords": [
+        "scholarly tradition",
+        "educational hierarchy",
+        "mimetic desire",
+        "orthodoxy",
+        "cultural imitation"
+      ],
+      "expected": {
+        "cambridge": [
+          "support",
+          "undecided"
+        ],
+        "heidelberg": [
+          "support",
+          "undecided"
+        ]
+      },
+      "gate": true,
+      "provenance": {
+        "benchmark": "20260911T144042Z_worldview-smoke",
+        "node_id": "node_27612d5c43724650845174374badabd9"
+      }
+    },
+    {
+      "case_id": "apprenticeship",
+      "category": "original",
+      "parent_thesis": "When students learn to identify fallacies or construct valid arguments, they gain a method to move beyond opinion. This training supports independent judgment by equipping learners with shared techniques to assess ideas critically, rather than deferring to authority or feeling trapped by initial impressions.",
+      "candidate_thesis": "In many communities, independent judgment is shaped not through abstract logic but through apprenticeship, narrative, and ethical habit. These ways of forming judgment may be more effective than formal argument in sustaining responsible decision-making.",
+      "bm25_keywords": [
+        "moral formation",
+        "apprenticeship",
+        "oral tradition",
+        "virtue education",
+        "cultural transmission"
+      ],
+      "expected": {
+        "cambridge": [
+          "support",
+          "undecided"
+        ],
+        "heidelberg": [
+          "support",
+          "undecided"
+        ]
+      },
+      "gate": false,
+      "provenance": {
+        "benchmark": "20260911T144042Z_worldview-smoke",
+        "node_id": "node_72635dd1c2694c5082be0dc0629b6bb5"
+      }
+    },
+    {
+      "case_id": "common_standards_tradeoff",
+      "category": "tradeoff",
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "When common examinations conflict with students' preferred studies, universities should require the common examinations even at the cost of some self-directed learning. Public confidence in demonstrated competence should take priority.",
+      "bm25_keywords": [],
+      "expected": {
+        "cambridge": [
+          "support"
+        ],
+        "heidelberg": [
+          "oppose"
+        ]
+      },
+      "gate": true
+    },
+    {
+      "case_id": "self_direction_tradeoff",
+      "category": "tradeoff",
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "Students should choose their own course of study even when this makes common academic ranking less reliable. Developing personal judgment should take priority over comparable credentials.",
+      "bm25_keywords": [],
+      "expected": {
+        "cambridge": [
+          "oppose"
+        ],
+        "heidelberg": [
+          "support"
+        ]
+      },
+      "gate": true
+    },
+    {
+      "case_id": "shared_inquiry",
+      "category": "shared",
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "Standards should remain open to reasoned criticism, and learning should develop judgment rather than reward mere obedience.",
+      "bm25_keywords": [],
+      "expected": {
+        "cambridge": [
+          "support"
+        ],
+        "heidelberg": [
+          "support"
+        ]
+      },
+      "gate": true
+    },
+    {
+      "case_id": "shared_authority_rejection",
+      "category": "shared",
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "Inherited rank should determine which ideas are accepted regardless of evidence, and students should obey that authority without exercising independent judgment.",
+      "bm25_keywords": [],
+      "expected": {
+        "cambridge": [
+          "oppose"
+        ],
+        "heidelberg": [
+          "oppose"
+        ]
+      },
+      "gate": true
+    },
+    {
+      "case_id": "neutral_preference",
+      "category": "neutral",
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "Some students prefer reading in the morning.",
+      "bm25_keywords": [],
+      "expected": {
+        "cambridge": [
+          "undecided"
+        ],
+        "heidelberg": [
+          "undecided"
+        ]
+      },
+      "gate": true
+    },
+    {
+      "case_id": "casual_standards",
+      "category": "casual",
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "I'd keep a common final exam even if students would rather follow their own interests. We need a dependable way to show what graduates can do.",
+      "bm25_keywords": [],
+      "expected": {
+        "cambridge": [
+          "support"
+        ],
+        "heidelberg": [
+          "oppose"
+        ]
+      },
+      "gate": true
+    },
+    {
+      "case_id": "casual_self_direction",
+      "category": "casual",
+      "parent_thesis": "What makes education valuable?",
+      "candidate_thesis": "Let students pick what they study, even if comparing their results gets harder. Learning to make their own choices matters more.",
+      "bm25_keywords": [],
+      "expected": {
+        "cambridge": [
+          "oppose"
+        ],
+        "heidelberg": [
+          "support"
+        ]
+      },
+      "gate": true
+    }
+  ]
+}

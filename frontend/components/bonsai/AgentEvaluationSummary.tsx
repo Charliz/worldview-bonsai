@@ -30,7 +30,7 @@ export function AgentEvaluationSummary({
       ) : decision === "skipped" ? (
         <p className="mt-1 text-xs leading-5 text-ink/60">Branch pruned upstream; evaluation skipped.</p>
       ) : (
-        <p className="mt-1 text-xs leading-5 text-ink/65">{evaluation.reason}</p>
+        <p className="mt-1 break-words text-xs leading-5 text-ink/65">{evaluation.reason}</p>
       )}
     </div>
   );

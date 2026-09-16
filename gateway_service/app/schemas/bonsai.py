@@ -15,6 +15,7 @@ from pydantic import (
 
 AgentId = Literal["cambridge", "heidelberg"]
 EVALUATOR_REASON_MAX_WORDS = 40
+EVALUATOR_REASON_MAX_CHARS = 1200
 EVALUATOR_MAX_TOKENS = 2000
 
 
@@ -62,7 +63,7 @@ class EvaluatorResult(BaseModel):
 
     stance: EvaluationStance
     candidate_basis: str = Field(max_length=700)
-    reason: str = Field(min_length=1)
+    reason: str = Field(min_length=1, max_length=EVALUATOR_REASON_MAX_CHARS)
 
     @field_validator("reason")
     @classmethod
