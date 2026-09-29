@@ -1,7 +1,7 @@
 "use client";
 
 import type { Dispatch, FormEvent, SetStateAction } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, createSession } from "@/lib/api";
 import {
   createBonsaiExperiment,
@@ -45,6 +45,7 @@ import { TreeViewToolbar } from "./TreeViewToolbar";
 import { isValidNodeBudget } from "./nodeBudget";
 import type { LensState } from "./visibility";
 import { computeHiddenNodeIds } from "./visibility";
+import { growthIsActive, growthProgressLabel } from "./growthProgress";
 
 const initialLenses: LensState = {
   cambridge: false,
@@ -70,7 +71,12 @@ export function BonsaiApp() {
   const [suggestion, setSuggestion] = useState<BonsaiSearchSuggestion | null>(null);
   const [lenses, setLenses] = useState<LensState>(initialLenses);
   const [isPlanting, setIsPlanting] = useState(false);
-  const [isSprouting, setIsSprouting] = useState(false);
+  const [isStartingGrowth, setIsStartingGrowth] = useState(false);
+  const growthRequestPending = useRef(false);
+  const mounted = useRef(true);
+  const currentTreeId = useRef(tree?.tree_id);
+  currentTreeId.current = tree?.tree_id;
+  const isSprouting = isStartingGrowth || growthIsActive(tree?.growth_operation);
   const [isApplying, setIsApplying] = useState(false);
   const [isPolicyLoading, setIsPolicyLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -129,27 +135,62 @@ export function BonsaiApp() {
   }, [isMobileInspectorOpen]);
 
   useEffect(() => {
-    if (!sessionId || !tree || tree.evaluation_status !== "evaluating") {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  const cultivatorTreeId = tree?.tree_id;
+  const activeGrowthId = growthIsActive(tree?.growth_operation) ? tree?.growth_operation?.operation_id : null;
+  const eagerEvaluationActive = tree?.evaluation_status === "evaluating";
+  useEffect(() => {
+    if (!sessionId || !cultivatorTreeId || (!activeGrowthId && !eagerEvaluationActive)) {
       return;
     }
-
-    const timer = window.setInterval(async () => {
+    let cancelled = false;
+    let timer: number;
+    const poll = async () => {
       try {
-        const nextTree = await getBonsaiTree(sessionId, tree.tree_id);
+        const nextTree = await getBonsaiTree(sessionId, cultivatorTreeId);
+        if (cancelled) return;
         setTree(nextTree);
+        const operation = nextTree.growth_operation;
+        if (activeGrowthId && operation?.operation_id === activeGrowthId) {
+          if (operation.status === "complete") {
+            setPendingBatchNodeIds(operation.node_ids);
+            setError(null);
+            return;
+          }
+          if (operation.status === "failed") {
+            setError(operation.error ?? "Growth failed. Please retry Grow.");
+            return;
+          }
+        }
+        setError(null);
       } catch (nextError) {
+        if (cancelled) return;
         setError(formatError(nextError));
+        // A restarted local gateway has lost its in-memory tree; do not poll forever.
+        if (nextError instanceof ApiError && nextError.status === 404) {
+          setTree(null);
+          setPendingBatchNodeIds([]);
+          return;
+        }
       }
-    }, 1200);
-
-    return () => window.clearInterval(timer);
-  }, [sessionId, tree]);
+      timer = window.setTimeout(poll, 800);
+    };
+    timer = window.setTimeout(poll, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [sessionId, cultivatorTreeId, activeGrowthId, eagerEvaluationActive]);
 
   useEffect(() => {
     if (
       cultivatorSearchPolicy === "manual" ||
       !sessionId ||
       !tree ||
+      isSprouting ||
       hasPendingBatch ||
       isWaitingForEvaluation ||
       tree.evaluation_status === "failed"
@@ -182,7 +223,7 @@ export function BonsaiApp() {
     return () => {
       cancelled = true;
     };
-  }, [cultivatorSearchPolicy, hasPendingBatch, isWaitingForEvaluation, sessionId, tree]);
+  }, [cultivatorSearchPolicy, hasPendingBatch, isWaitingForEvaluation, isSprouting, sessionId, tree]);
 
   useEffect(() => {
     if (!sessionId || !activeExperimentId || !activeExperimentTreeId) {
@@ -346,30 +387,26 @@ export function BonsaiApp() {
   }
 
   async function handleGrow() {
-    if (!sessionId || !tree || !selectedNodeId || !canGrow) {
+    if (!sessionId || !tree || !selectedNodeId || !canGrow || isSprouting || growthRequestPending.current) {
       return;
     }
 
-    setIsSprouting(true);
+    growthRequestPending.current = true;
+    setIsStartingGrowth(true);
     setError(null);
     setSuggestion(null);
     try {
-      const response = await growBonsaiNode(sessionId, tree.tree_id, selectedNodeId);
-      setTree(response.tree);
-      if (response.status === "anachronism_error") {
-        setError(
-          response.error_message ??
-            "Reframe this idea around communication, speed of information, or public gossip.",
-        );
-        setSelectedNodeId(selectedNodeId);
-        return;
+      const nextTree = await growBonsaiNode(sessionId, tree.tree_id, selectedNodeId);
+      if (!mounted.current || currentTreeId.current !== tree.tree_id) return;
+      setTree(nextTree);
+      if (nextTree.growth_operation?.status === "complete") {
+        setPendingBatchNodeIds(nextTree.growth_operation.node_ids);
       }
-      setPendingBatchNodeIds(response.created_node_ids);
-      setSelectedNodeId(response.created_node_ids[0] ?? selectedNodeId);
     } catch (nextError) {
-      setError(formatError(nextError));
+      if (mounted.current && currentTreeId.current === tree.tree_id) setError(formatError(nextError));
     } finally {
-      setIsSprouting(false);
+      growthRequestPending.current = false;
+      if (mounted.current) setIsStartingGrowth(false);
     }
   }
 
@@ -543,6 +580,7 @@ export function BonsaiApp() {
               isSeedSelected={selectedNodeId === tree?.root_node_id}
               isPlanting={isPlanting}
               isSprouting={isSprouting}
+              growthProgress={growthProgressLabel(tree?.growth_operation)}
               isApplying={isApplying}
               evaluationProgress={pendingBatchProgress}
               searchPolicy={cultivatorSearchPolicy}

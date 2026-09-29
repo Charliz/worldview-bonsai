@@ -55,12 +55,14 @@ class TestLLMClient(unittest.IsolatedAsyncioTestCase):
                 user_prompt="user",
                 response_format={"type": "json_schema"},
                 max_tokens=350,
+                max_retries=0,
             )
 
         self.assertEqual(result, '{"message_text":"hello"}')
         _, kwargs = mock_client.post.await_args
         self.assertEqual(kwargs["json"]["response_format"], {"type": "json_schema"})
         self.assertEqual(kwargs["json"]["max_tokens"], 350)
+        self.assertEqual(kwargs["json"]["max_retries"], 0)
 
     async def test_generate_text_reports_truncated_completion(self) -> None:
         mock_response = Mock()

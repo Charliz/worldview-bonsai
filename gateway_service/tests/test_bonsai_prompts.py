@@ -9,6 +9,21 @@ from app.worldview.bonsai_prompts import (
 
 
 class TestBonsaiPrompts(unittest.TestCase):
+    def test_persona_voice_covers_each_stance_without_changing_contract(self):
+        for agent in WORLDVIEW_PROFILES:
+            for profile in (None, "A reviewed persona"):
+                with self.subTest(agent=agent, profile=profile):
+                    prompt = build_evaluator_system_prompt(agent_id=agent, profile=profile)
+                    self.assertIn("Write in first person, using plain language", prompt)
+                    self.assertIn("For support, say what you value in the claim and why", prompt)
+                    self.assertIn("For oppose, identify the claim you reject", prompt)
+                    self.assertIn("For undecided, explain the specific uncertainty or competing priorities", prompt)
+                    self.assertIn("not change it for personality", prompt)
+                    self.assertIn("Do not invent disagreement, missing facts, or historical anecdotes", prompt)
+                    self.assertIn("at most 40 words", prompt)
+                    self.assertIn("exactly stance, candidate_basis, and reason", prompt)
+                    self.assertIn("Avoid procedural wording such as 'the candidate'", prompt)
+
     def test_generation_and_evaluation_share_profiles(self):
         generator = build_generator_system_prompt()
         for agent, profile in WORLDVIEW_PROFILES.items():
@@ -57,6 +72,17 @@ class TestBonsaiPrompts(unittest.TestCase):
             self.assertIn("unresolved factual claim, return undecided", prompt)
             self.assertIn("reported view", prompt)
             self.assertIn("challenging the parent is not a defect", prompt)
+
+    def test_evaluation_does_not_reward_caution_or_invent_advocacy(self):
+        for agent in WORLDVIEW_PROFILES:
+            for profile in (None, "A reviewed persona"):
+                with self.subTest(agent=agent, profile=profile):
+                    prompt = build_evaluator_system_prompt(agent_id=agent, profile=profile)
+                    self.assertIn("not whether the author sounds thoughtful", prompt)
+                    self.assertIn("Withholding judgment is not automatically support", prompt)
+                    self.assertIn("return undecided unless it also states a clear commitment", prompt)
+                    self.assertIn("Describing a practice's effects is not automatically recommending or rejecting it", prompt)
+                    self.assertIn("An analytical claim can still conflict", prompt)
 
     def test_interpretations_are_self_contained_without_losing_factual_caution(self):
         for agent in WORLDVIEW_PROFILES:

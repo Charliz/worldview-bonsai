@@ -2,7 +2,7 @@
 
 import type { Node, NodeProps } from "@xyflow/react";
 import { Handle, Position } from "@xyflow/react";
-import { LocateFixed } from "lucide-react";
+import { LoaderCircle, LocateFixed } from "lucide-react";
 import type { NodeDisplayStatus } from "./displayState";
 import { nodeStateLabel, nodeTooltipLabel } from "./nodePresentation";
 import { Tooltip } from "./tooltips";
@@ -19,6 +19,7 @@ export type BonsaiNodeData = Record<string, unknown> & {
   policyStep?: number;
   policyName?: string;
   nextChoiceStep?: number;
+  loading?: string;
 };
 
 export type BonsaiFlowNode = Node<BonsaiNodeData, "bonsai">;
@@ -31,8 +32,8 @@ const statusClasses: Record<NodeDisplayStatus, string> = {
 };
 
 export function BonsaiNode({ data, selected }: NodeProps<BonsaiFlowNode>) {
-  const stateLabel = nodeStateLabel(data.status, data.isRoot);
-  const tooltipLabel = nodeTooltipLabel({
+  const stateLabel = data.loading ? "Preparing" : nodeStateLabel(data.status, data.isRoot);
+  const tooltipLabel = data.loading ?? nodeTooltipLabel({
     status: data.status,
     isRoot: data.isRoot,
     evaluationsResolved: data.evaluationsResolved,
@@ -47,6 +48,7 @@ export function BonsaiNode({ data, selected }: NodeProps<BonsaiFlowNode>) {
   return (
     <Tooltip label={tooltipLabel}>
       <div
+        aria-busy={Boolean(data.loading)}
         className={[
           "relative h-[132px] w-[280px] rounded-md border p-4 shadow-lg transition",
           selected ? "ring-2 ring-focus ring-offset-2" : "",
@@ -82,7 +84,12 @@ export function BonsaiNode({ data, selected }: NodeProps<BonsaiFlowNode>) {
             {stateLabel}
           </span>
         </div>
-        <p className="mt-3 line-clamp-4 text-sm leading-5">{data.thesis}</p>
+        {data.loading ? (
+          <div className="mt-3 flex items-center gap-2 text-sm leading-5 text-muted">
+            <LoaderCircle size={16} aria-hidden="true" className="shrink-0 motion-safe:animate-spin" />
+            <span>{data.loading}</span>
+          </div>
+        ) : <p className="mt-3 line-clamp-4 text-sm leading-5">{data.thesis}</p>}
         <Handle type="source" position={Position.Bottom} className="!h-2 !w-2 !border-0 !bg-ink/50" />
       </div>
     </Tooltip>

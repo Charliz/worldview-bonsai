@@ -7,6 +7,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
+  getNodesBounds,
   useUpdateNodeInternals,
   type Edge,
   type Node,
@@ -34,6 +35,8 @@ import {
   type BonsaiNodeData,
 } from "./BonsaiNode";
 import { BonsaiGraphControls } from "./BonsaiGraphControls";
+import { growthPlaceholders } from "./growthPlaceholders";
+import { growthIsActive } from "./growthProgress";
 
 type BonsaiGraphProps = {
   tree: BonsaiTree;
@@ -133,13 +136,14 @@ function BonsaiGraphInner({
               ? "#087f5b"
               : "#a1a1a6",
           strokeWidth: onPolicyTrail || leadsToNextChoice ? 3 : 1.5,
-          strokeDasharray: leadsToNextChoice ? "6 5" : undefined,
+          strokeDasharray: leadsToNextChoice || (targetNode?.parent_id && !revealedNodeIds.has(edge.target)) ? "6 5" : undefined,
           opacity: hasPolicyTrail && !onPolicyTrail && !leadsToNextChoice ? 0.5 : 1,
         },
         zIndex: onPolicyTrail || leadsToNextChoice ? 1 : 0,
       };
     });
-    return layoutGraph(nodes, edges);
+    const placeholders = growthPlaceholders(tree, hidden);
+    return layoutGraph([...nodes, ...placeholders.nodes], [...edges, ...placeholders.edges]);
   }, [
     lenses,
     nextChoiceNodeId,
@@ -152,12 +156,13 @@ function BonsaiGraphInner({
     suggestedNodeLabel,
     tree,
   ]);
-  const { fitView, getViewport, setViewport, zoomIn, zoomOut } = useReactFlow();
+  const { fitView, fitBounds, getViewport, setViewport, zoomIn, zoomOut } = useReactFlow();
   const updateNodeInternals = useUpdateNodeInternals();
   const graphNodesRef = useRef(graph.nodes);
   const graphContainerRef = useRef<HTMLDivElement>(null);
-  const topologySignature = `${tree.nodes.length}:${tree.edges.length}`;
+  const topologySignature = `${graph.nodes.length}:${graph.edges.length}`;
   const previousTopologySignatureRef = useRef(topologySignature);
+  const canFitNewTopology = !tree.growth_operation || growthIsActive(tree.growth_operation);
   const presentationSignature = graph.nodes
     .map((node) => `${node.id}:${node.hidden ? "hidden" : node.data.status}`)
     .join("|");
@@ -167,12 +172,18 @@ function BonsaiGraphInner({
     if (previousTopologySignatureRef.current === topologySignature) {
       return;
     }
+    // Fit once when placeholders extend the tree, never again on completion or failure.
+    if (!canFitNewTopology) {
+      previousTopologySignatureRef.current = topologySignature;
+      return;
+    }
     previousTopologySignatureRef.current = topologySignature;
-    const frame = window.requestAnimationFrame(() => {
-      void fitView({ padding: expanded ? 0.12 : 0.2, duration: motionDuration(300) });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [expanded, fitView, topologySignature]);
+    // Card sizes are fixed by the layout; include new nodes before DOM measurements arrive.
+    const bounds = getNodesBounds(graph.nodes.filter((node) => !node.hidden).map((node) => ({
+      ...node, width: BONSAI_NODE_WIDTH, height: BONSAI_NODE_HEIGHT,
+    })));
+    void fitBounds(bounds, { padding: expanded ? 0.12 : 0.2, duration: motionDuration(300) });
+  }, [canFitNewTopology, expanded, fitBounds, graph.nodes, topologySignature]);
 
   useEffect(() => {
     if (previousPresentationSignatureRef.current === presentationSignature) {
@@ -246,7 +257,7 @@ function BonsaiGraphInner({
         fitViewOptions={{ padding: 0.2 }}
         minZoom={0.1}
         maxZoom={2}
-        onNodeClick={(_, node) => onSelectNode(node.id)}
+        onNodeClick={(_, node) => { if (!node.data.loading) onSelectNode(node.id); }}
       >
         <Background color="#d2d2d7" gap={22} />
         {visibleNodeCount > 8 ? (

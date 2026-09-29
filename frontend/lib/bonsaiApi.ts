@@ -2,7 +2,6 @@ import {
   bonsaiAnalysisSchema,
   bonsaiExperimentCreateRequestSchema,
   bonsaiExperimentSchema,
-  bonsaiGrowResponseSchema,
   bonsaiSearchSuggestionSchema,
   bonsaiTreeCreateRequestSchema,
   bonsaiTreeSchema,
@@ -12,7 +11,6 @@ import type {
   BonsaiAnalysis,
   BonsaiExperiment,
   BonsaiExperimentCreateRequest,
-  BonsaiGrowResponse,
   BonsaiSearchPolicy,
   BonsaiSearchSuggestion,
   BonsaiTree,
@@ -55,8 +53,8 @@ export async function growBonsaiNode(
   treeId: string,
   nodeId: string,
   options?: ApiClientOptions,
-): Promise<BonsaiGrowResponse> {
-  return requestJson(`/sessions/${sessionId}/bonsai/trees/${treeId}/nodes/${nodeId}/grow`, bonsaiGrowResponseSchema, {
+): Promise<BonsaiTree> {
+  return requestJson(`/sessions/${sessionId}/bonsai/trees/${treeId}/nodes/${nodeId}/grow`, bonsaiTreeSchema, {
     ...options,
     method: "POST",
   });

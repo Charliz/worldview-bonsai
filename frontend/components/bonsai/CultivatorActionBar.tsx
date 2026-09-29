@@ -17,6 +17,7 @@ type CultivatorActionBarProps = {
   canApply: boolean;
   isSeedSelected: boolean;
   isSprouting: boolean;
+  growthProgress?: string;
   isApplying: boolean;
   evaluationProgress: EvaluationBatchProgress | null;
   evaluationFailed: boolean;
@@ -35,6 +36,7 @@ export function CultivatorActionBar({
   canApply,
   isSeedSelected,
   isSprouting,
+  growthProgress,
   isApplying,
   evaluationProgress,
   evaluationFailed,
@@ -96,7 +98,7 @@ export function CultivatorActionBar({
               action.tone === "error" ? "text-red-700" : "text-ink/45",
             ].join(" ")}
           >
-            {action.status}
+            {isSprouting && growthProgress ? growthProgress : action.status}
           </p>
       </div>
     </div>

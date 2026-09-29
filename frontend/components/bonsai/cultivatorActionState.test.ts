@@ -27,7 +27,7 @@ describe("cultivatorActionState", () => {
   });
 
   it("separates sprouting from evaluator progress", () => {
-    expect(cultivatorActionState({ ...base, isSprouting: true }).label).toBe("Sprouting...");
+    expect(cultivatorActionState({ ...base, isSprouting: true }).label).toBe("Preparing branches...");
     expect(
       cultivatorActionState({
         ...base,

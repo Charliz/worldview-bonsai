@@ -8,7 +8,7 @@ The project builds on the **Nebius NPC Factory template (GPLv3)** and keeps the 
 
 - **Bonsai Engine**: state-machine orchestration for a node-based Tree of Thoughts.
 - **Cultivator Loop**: the user chooses one visible node and manually triggers `Grow`.
-- **Eager Evaluation**: generated children render as pending while Cambridge and Heidelberg evaluate them in the background.
+- **Cultivator Candidate Pool**: Grow prepares six candidates, evaluates them, and selects one developing, one challenging, and one boundary argument. The three children stay pending until Apply Worldviews; their evaluations are reused. Automated experiments retain the existing three-child eager-evaluation flow.
 - **Worldview Pruning**: Cambridge and Heidelberg each return a structured stance and explanation, and the UI reveals survivors or stumps only when the user clicks `Apply Worldviews`.
 - **Worldview Lenses**: non-destructive toggles hide rejected nodes with cascading descendant visibility.
 - **Policy Experiments**: Breadth, Tension, Consensus, and Greedy Tension can grow separate trees under the same node budget.
@@ -17,6 +17,50 @@ The project builds on the **Nebius NPC Factory template (GPLv3)** and keeps the 
 - **Parent-Aware Branch Novelty**: each node is compared with both its parent and its closest sibling, making repeated branches measurable.
 
 This is not a chatbot. Product state must flow through Bonsai nodes and edges, not linear message history.
+
+For checks against reviewed reference labels using the current Cultivator profiles,
+see [Persona validation](docs/persona_validation.md). One runner handles both
+single-NPC datasets and shared trade-offs. Saved benchmark reports remain local
+and unchanged.
+
+### Testing Candidate-Pool Growth
+
+Rebuild the gateway from the repository root:
+
+```bash
+docker compose -f docker-compose.minimal.yaml up -d --build gateway_service
+```
+
+In Cultivate, start a new tree. Grow returns immediately with a background operation.
+Three loading branches show generation and evaluation progress while the existing
+tree stays visible. They become the selected children in place, with dotted edges
+until Apply Worldviews. The viewer fits once when the loading branches appear;
+after that, your zoom and pan are preserved through completion, failure, and Apply
+Worldviews. Fit Entire Tree remains available when you need it.
+Click Apply Worldviews to reveal decisions, then grow a kept leaf for two or
+three levels. Compare the Cambridge and Heidelberg lenses. Experiment mode and
+its search policies are unchanged; its older profiles are not directly comparable
+with the new Cultivator profiles yet.
+
+Each successful expansion uses one generation plus two concurrent NPC batch
+requests (three calls total, or two when only one NPC follows the parent). Each NPC
+judges all six candidates independently, with per-candidate context and quote checks.
+The batch output budget is 4,000 tokens for six short judgments. There are no automatic retries
+for this flow. Failed preparation leaves the branch unexpanded and retryable;
+retrying starts a new paid attempt. Repeated requests while a batch is running reuse
+that operation. Progress shows which NPC is evaluating or complete, not simulated
+per-candidate progress. A malformed batch leaves the tree unchanged and retryable.
+LLM call metrics include discarded candidates
+and failed attempts. Disagreement and pruning metrics describe visible nodes only.
+
+The full pool, evaluations, selection, selected-node mapping, and generation/evaluation
+durations (`generation_seconds`, `evaluation_seconds`, and per-NPC `agent_seconds`) are retained in
+`candidate_pool_runs` on the tree GET response for development review. These records
+are in-memory like the rest of the tree and disappear when the gateway restarts.
+Cultivator uses the validated profiles in
+`gateway_service/app/worldview/cultivator_profiles.json` and the existing BM25
+retrieval/evaluation pipeline. Evaluations can receive retrieved historical context;
+role labels are not sent to evaluators.
 
 ## Components
 
@@ -79,17 +123,29 @@ The backend verifies that a definite stance quotes the candidate, and converts
 missing or mismatched quotes to undecided with `grounding_corrected=true`.
 This checks attribution, not philosophical correctness.
 
-Grow responses include a generator status:
+Cultivator Grow returns HTTP 202 with the tree and a `growth_operation`:
 
 ```json
 {
-  "status": "success",
-  "error_message": null,
-  "created_node_ids": ["node_..."]
+  "growth_operation": {
+    "operation_id": "...",
+    "parent_id": "node_parent",
+    "node_ids": ["node_a", "node_b", "node_c"],
+    "status": "generating",
+    "completed": 0,
+    "total": 2,
+    "agent_status": {},
+    "error": null
+  }
 }
 ```
 
-If no honest historical analogy is possible, `status` may be `anachronism_error`, `created_node_ids` will be empty, and the root thesis remains unchanged.
+Poll the tree GET endpoint for `generating`, `evaluating`, `complete`, or `failed`.
+The reserved node IDs become real nodes only on success. Failed operations include
+an error and leave the existing tree intact. No additional worker or queue service
+is required; operations share the gateway's existing in-memory lifetime. A gateway
+restart loses both the tree and its operation. Automated experiments retain their
+existing generator status and anachronism handling.
 
 ## Retrieval
 

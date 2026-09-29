@@ -1,7 +1,7 @@
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -13,8 +13,7 @@ if str(ROOT) not in sys.path:
 from app.api.bonsai import router
 from app.api.worldview import router as worldview_router
 from app.core.security import verify_token
-from app.schemas.bonsai import GeneratedChildNode, GeneratorStatus
-from app.worldview.bonsai_engine import BonsaiGrowResult
+from app.schemas.bonsai import BonsaiGrowthOperation, GeneratedChildNode
 from app.worldview.bonsai_state import bonsai_state_store
 from app.worldview.session_store import session_store
 
@@ -138,7 +137,7 @@ class TestBonsaiApi(unittest.TestCase):
         self.assertEqual(response.status_code, 422)
         self.assertIn("automated experiments", response.json()["detail"])
 
-    def test_grow_returns_created_node_ids(self) -> None:
+    def test_grow_accepts_operation_without_waiting_for_children(self) -> None:
         session_id = self.client.post("/sessions", json={}).json()["session_id"]
         tree = self.client.post(
             f"/sessions/{session_id}/bonsai/trees",
@@ -146,59 +145,28 @@ class TestBonsaiApi(unittest.TestCase):
         ).json()
         root_id = tree["root_node_id"]
 
-        async def fake_grow(**kwargs):
-            child_nodes = [
-                GeneratedChildNode(
-                    debate_position="supports",
-                    new_contribution="Contribution A",
-                    display_text="Child A",
-                    bm25_keywords=["discipline", "college", "instruction"],
-                ),
-                GeneratedChildNode(
-                    debate_position="challenges",
-                    new_contribution="Contribution B",
-                    display_text="Child B",
-                    bm25_keywords=["rank", "station", "education"],
-                ),
-                GeneratedChildNode(
-                    debate_position="qualifies",
-                    new_contribution="Contribution C",
-                    display_text="Child C",
-                    bm25_keywords=["system", "unity", "student"],
-                ),
-            ]
-            updated, created = bonsai_state_store.add_children(
-                session_id=session_id,
-                tree_id=tree["tree_id"],
-                parent_id=root_id,
-                child_nodes=child_nodes,
-            )
-            assert updated is not None
-            return BonsaiGrowResult(
-                created_node_ids=created,
-                child_nodes=child_nodes,
-                status=GeneratorStatus.success,
-            )
+        def fake_start(**kwargs):
+            bonsai_state_store.set_growth_operation(session_id=session_id, tree_id=tree["tree_id"],
+                operation=BonsaiGrowthOperation(operation_id="op", parent_id=root_id,
+                    node_ids=["a", "b", "c"], total=2))
+            return bonsai_state_store.get_tree(session_id=session_id, tree_id=tree["tree_id"])
 
         with patch(
-            "app.api.bonsai.bonsai_engine.grow", new=AsyncMock(side_effect=fake_grow)
+            "app.api.bonsai.bonsai_engine.start_cultivator_growth", side_effect=fake_start
         ):
             response = self.client.post(
                 f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}/nodes/{root_id}/grow"
             )
 
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 202)
         payload = response.json()
-        self.assertEqual(len(payload["created_node_ids"]), 3)
-        self.assertEqual(payload["status"], "success")
-        self.assertEqual(len(payload["tree"]["nodes"]), 4)
-        self.assertIsNone(payload["tree"]["nodes"][0]["debate_position"])
-        self.assertEqual(payload["tree"]["nodes"][1]["debate_position"], "supports")
-        self.assertEqual(
-            payload["tree"]["nodes"][1]["new_contribution"], "Contribution A"
-        )
+        self.assertEqual(payload["growth_operation"]["node_ids"], ["a", "b", "c"])
+        self.assertEqual(payload["growth_operation"]["status"], "generating")
+        self.assertEqual(len(payload["nodes"]), 1)
+        fetched = self.client.get(f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}").json()
+        self.assertEqual(fetched["growth_operation"], payload["growth_operation"])
 
-    def test_grow_returns_anachronism_without_children(self) -> None:
+    def test_grow_busy_tree_returns_conflict(self) -> None:
         session_id = self.client.post("/sessions", json={}).json()["session_id"]
         tree = self.client.post(
             f"/sessions/{session_id}/bonsai/trees",
@@ -206,27 +174,15 @@ class TestBonsaiApi(unittest.TestCase):
         ).json()
         root_id = tree["root_node_id"]
 
-        async def fake_grow(**kwargs):
-            return BonsaiGrowResult(
-                created_node_ids=[],
-                child_nodes=[],
-                status=GeneratorStatus.anachronism_error,
-                error_message="Reframe this around communication, speed of information, or public gossip.",
-            )
-
         with patch(
-            "app.api.bonsai.bonsai_engine.grow", new=AsyncMock(side_effect=fake_grow)
+            "app.api.bonsai.bonsai_engine.start_cultivator_growth", side_effect=ValueError("Growth already in progress")
         ):
             response = self.client.post(
                 f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}/nodes/{root_id}/grow"
             )
 
-        self.assertEqual(response.status_code, 200)
-        payload = response.json()
-        self.assertEqual(payload["created_node_ids"], [])
-        self.assertEqual(payload["status"], "anachronism_error")
-        self.assertIn("communication", payload["error_message"])
-        self.assertEqual(len(payload["tree"]["nodes"]), 1)
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("in progress", response.json()["detail"])
 
     def test_grow_expanded_node_returns_conflict(self) -> None:
         session_id = self.client.post("/sessions", json={}).json()["session_id"]

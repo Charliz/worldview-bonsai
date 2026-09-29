@@ -1,4 +1,8 @@
-# PR 1: Persona Contract and Paired-Evaluation Trial
+# Historical Experiment: Paired Evaluation
+
+This trial predates the current Cultivator profiles and batch evaluator. Its
+configuration and commands are retained for historical reference, not as the
+current validation workflow. See [persona validation](persona_validation.md).
 
 This is an isolated experiment, not a production rollout. Production generation,
 personas, evaluation, pruning, API contracts, and UI are unchanged. Do not rebuild
@@ -36,7 +40,7 @@ shared opposition, neutrality, and two casual versions of the trade-offs.
 
 Both agents evaluate every thesis: 24 isolated requests versus 12 paired requests,
 36 total calls in a first pass. All agents are eligible in this trial; upstream
-skipping and production orchestration belong to PR 2, if approved.
+skipping and production orchestration are outside this trial's scope.
 
 Both variants use the same revised profiles and judgment rules. The isolated
 variant sees only its own profile/context; the paired variant sees both, explicitly

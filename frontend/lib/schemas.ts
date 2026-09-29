@@ -100,17 +100,20 @@ export const bonsaiTreeSchema = z.object({
   edges: z.array(bonsaiEdgeSchema),
   evaluation_status: bonsaiEvaluationStatusSchema,
   evaluation_errors: z.array(z.string()).default([]),
+  growth_operation: z.object({
+    operation_id: z.string(),
+    parent_id: z.string(),
+    node_ids: z.array(z.string()).length(3),
+    status: z.enum(["generating", "evaluating", "complete", "failed"]),
+    completed: z.number().int().nonnegative(),
+    total: z.number().int().nonnegative(),
+    agent_status: z.record(z.enum(["cambridge", "heidelberg"]), z.enum(["evaluating", "complete", "skipped", "failed"])).default({}),
+    error: z.string().nullable(),
+  }).nullable().optional(),
 });
 
 export const bonsaiTreeCreateRequestSchema = z.object({
   seed_thesis: z.string().min(1),
-});
-
-export const bonsaiGrowResponseSchema = z.object({
-  tree: bonsaiTreeSchema,
-  created_node_ids: z.array(z.string()),
-  status: generatorStatusSchema.default("success"),
-  error_message: z.string().nullable().optional(),
 });
 
 export const bonsaiNodeMetricsSchema = z.object({

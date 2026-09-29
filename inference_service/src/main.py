@@ -5,7 +5,7 @@ from typing import Any, Literal
 import openai
 from fastapi import FastAPI, HTTPException
 from openai import OpenAI
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 # Initialize the FastAPI app
 app = FastAPI()
@@ -84,6 +84,7 @@ class ChatRequest(BaseModel):
     chat_history: list[Message]
     response_format: dict[str, Any] | None = None
     max_tokens: int | None = None
+    max_retries: int | None = Field(default=None, ge=0, le=2)
 
 
 class ChatResponse(BaseModel):
@@ -115,7 +116,9 @@ async def runtime_metadata() -> RuntimeMetadata:
 
 
 @app.post("/chat/")
-async def chat_gpt(chat_request: ChatRequest) -> ChatResponse:
+def chat_gpt(chat_request: ChatRequest) -> ChatResponse:
+    # FastAPI runs sync handlers in its thread pool so the blocking SDK call
+    # does not prevent other NPC requests from being processed concurrently.
     try:
         request_kwargs: dict[str, Any] = {
             "model": model_name,
@@ -141,7 +144,11 @@ async def chat_gpt(chat_request: ChatRequest) -> ChatResponse:
                 "reasoning_effort": reasoning_effort,
             }
 
-        response = client.chat.completions.create(
+        request_client = (
+            client if chat_request.max_retries is None
+            else client.with_options(max_retries=chat_request.max_retries)
+        )
+        response = request_client.chat.completions.create(
             **request_kwargs,
         )
         choice = response.choices[0]

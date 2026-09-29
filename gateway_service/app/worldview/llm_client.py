@@ -73,6 +73,7 @@ async def generate_text(
     response_format: dict[str, Any] | None = None,
     max_tokens: int | None = None,
     operation_name: str = "LLM",
+    max_retries: int | None = None,
 ) -> str:
     inference_service_url = get_inference_service_url(model or WORLDVIEW_MODEL)
 
@@ -90,6 +91,8 @@ async def generate_text(
                 payload["response_format"] = response_format
             if max_tokens is not None:
                 payload["max_tokens"] = max_tokens
+            if max_retries is not None:
+                payload["max_retries"] = max_retries
             response = await client.post(
                 f"{inference_service_url}/chat/",
                 json=payload,

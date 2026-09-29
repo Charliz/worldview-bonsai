@@ -6,9 +6,12 @@ import logging
 from dataclasses import dataclass
 from collections.abc import Awaitable, Callable
 from typing import Any
+from uuid import uuid4
 
 from app.schemas.bonsai import (
     AgentEvaluation,
+    BonsaiGrowthOperation,
+    BonsaiTree,
     AgentId,
     EvaluationStance,
     STANCE_ALIGNMENT,
@@ -63,6 +66,54 @@ class BonsaiEngine:
             retrieval_store=self.retrieval_store
         )
         self.generator = generator
+        self._cultivator_busy: set[tuple[str, str]] = set()
+        self._growth_tasks: dict[tuple[str, str], asyncio.Task] = {}
+
+    def start_cultivator_growth(self, *, session_id: str, tree_id: str, node_id: str) -> BonsaiTree:
+        from app.worldview.cultivator_pool import growth_context
+
+        key = (session_id, tree_id)
+        tree = self.state_store.get_tree(session_id=session_id, tree_id=tree_id)
+        if tree is None:
+            raise ValueError("Tree not found")
+        existing = tree.growth_operation
+        # Repeated requests for the same batch reuse the operation, including a lost response.
+        if existing and existing.parent_id == node_id and existing.status != "failed":
+            return tree
+        if key in self._growth_tasks or key in self._cultivator_busy:
+            raise ValueError("Growth already in progress")
+        _, _, active = growth_context(self, session_id=session_id, tree_id=tree_id, node_id=node_id)
+        operation = BonsaiGrowthOperation(
+            operation_id=uuid4().hex, parent_id=node_id,
+            node_ids=[f"node_{uuid4().hex}" for _ in range(3)], total=len(active),
+        )
+        self.state_store.set_growth_operation(session_id=session_id, tree_id=tree_id, operation=operation)
+
+        async def run():
+            try:
+                await self.grow_cultivator(session_id=session_id, tree_id=tree_id, node_id=node_id, operation=operation)
+            except (Exception, asyncio.CancelledError) as exc:
+                operation.status = "failed"
+                operation.error = str(exc) or "Growth was interrupted. Please retry Grow."
+                self.state_store.set_growth_operation(session_id=session_id, tree_id=tree_id, operation=operation)
+            finally:
+                self._growth_tasks.pop(key, None)
+
+        self._growth_tasks[key] = asyncio.create_task(run())
+        tree.growth_operation = operation.model_copy(deep=True)
+        return tree
+
+    async def grow_cultivator(self, *, session_id: str, tree_id: str, node_id: str,
+                              operation: BonsaiGrowthOperation | None = None) -> BonsaiGrowResult:
+        from app.worldview.cultivator_pool import grow_candidate_pool
+        key = (session_id, tree_id)
+        if key in self._cultivator_busy:
+            raise ValueError("Growth already in progress")
+        self._cultivator_busy.add(key)
+        try:
+            return await grow_candidate_pool(self, session_id=session_id, tree_id=tree_id, node_id=node_id, operation=operation)
+        finally:
+            self._cultivator_busy.discard(key)
 
     async def grow(
         self,
@@ -217,7 +268,7 @@ class BonsaiEngine:
         candidate_thesis: str,
         candidate_bm25_keywords: list[str],
         agent_id: AgentId,
-    ) -> None:
+    ) -> AgentEvaluation:
         if parent_evaluation is not None and parent_evaluation.decision in {
             EvaluationDecision.prune,
             EvaluationDecision.skipped,
@@ -234,8 +285,29 @@ class BonsaiEngine:
                 agent_id=agent_id,
                 evaluation=evaluation,
             )
-            return
+            return evaluation
 
+        context = self.prepare_evaluation_context(agent_id=agent_id, parent_thesis=parent_thesis,
+            candidate_thesis=candidate_thesis, candidate_bm25_keywords=candidate_bm25_keywords)
+        raw = await self.generator(
+            build_evaluator_system_prompt(agent_id=agent_id),
+            context["prompt"],
+            response_format=json_schema_response_format(EvaluatorResult, name="EvaluatorResult"),
+            max_tokens=EVALUATOR_MAX_TOKENS,
+        )
+        evaluation = parse_agent_evaluation(
+            agent_id=agent_id, raw=raw, candidate_thesis=candidate_thesis,
+            corpus_resonance=context["corpus_resonance"],
+        )
+        self.state_store.set_evaluation(
+            session_id=session_id, tree_id=tree_id, node_id=candidate_node_id,
+            agent_id=agent_id, evaluation=evaluation,
+        )
+        return evaluation
+
+    def prepare_evaluation_context(self, *, agent_id: AgentId, parent_thesis: str,
+                                   candidate_thesis: str, candidate_bm25_keywords: list[str]) -> dict:
+        """Use identical per-thesis retrieval for individual and batched judgments."""
         profile = get_npc_registry().get(agent_id)
         retrieval_query = " ".join(candidate_bm25_keywords).strip() or candidate_thesis
         retrieved_snippets = self.bonsai_retrieval.retrieve_snippets(
@@ -249,31 +321,14 @@ class BonsaiEngine:
             bm25_keywords=candidate_bm25_keywords,
             snippets=retrieved_snippets,
         )
-        raw = await self.generator(
-            build_evaluator_system_prompt(agent_id=agent_id),
-            build_evaluator_user_prompt(
+        return {
+            "prompt": build_evaluator_user_prompt(
                 parent_thesis=parent_thesis,
                 candidate_thesis=candidate_thesis,
                 retrieved_snippets=retrieved_snippets,
             ),
-            response_format=json_schema_response_format(
-                EvaluatorResult, name="EvaluatorResult"
-            ),
-            max_tokens=EVALUATOR_MAX_TOKENS,
-        )
-        evaluation = parse_agent_evaluation(
-            agent_id=agent_id,
-            raw=raw,
-            candidate_thesis=candidate_thesis,
-            corpus_resonance=corpus_resonance,
-        )
-        self.state_store.set_evaluation(
-            session_id=session_id,
-            tree_id=tree_id,
-            node_id=candidate_node_id,
-            agent_id=agent_id,
-            evaluation=evaluation,
-        )
+            "corpus_resonance": corpus_resonance,
+        }
 
 
 def _parse_json_object(raw: str) -> dict[str, Any]:

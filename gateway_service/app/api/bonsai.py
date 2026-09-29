@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from app.core.security import verify_token
-from app.schemas.bonsai import BonsaiGrowResponse, BonsaiTree, BonsaiTreeCreateRequest
+from app.schemas.bonsai import BonsaiTree, BonsaiTreeCreateRequest
 from app.schemas.bonsai_analysis import (
     BonsaiAnalysis,
     BonsaiSearchPolicy,
@@ -85,32 +85,22 @@ async def get_bonsai_search_suggestion(
 
 @router.post(
     "/sessions/{session_id}/bonsai/trees/{tree_id}/nodes/{node_id}/grow",
-    response_model=BonsaiGrowResponse,
+    response_model=BonsaiTree,
+    status_code=202,
     dependencies=[Depends(verify_token)],
 )
-async def grow_bonsai_node(session_id: str, tree_id: str, node_id: str) -> BonsaiGrowResponse:
+async def grow_bonsai_node(session_id: str, tree_id: str, node_id: str) -> BonsaiTree:
     _require_session(session_id)
     try:
-        grow_result = await bonsai_engine.grow(
+        return bonsai_engine.start_cultivator_growth(
             session_id=session_id,
             tree_id=tree_id,
             node_id=node_id,
-            schedule_evaluation=True,
         )
     except ValueError as exc:
         detail = str(exc)
         if "not found" in detail.lower():
             raise HTTPException(status_code=404, detail=detail) from exc
-        if "already been expanded" in detail.lower():
+        if "already" in detail.lower() or "not ready" in detail.lower():
             raise HTTPException(status_code=409, detail=detail) from exc
         raise HTTPException(status_code=502, detail=detail) from exc
-
-    tree = bonsai_state_store.get_tree(session_id=session_id, tree_id=tree_id)
-    if tree is None:
-        raise HTTPException(status_code=404, detail="Tree not found")
-    return BonsaiGrowResponse(
-        tree=tree,
-        created_node_ids=grow_result.created_node_ids,
-        status=grow_result.status,
-        error_message=grow_result.error_message,
-    )

@@ -39,9 +39,9 @@ export function cultivatorActionState({
   if (isSprouting) {
     return {
       command: null,
-      label: "Sprouting...",
+      label: "Preparing branches...",
       disabled: true,
-      status: "Generating child branches",
+      status: "Generating and evaluating candidates",
       tone: "working",
     };
   }

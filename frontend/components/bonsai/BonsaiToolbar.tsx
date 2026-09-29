@@ -16,6 +16,7 @@ type BonsaiToolbarProps = {
   isSeedSelected: boolean;
   isPlanting: boolean;
   isSprouting: boolean;
+  growthProgress?: string;
   isApplying: boolean;
   evaluationProgress: EvaluationBatchProgress | null;
   searchPolicy: CultivatorSearchPolicy;
@@ -40,6 +41,7 @@ export function BonsaiToolbar({
   isSeedSelected,
   isPlanting,
   isSprouting,
+  growthProgress,
   isApplying,
   evaluationProgress,
   searchPolicy,
@@ -75,6 +77,7 @@ export function BonsaiToolbar({
           canApply={canApply}
           isSeedSelected={isSeedSelected}
           isSprouting={isSprouting}
+          growthProgress={growthProgress}
           isApplying={isApplying}
           evaluationProgress={evaluationProgress}
           evaluationFailed={tree.evaluation_status === "failed"}

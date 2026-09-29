@@ -248,6 +248,19 @@ class BonsaiEdge(BaseModel):
     target: str
 
 
+class BonsaiGrowthOperation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    operation_id: str
+    parent_id: str
+    node_ids: list[str] = Field(min_length=3, max_length=3)
+    status: Literal["generating", "evaluating", "complete", "failed"] = "generating"
+    completed: int = 0
+    total: int = 0
+    agent_status: dict[AgentId, Literal["evaluating", "complete", "skipped", "failed"]] = Field(default_factory=dict)
+    error: str | None = None
+
+
 class BonsaiTree(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -258,6 +271,8 @@ class BonsaiTree(BaseModel):
     edges: list[BonsaiEdge]
     evaluation_status: BonsaiEvaluationStatus = BonsaiEvaluationStatus.idle
     evaluation_errors: list[str] = Field(default_factory=list)
+    candidate_pool_runs: list[dict] = Field(default_factory=list)
+    growth_operation: BonsaiGrowthOperation | None = None
 
 
 class BonsaiTreeCreateRequest(BaseModel):
@@ -272,12 +287,3 @@ class BonsaiTreeCreateRequest(BaseModel):
         if not cleaned:
             raise ValueError("seed_thesis cannot be empty")
         return cleaned
-
-
-class BonsaiGrowResponse(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    tree: BonsaiTree
-    created_node_ids: list[str]
-    status: GeneratorStatus = GeneratorStatus.success
-    error_message: str | None = None

@@ -83,7 +83,9 @@ def compare_evaluation(case: dict[str, Any], evaluation: dict[str, Any]) -> list
     return mismatches
 
 
-async def evaluate_live(case: dict[str, Any]) -> dict[str, Any]:
+async def evaluate_live(
+    case: dict[str, Any], *, profile: str | None = None, max_retries: int | None = None
+) -> dict[str, Any]:
     if str(GATEWAY_ROOT) not in sys.path:
         sys.path.insert(0, str(GATEWAY_ROOT))
 
@@ -111,7 +113,7 @@ async def evaluate_live(case: dict[str, Any]) -> dict[str, Any]:
         for index, text in enumerate(case.get("snippets", []))
     ]
     raw = await generate_text(
-        build_evaluator_system_prompt(agent_id=case["agent_id"]),
+        build_evaluator_system_prompt(agent_id=case["agent_id"], profile=profile),
         build_evaluator_user_prompt(
             parent_thesis=case["parent_thesis"],
             candidate_thesis=case["candidate_thesis"],
@@ -122,6 +124,7 @@ async def evaluate_live(case: dict[str, Any]) -> dict[str, Any]:
             name="EvaluatorResult",
         ),
         max_tokens=EVALUATOR_MAX_TOKENS,
+        **({"max_retries": max_retries} if max_retries is not None else {}),
     )
     evaluation = parse_agent_evaluation(
         agent_id=case["agent_id"],
