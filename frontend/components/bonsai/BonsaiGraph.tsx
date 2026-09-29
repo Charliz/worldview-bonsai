@@ -136,7 +136,7 @@ function BonsaiGraphInner({
               ? "#087f5b"
               : "#a1a1a6",
           strokeWidth: onPolicyTrail || leadsToNextChoice ? 3 : 1.5,
-          strokeDasharray: leadsToNextChoice || (targetNode?.parent_id && !revealedNodeIds.has(edge.target)) ? "6 5" : undefined,
+          strokeDasharray: leadsToNextChoice || (targetNode && !nodeHasResolvedEvaluations(targetNode)) ? "6 5" : undefined,
           opacity: hasPolicyTrail && !onPolicyTrail && !leadsToNextChoice ? 0.5 : 1,
         },
         zIndex: onPolicyTrail || leadsToNextChoice ? 1 : 0,

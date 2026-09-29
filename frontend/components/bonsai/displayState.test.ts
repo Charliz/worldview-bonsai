@@ -4,6 +4,7 @@ import {
   batchHasResolvedEvaluations,
   displayStatusForNode,
   evaluationBatchProgress,
+  nodeHasResolvedEvaluations,
   nodeEvaluationIsInProgress,
 } from "./displayState";
 import type { LensState } from "./visibility";
@@ -150,6 +151,8 @@ describe("Bonsai reveal state", () => {
     const hidden = computeHiddenNodeIds(bonsai, noLenses, revealed);
 
     expect(batchHasResolvedEvaluations(bonsai, ["new"])).toBe(true);
+    expect(nodeHasResolvedEvaluations(bonsai.nodes[2])).toBe(true);
+    expect(nodeEvaluationIsInProgress(bonsai.nodes[2], "complete")).toBe(false);
     expect(displayStatusForNode(bonsai.nodes[1], bonsai, noLenses, hidden, revealed)).toBe("green");
     expect(displayStatusForNode(bonsai.nodes[2], bonsai, noLenses, hidden, revealed)).toBe("pending");
   });

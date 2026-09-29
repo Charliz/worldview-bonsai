@@ -58,7 +58,8 @@ body.bonsai-mobile-inspector-open {
 
 @media (prefers-reduced-motion: reduce) {
   .bonsai-tooltip,
-  .bonsai-viewer-inspector {
+  .bonsai-viewer-inspector,
+  .react-flow__edge.animated path {
     animation: none;
   }
 }

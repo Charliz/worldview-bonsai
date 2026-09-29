@@ -2,7 +2,7 @@
 
 import type { Node, NodeProps } from "@xyflow/react";
 import { Handle, Position } from "@xyflow/react";
-import { LoaderCircle, LocateFixed } from "lucide-react";
+import { LocateFixed } from "lucide-react";
 import type { NodeDisplayStatus } from "./displayState";
 import { nodeStateLabel, nodeTooltipLabel } from "./nodePresentation";
 import { Tooltip } from "./tooltips";
@@ -85,10 +85,7 @@ export function BonsaiNode({ data, selected }: NodeProps<BonsaiFlowNode>) {
           </span>
         </div>
         {data.loading ? (
-          <div className="mt-3 flex items-center gap-2 text-sm leading-5 text-muted">
-            <LoaderCircle size={16} aria-hidden="true" className="shrink-0 motion-safe:animate-spin" />
-            <span>{data.loading}</span>
-          </div>
+          <p className="mt-3 text-sm leading-5 text-muted">{data.loading}</p>
         ) : <p className="mt-3 line-clamp-4 text-sm leading-5">{data.thesis}</p>}
         <Handle type="source" position={Position.Bottom} className="!h-2 !w-2 !border-0 !bg-ink/50" />
       </div>

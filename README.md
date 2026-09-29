@@ -33,8 +33,9 @@ docker compose -f docker-compose.minimal.yaml up -d --build gateway_service
 
 In Cultivate, start a new tree. Grow returns immediately with a background operation.
 Three loading branches show generation and evaluation progress while the existing
-tree stays visible. They become the selected children in place, with dotted edges
-until Apply Worldviews. The viewer fits once when the loading branches appear;
+tree stays visible. Edges animate during preparation and become solid when the
+selected children appear. Node colors stay neutral until Apply Worldviews.
+The viewer fits once when the loading branches appear;
 after that, your zoom and pan are preserved through completion, failure, and Apply
 Worldviews. Fit Entire Tree remains available when you need it.
 Click Apply Worldviews to reveal decisions, then grow a kept leaf for two or

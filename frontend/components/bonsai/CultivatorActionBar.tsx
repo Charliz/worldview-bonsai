@@ -1,6 +1,7 @@
 "use client";
 
 import type { BonsaiSearchSuggestion } from "@/lib/types";
+import { LoaderCircle } from "lucide-react";
 import type { EvaluationBatchProgress } from "./displayState";
 import {
   cultivatorActionState,
@@ -89,6 +90,9 @@ export function CultivatorActionBar({
             onClick={() => action.command && onCommand(action.command)}
             className={primaryActionClass(action.tone)}
           >
+            {isSprouting ? (
+              <LoaderCircle size={16} aria-hidden="true" className="shrink-0 motion-safe:animate-spin" />
+            ) : null}
             {action.label}
           </button>
           <p
@@ -107,7 +111,7 @@ export function CultivatorActionBar({
 
 function primaryActionClass(tone: CultivatorActionState["tone"]): string {
   return [
-    "min-h-10 w-full rounded-md px-4 text-sm font-semibold transition",
+    "flex min-h-10 w-full items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition",
     tone === "ready"
       ? "bg-ink text-white hover:bg-ink/90"
       : tone === "error"

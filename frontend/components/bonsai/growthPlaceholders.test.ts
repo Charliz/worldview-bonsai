@@ -23,6 +23,7 @@ describe("background growth presentation", () => {
     expect(view.nodes.map((n) => n.id)).toEqual(["a", "b", "c"]);
     expect(view.nodes.every((n) => n.selectable === false && n.focusable === false)).toBe(true);
     expect(view.edges.every((e) => e.source === "root" && e.style?.strokeDasharray)).toBe(true);
+    expect(view.edges.every((e) => e.animated)).toBe(true);
     expect(tree.nodes).toHaveLength(1);
     expect(tree.nodes[0].children_ids).toEqual([]);
   });
@@ -34,7 +35,9 @@ describe("background growth presentation", () => {
     tree.growth_operation!.completed = 1;
     tree.growth_operation!.agent_status = { cambridge: "complete", heidelberg: "evaluating" };
     const after = growthPlaceholders(tree, new Set());
-    expect(after.nodes[0].data.loading).toBe("Cambridge complete · Heidelberg evaluating");
+    expect(after.nodes[0].data.loading).toBe("Evaluating worldviews...");
+    expect(growthProgressLabel(tree.growth_operation)).toBe("Cambridge complete · Heidelberg evaluating");
+    expect(after.edges.every((edge) => edge.animated && edge.style?.strokeDasharray)).toBe(true);
     expect(layoutGraph(before.nodes, before.edges).nodes.map((n) => n.position))
       .toEqual(layoutGraph(after.nodes, after.edges).nodes.map((n) => n.position));
     expect(after.nodes.map((n) => n.id)).toEqual(before.nodes.map((n) => n.id));
