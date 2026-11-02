@@ -23,6 +23,15 @@ see [Persona validation](docs/persona_validation.md). One runner handles both
 single-NPC datasets and shared trade-offs. Saved benchmark reports remain local
 and unchanged.
 
+The offline [NPC principle study](docs/npc_principles_study.md) ranks 30 candidate
+principles and selects [eight weighted principles per NPC](docs/npc_principle_weights.md).
+The scorer accounts for coverage and explicitly redundant readings; it does not
+change production evaluation or pruning.
+
+The [bounded principle evaluator trial](docs/npc_principles_study.md#bounded-evaluator-trial)
+is offline by default. `--run` makes at most 24 calls and saves annotation
+comparisons, scores, and timing under `benchmarks/results/`.
+
 ### Testing Candidate-Pool Growth
 
 Rebuild the gateway from the repository root:

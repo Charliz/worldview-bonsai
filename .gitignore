@@ -181,3 +181,7 @@ frontend/.env*.local
 
 # Generated benchmark output
 benchmarks/results/
+
+# Local Russian-language review reports
+/docs/principle_trial_2_review.md
+/docs/principle_trial_2_weighted_review.md

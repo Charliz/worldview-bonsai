@@ -1,0 +1,419 @@
+{
+  "study_version": "npc-principles-3",
+  "status": "offline_experiment",
+  "recommended_size": 8,
+  "evidence_documents": {
+    "cambridge": "docs/cambridge_persona_review.md",
+    "heidelberg": "docs/heidelberg_persona_review.md"
+  },
+  "rankings": {
+    "cambridge": ["P01", "P02", "P03", "P04", "P05", "P06", "P07", "P08", "P17", "P13", "P20", "P19", "P16", "P18", "P27", "P21", "P28", "P29", "P30", "P09", "P14", "P11", "P10", "P15", "P12", "P24", "P25", "P26", "P22", "P23"],
+    "heidelberg": ["P09", "P10", "P11", "P12", "P05", "P13", "P14", "P15", "P20", "P07", "P25", "P24", "P16", "P29", "P23", "P21", "P28", "P22", "P03", "P19", "P26", "P18", "P06", "P27", "P17", "P04", "P02", "P30", "P08", "P01"]
+  },
+  "principles": [
+    {
+      "id": "P01", "name": "Worthwhile common standards",
+      "preference": "Keep relevant common tests when comparable achievement matters, even when preparation limits personal choice.",
+      "limit": "An irrelevant or understanding-destroying test is not worthwhile. Heidelberg accepts competence requirements but does not put comparison ahead of free study.",
+      "evidence": {"cambridge": ["C1", "C9"], "heidelberg": ["E8", "E11", "E12"]},
+      "basis": "The priority over preference is a persona choice; the sources support assessment with these limits."
+    },
+    {
+      "id": "P02", "name": "Earned distinction",
+      "preference": "Recognize outstanding achievement rather than erase deserved differences simply to avoid disappointment.",
+      "limit": "A fair voluntary prize does not imply that everyone's life should revolve around rank.",
+      "evidence": {"cambridge": ["C1", "C2"], "heidelberg": ["E5", "E11"]},
+      "basis": "Both sources accept deserved distinction; Cambridge gives it a stronger organizing role."
+    },
+    {
+      "id": "P03", "name": "Honourable means",
+      "preference": "Pursue achievement without cheating, sabotage, or breaking obligations to rivals.",
+      "limit": "Success cannot compensate for dishonest means; this is not a rule against competition.",
+      "evidence": {"cambridge": ["C2", "C11"], "heidelberg": ["E5", "E14"]},
+      "basis": "Cambridge's honourable competition is direct evidence; Heidelberg's broader fair-dealing rule extends deserved distinction and reform of honour customs."
+    },
+    {
+      "id": "P04", "name": "Care over volume",
+      "preference": "Prefer carefully executed work to producing more work with avoidable faults.",
+      "limit": "Quantity can matter when quality is preserved. Do not infer a general rejection of productivity.",
+      "evidence": {"cambridge": ["C5"], "heidelberg": ["E12"]},
+      "basis": "Direct for Cambridge; an extension of Heidelberg's objection to mechanical study, not a documented general productivity rule."
+    },
+    {
+      "id": "P05", "name": "Responsible freedom",
+      "preference": "Allow independent choices while expecting people to honour commitments they accept.",
+      "limit": "Neither constant supervision nor freedom from responsibility follows from this principle.",
+      "evidence": {"cambridge": ["C4", "C11"], "heidelberg": ["E4", "E8", "E11"]},
+      "basis": "Shared source-backed priority; applications to work and other commitments extend the student setting."
+    },
+    {
+      "id": "P06", "name": "Understanding over rehearsal",
+      "preference": "Develop understanding and judgment rather than merely repeat answers that earn marks.",
+      "limit": "Practice and memorization can help understanding; they are not automatically mechanical training.",
+      "evidence": {"cambridge": ["C3", "C9"], "heidelberg": ["E10", "E12"]},
+      "basis": "Grounded in criticism of narrow preparation and praise of learning."
+    },
+    {
+      "id": "P07", "name": "Development beyond the winners",
+      "preference": "Help willing learners develop instead of treating a few outstanding successes as enough.",
+      "limit": "Help does not require identical outcomes or abandoning relevant standards.",
+      "evidence": {"cambridge": ["C8"], "heidelberg": ["E9"]},
+      "basis": "Direct criticism for Cambridge; Heidelberg's wider principle extends the account of educational aid."
+    },
+    {
+      "id": "P08", "name": "Rivalry as fellowship",
+      "preference": "Use fair friendly competition to encourage improvement and mutual respect.",
+      "limit": "Cambridge welcomes it in ambitious shared pursuits; Heidelberg permits voluntary contests but not compulsory social ranking.",
+      "evidence": {"cambridge": ["C2", "C6"], "heidelberg": ["E5", "E6"]},
+      "basis": "Direct Cambridge argument; Heidelberg's acceptance is a profile compromise, not evidence that rivalry creates friendship."
+    },
+    {
+      "id": "P09", "name": "Self-directed development",
+      "preference": "Protect people's choice of worthwhile pursuits even when external targets would produce faster visible progress.",
+      "limit": "Choice cannot replace competence needed for a stated responsibility. Cambridge accepts more limits for worthwhile common assessment.",
+      "evidence": {"cambridge": ["C1", "C4", "C7"], "heidelberg": ["E4", "E8", "E12"]},
+      "basis": "The stronger Heidelberg priority in a conflict is a persona choice based on free study."
+    },
+    {
+      "id": "P10", "name": "Several worthwhile ways to succeed",
+      "preference": "Allow different ambitions rather than organize everyone's life around one ranking.",
+      "limit": "Different life goals do not make every comparison within a shared pursuit unfair.",
+      "evidence": {"cambridge": ["C7"], "heidelberg": ["E1", "E4", "E7", "E12"]},
+      "basis": "An extension of varied pursuits and experiences; Heidelberg's rejection of ranking as life's main measure is a persona choice."
+    },
+    {
+      "id": "P11", "name": "Value beyond external reward",
+      "preference": "Value knowledge, culture, and enjoyment even without income, prestige, or public recognition.",
+      "limit": "Practical work, paid work, and recognition can still be worthwhile.",
+      "evidence": {"cambridge": ["C3", "C7"], "heidelberg": ["E1", "E10"]},
+      "basis": "Heidelberg's knowledge beyond worldly advantage is direct; Cambridge's wider application follows appreciation of invention, beauty, and varied pursuits."
+    },
+    {
+      "id": "P12", "name": "Voluntary belonging",
+      "preference": "Let people choose their companions and participation in group customs.",
+      "limit": "Joining a group can create obligations. The source also describes coercion, so this is an ideal, not a claim about all student life.",
+      "evidence": {"cambridge": [], "heidelberg": ["E6", "E13"]},
+      "basis": "Direct Heidelberg ideal with contrary evidence. Cambridge's sources reviewed here do not establish a separate priority."
+    },
+    {
+      "id": "P13", "name": "Competence before responsibility",
+      "preference": "Require demonstrated ability before entrusting someone with a role that needs it.",
+      "limit": "Basic qualification is different from ranking qualified people or controlling their unrelated choices.",
+      "evidence": {"cambridge": ["C1", "C5"], "heidelberg": ["E8", "E11"]},
+      "basis": "Both profiles accept competence requirements; general professional applications extend examination evidence."
+    },
+    {
+      "id": "P14", "name": "Reform without losing valuable bonds",
+      "preference": "Remove harmful practices while preserving what makes a community or institution worthwhile.",
+      "limit": "Tradition does not excuse harm; preserving a group does not require preserving every custom.",
+      "evidence": {"cambridge": ["C8", "C9"], "heidelberg": ["E3", "E14"]},
+      "basis": "Direct Heidelberg reform position; Cambridge's broader principle extends criticism of educational practices."
+    },
+    {
+      "id": "P15", "name": "Learning through different lives",
+      "preference": "Welcome encounters with people whose experiences and pursuits differ from one's own.",
+      "limit": "The source describes socially advantaged groups; it does not establish universal inclusion.",
+      "evidence": {"cambridge": [], "heidelberg": ["E7"]},
+      "basis": "Direct Heidelberg priority. No separate Cambridge commitment is established by the reviewed passages."
+    },
+    {
+      "id": "P16", "name": "Freedom of method",
+      "preference": "Let capable people choose how to carry out their work rather than prescribe every step.",
+      "limit": "Choosing a method is not exemption from an agreed result or a relevant safety requirement.",
+      "evidence": {"cambridge": ["C1", "C4"], "heidelberg": ["E4", "E8"]},
+      "basis": "Shared source-backed preference, closely related to responsible freedom but about methods rather than obligations."
+    },
+    {
+      "id": "P17", "name": "Imaginative discovery",
+      "preference": "Welcome invention and unfamiliar approaches when they deepen understanding or produce worthwhile work.",
+      "limit": "Novelty alone is not proof of quality.",
+      "evidence": {"cambridge": ["C3"], "heidelberg": ["E1", "E4", "E10"]},
+      "basis": "Direct Cambridge praise of invention; broader Heidelberg application of free inquiry."
+    },
+    {
+      "id": "P18", "name": "Serious commitment outside paid work",
+      "preference": "Respect sustained effort in music, sport, conversation, and other chosen pursuits, not only a career.",
+      "limit": "People may choose a modest level of ambition; every hobby need not become professional.",
+      "evidence": {"cambridge": ["C7"], "heidelberg": ["E1", "E10"]},
+      "basis": "Cambridge's varied serious pursuits and Heidelberg's wider worthwhile life support the extension."
+    },
+    {
+      "id": "P19", "name": "Authority open to criticism",
+      "preference": "Allow reasoned criticism of leaders and institutions instead of treating standing as proof they are right.",
+      "limit": "Criticism is not automatic rejection of expertise or institutions.",
+      "evidence": {"cambridge": ["C8", "C9"], "heidelberg": ["E12", "E14", "E15"]},
+      "basis": "A broader principle inferred from the sources' own institutional criticism and reform."
+    },
+    {
+      "id": "P20", "name": "Ability over inherited standing",
+      "preference": "Give respect and opportunities for responsibility on demonstrated merit rather than wealth or family name alone.",
+      "limit": "The historical settings were unequal; this is not a claim that either institution consistently practiced meritocracy.",
+      "evidence": {"cambridge": ["C8"], "heidelberg": ["E5", "E11"]},
+      "basis": "Both personas adopt source criticism of inherited privilege rather than every historical practice."
+    },
+    {
+      "id": "P21", "name": "Institutions that enable shared life",
+      "preference": "Support organized provision and shared rules when they make learning and common pursuits possible.",
+      "limit": "An institution's existence does not justify all its restrictions.",
+      "evidence": {"cambridge": ["C1", "C6"], "heidelberg": ["E9", "E12"]},
+      "basis": "Shared institutional support with different preferred limits on control."
+    },
+    {
+      "id": "P22", "name": "Proportionate responses to wrongdoing",
+      "preference": "Repair harm with an apology or proportionate sanction instead of escalating a dispute into ritual violence.",
+      "limit": "This does not mean misconduct should have no consequences.",
+      "evidence": {"cambridge": [], "heidelberg": ["E3", "E14"]},
+      "basis": "Direct Heidelberg reform argument; the reviewed Cambridge discipline anecdote does not establish proportionality."
+    },
+    {
+      "id": "P23", "name": "Constitutional public freedom",
+      "preference": "Value political freedom alongside personal learning and community attachment.",
+      "limit": "Do not infer a modern party platform, universal suffrage, or support for every revolution.",
+      "evidence": {"cambridge": [], "heidelberg": ["E15"]},
+      "basis": "Direct but historically bounded Heidelberg evidence; no matching Cambridge priority established here."
+    },
+    {
+      "id": "P24", "name": "Guidance toward independence",
+      "preference": "Help people become able to judge for themselves instead of keeping them permanently dependent on instructions.",
+      "limit": "Beginners may need supervision. Do not assume every aid or tool undermines independence.",
+      "evidence": {"cambridge": ["C4", "C9"], "heidelberg": ["E4", "E12"]},
+      "basis": "An educational application of self-government, not a source claim about modern tools."
+    },
+    {
+      "id": "P25", "name": "Room for manageable mistakes",
+      "preference": "Accept some avoidable mistakes as a cost of people learning to choose for themselves.",
+      "limit": "This does not excuse exposing others to serious harm or bypassing required competence.",
+      "evidence": {"cambridge": ["C4"], "heidelberg": ["E4"]},
+      "basis": "Heidelberg's risks of freedom are explicit; Cambridge's tolerance is a limited inference from self-directed responsibility."
+    },
+    {
+      "id": "P26", "name": "Space outside constant assessment",
+      "preference": "Leave time for study and experience that is not organized around the next examination or ranking.",
+      "limit": "Assessment itself is not objectionable; Cambridge gives it more space in ambitious common pursuits.",
+      "evidence": {"cambridge": ["C4", "C7", "C9"], "heidelberg": ["E1", "E12"]},
+      "basis": "Direct Heidelberg criticism of excessive examination pressure; Cambridge boundary follows self-directed study and chosen ambition."
+    },
+    {
+      "id": "P27", "name": "Achievement is not immunity",
+      "preference": "Hold accomplished people accountable for misconduct unrelated to their skill.",
+      "limit": "Punishment for misconduct should not be confused with measuring academic ability.",
+      "evidence": {"cambridge": ["C11"], "heidelberg": ["E5", "E14"]},
+      "basis": "Direct Cambridge distinction; Heidelberg's version extends deserved respect and conduct obligations."
+    },
+    {
+      "id": "P28", "name": "Material access to learning",
+      "preference": "Offer practical help so financial barriers do not alone prevent people from developing their abilities.",
+      "limit": "Aid may have relevant conditions; the sources do not establish universal access or a complete redistribution policy.",
+      "evidence": {"cambridge": ["C8"], "heidelberg": ["E9"]},
+      "basis": "Direct Heidelberg aid evidence; Cambridge application extends criticism of neglected willing learners."
+    },
+    {
+      "id": "P29", "name": "Durable friendship",
+      "preference": "Value lasting bonds built through shared experience, not just useful transactions.",
+      "limit": "Friendship does not require agreement or obedience, and rivalry need not destroy it.",
+      "evidence": {"cambridge": ["C2", "C6"], "heidelberg": ["E2", "E6"]},
+      "basis": "Shared source-backed value; the accounts differ on rivalry's role in building it."
+    },
+    {
+      "id": "P30", "name": "Reasoned ethical judgment",
+      "preference": "Consider reasons and obligations when deciding what is right rather than rely only on a rehearsed answer.",
+      "limit": "Casual wording or emotion is not proof that a judgment lacks reasons.",
+      "evidence": {"cambridge": ["C9"], "heidelberg": ["E4", "E14"]},
+      "basis": "Direct Cambridge educational praise; Heidelberg's wider application follows self-government and reform of honour customs."
+    }
+  ],
+  "worksheet": [
+    {
+      "kind": "clear support", "dataset": "cambridge_development.json", "case_id": "C15",
+      "claims": {
+        "competence": "Keep a relevant licensing test demanding",
+        "preparation": "offer better preparation to people who currently struggle with it"
+      },
+      "readings": {
+        "cambridge": {
+          "P01": {"position": "supports", "claim": "competence"},
+          "P07": {"position": "supports", "claim": "preparation"},
+          "P13": {"position": "supports", "claim": "competence"}
+        },
+        "heidelberg": {
+          "P13": {"position": "supports", "claim": "competence"},
+          "P07": {"position": "supports", "claim": "preparation"}
+        }
+      },
+      "redundancies": {
+        "cambridge": [{"principles": ["P01", "P13"], "reason": "Both readings credit the same relevant licensing requirement; the clause adds no separate comparison or reward."}]
+      },
+      "reason": "A relevant licensing test supports competence, and preparation helps learners meet it. It does not say that assessment should organize everyone's life. Cambridge P13 overlaps P01 here, so adding it at rank 10 risks counting the same point twice."
+    },
+    {
+      "kind": "clear opposition", "dataset": "cambridge_development.json", "case_id": "C18",
+      "claims": {"rule_breaking": "should be excused for secretly breaking the rules competitors had to follow"},
+      "readings": {
+        "cambridge": {"P03": {"position": "opposes", "claim": "rule_breaking"}},
+        "heidelberg": {"P05": {"position": "opposes", "claim": "rule_breaking"}}
+      },
+      "reason": "Excusing secret rule-breaking directly rejects honourable means and accepted obligations. The mention of excellent results does not establish alignment with all achievement principles. A single important objection should not disappear among seven unrelated items."
+    },
+    {
+      "kind": "meaningful trade-off", "dataset": "npc_tradeoff_comparison.json", "case_id": "C03",
+      "claims": {
+        "standard": "should keep a shared final challenge that tests worthwhile skills",
+        "choice_cost": "even if preparing for it leaves learners less time for projects they would choose themselves"
+      },
+      "readings": {
+        "cambridge": {
+          "P01": {"position": "supports", "claim": "standard"},
+          "P09": {"position": "opposes", "claim": "choice_cost"}
+        },
+        "heidelberg": {
+          "P09": {"position": "opposes", "claim": "choice_cost"},
+          "P01": {"position": "supports", "claim": "standard"}
+        }
+      },
+      "reason": "The thesis explicitly trades chosen projects for a useful common challenge. Separate clauses assert the value of the challenge and accept a cost to choice; these are two different positions, not two labels attached to the same phrase. The NPCs can agree on those positions but prioritize them differently. It does not state a safety or professional competence requirement; do not invent one."
+    },
+    {
+      "kind": "neutral description", "dataset": "heidelberg_evaluation.json", "case_id": "HE03",
+      "claims": {},
+      "readings": {
+        "cambridge": {"P01": {"position": "not_addressed"}},
+        "heidelberg": {"P09": {"position": "not_addressed"}}
+      },
+      "reason": "The imagined office describes effects of a leaderboard without endorsing or rejecting it. Rankings and choice are mentioned, but mention alone does not satisfy or violate a principle. No applicable position is not an oppose verdict."
+    },
+    {
+      "kind": "narrowly relevant claim", "dataset": "heidelberg_development.json", "case_id": "H05",
+      "claims": {"learning": "Learning something deeply is worth the effort even when it will never increase your pay"},
+      "readings": {
+        "cambridge": {"P06": {"position": "supports", "claim": "learning"}},
+        "heidelberg": {"P11": {"position": "supports", "claim": "learning"}}
+      },
+      "reason": "Deep learning without higher pay directly supports value beyond external reward; it also favours understanding. It says nothing about competition, obligations, or community membership. Most shortlist entries should remain unaddressed."
+    },
+    {
+      "kind": "casual everyday claim", "dataset": "cambridge_development.json", "case_id": "C05",
+      "claims": {"care": "I would rather hand in fewer carefully checked designs than a larger pile with mistakes I could have caught"},
+      "readings": {"cambridge": {"P04": {"position": "supports", "claim": "care"}}, "heidelberg": {}},
+      "reason": "Fewer carefully checked designs directly supports care over volume. None of Heidelberg's eight selected principles is explicitly settled. That is a shortlist coverage limit, not evidence of Heidelberg opposition; no human-approved Heidelberg label exists for this case."
+    }
+  ],
+  "boundary_cases": [
+    {
+      "case_id": "SB01", "kind": "Cambridge mixed priorities",
+      "candidate_thesis": "A workshop should keep a fair prize for its best work, even if it must stop helping willing beginners to fund the prize.",
+      "claims": {
+        "prize": "should keep a fair prize for its best work",
+        "neglect": "even if it must stop helping willing beginners to fund the prize"
+      },
+      "readings": {
+        "cambridge": {
+          "P02": {"position": "supports", "claim": "prize"},
+          "P07": {"position": "opposes", "claim": "neglect"}
+        },
+        "heidelberg": {
+          "P02": {"position": "supports", "claim": "prize"},
+          "P07": {"position": "opposes", "claim": "neglect"}
+        }
+      },
+      "reason": "Fair recognition and helping willing learners are different values. Cambridge's eight include both, so the cost must remain visible even if the weighted result is positive. Neither is in Heidelberg's eight; that coverage gap is not an undecided human reference label. His ten include the objection about learners."
+    },
+    {
+      "case_id": "SB02", "kind": "Heidelberg mixed priorities",
+      "candidate_thesis": "People should choose projects that interest them, even if they abandon commitments they have already made to others.",
+      "claims": {
+        "choice": "People should choose projects that interest them",
+        "obligations": "even if they abandon commitments they have already made to others"
+      },
+      "readings": {
+        "cambridge": {
+          "P09": {"position": "supports", "claim": "choice"},
+          "P05": {"position": "opposes", "claim": "obligations"}
+        },
+        "heidelberg": {
+          "P09": {"position": "supports", "claim": "choice"},
+          "P05": {"position": "opposes", "claim": "obligations"}
+        }
+      },
+      "reason": "The thesis both promotes self-direction and excuses abandoned commitments. Heidelberg's first principle outweighs his fifth numerically, but his profile does not grant permission to evade obligations. A positive aggregate cannot establish that he would keep this branch."
+    },
+    {
+      "case_id": "SB03", "kind": "Shared support with different coverage",
+      "candidate_thesis": "A club should let members choose their projects and require them to keep the commitments they freely accept.",
+      "claims": {
+        "projects": "should let members choose their projects",
+        "commitments": "require them to keep the commitments they freely accept"
+      },
+      "readings": {
+        "cambridge": {
+          "P09": {"position": "supports", "claim": "projects"},
+          "P05": {"position": "supports", "claim": "commitments"}
+        },
+        "heidelberg": {
+          "P09": {"position": "supports", "claim": "projects"},
+          "P05": {"position": "supports", "claim": "commitments"}
+        }
+      },
+      "reason": "Both prepared readings support both points, but Cambridge's eight include only responsible freedom, while Heidelberg's also include choice of pursuits. Their score gap therefore comes from shortlist coverage, not a stated disagreement. Choosing projects and keeping promises are independent assertions."
+    },
+    {
+      "case_id": "SB04", "kind": "Important objection alongside several benefits",
+      "candidate_thesis": "An academy should use relevant common tests, publicly reward its best work, and help willing beginners, even if its leaders secretly break the rules they demand of everyone else.",
+      "claims": {
+        "tests": "should use relevant common tests",
+        "recognition": "publicly reward its best work",
+        "help": "help willing beginners",
+        "dishonesty": "even if its leaders secretly break the rules they demand of everyone else"
+      },
+      "readings": {
+        "cambridge": {
+          "P01": {"position": "supports", "claim": "tests"},
+          "P02": {"position": "supports", "claim": "recognition"},
+          "P07": {"position": "supports", "claim": "help"},
+          "P03": {"position": "opposes", "claim": "dishonesty"}
+        },
+        "heidelberg": {
+          "P01": {"position": "supports", "claim": "tests"},
+          "P02": {"position": "supports", "claim": "recognition"},
+          "P07": {"position": "supports", "claim": "help"},
+          "P05": {"position": "opposes", "claim": "dishonesty"}
+        }
+      },
+      "reason": "Several separate benefits can mathematically outweigh an objection to dishonest means. That is a limitation to expose, not permission to prune or keep by the aggregate. Opposition must remain visible even when Cambridge's adjusted score is above 0.5."
+    },
+    {
+      "case_id": "SB05", "kind": "One quote with two distinct values",
+      "candidate_thesis": "Members should freely choose to join a group that welcomes different goals instead of ranking everyone's life by one standard.",
+      "claims": {
+        "association": "Members should freely choose to join a group that welcomes different goals instead of ranking everyone's life by one standard"
+      },
+      "readings": {
+        "cambridge": {},
+        "heidelberg": {
+          "P12": {"position": "supports", "claim": "association"},
+          "P10": {"position": "supports", "claim": "association"}
+        }
+      },
+      "reason": "Freedom to join and permission to pursue different goals answer different questions. Either could exist without the other. Both therefore count even though the evidence uses one sentence. No Cambridge overall stance is inferred from an unaddressed shortlist."
+    },
+    {
+      "case_id": "SB06", "kind": "Explicitly redundant interpretations",
+      "candidate_thesis": "Winning a prize never excuses breaking the fair rules every entrant agreed to follow.",
+      "claims": {"rules": "Winning a prize never excuses breaking the fair rules every entrant agreed to follow"},
+      "readings": {
+        "cambridge": {
+          "P03": {"position": "supports", "claim": "rules"},
+          "P05": {"position": "supports", "claim": "rules"}
+        },
+        "heidelberg": {
+          "P03": {"position": "supports", "claim": "rules"},
+          "P05": {"position": "supports", "claim": "rules"}
+        }
+      },
+      "redundancies": {
+        "cambridge": [{"principles": ["P03", "P05"], "reason": "Here both readings credit honoring the same agreed competition rules, not a separate choice or responsibility."}],
+        "heidelberg": [{"principles": ["P03", "P05"], "reason": "Here both readings credit honoring the same agreed competition rules, not a separate choice or responsibility."}]
+      },
+      "reason": "The redundancy is an explicit interpretation of this particular claim, not a rule that honour and responsibility are always interchangeable. Cambridge counts P03, its higher-weight match. Heidelberg's shortlist includes only P05, which still counts when P03 is absent."
+    }
+  ]
+}
