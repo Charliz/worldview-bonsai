@@ -2,8 +2,9 @@
 
 ## Scope
 
-This offline experiment uses **eight principles per NPC**. Production evaluators
-and pruning remain unchanged.
+Live evaluators and the offline experiment use **eight principles per NPC**.
+Weighted alignment is stored alongside the overall stance. Only stance controls
+pruning; the current policies and inspector have not switched to weighted alignment.
 
 The catalogue contains **30 shared candidates, ranked separately for each NPC**,
 not 30 extra rules in the product. Rankings are design judgments based on the
@@ -18,11 +19,13 @@ and [Heidelberg](heidelberg_persona_review.md#evidence-and-limits).
 C and E identifiers refer to primary text locations, narrator context, and
 contrary evidence in those tables.
 
-The [structured catalogue](../benchmarks/npc_principles.json) records each
+The [shared catalogue](../gateway_service/app/worldview/npc_principles.json) records each
 preference, its limits, evidence for each NPC, and whether it is directly supported
 or a broader interpretation. Modern applications and priority ordering are
 persona design choices. Missing direct Cambridge evidence is explicitly marked;
 ranking such an item near the tail does not establish either support or opposition.
+The [study fixtures](../benchmarks/npc_principles.json) contain the reference cases
+and evidence-document links used by the offline reports.
 
 ## Full Ranking
 
@@ -225,9 +228,10 @@ more to the NPC's live stance than its modest adjusted score suggests.
 
 ### Excluding Duplicate Readings
 
-Each support or opposition reading references a named claim with an exact
-excerpt from the original thesis. Several readings may reference that same claim.
-**Sharing a quote does not make those readings redundant.** A sentence can promote
+The offline reference worksheet includes exact excerpts for inspecting its
+interpretations. Live and trial ratings use a map from each principle ID to
+`1` (supports), `0` (not addressed), or `-1` (opposes), without quotes or evidence
+references. All eight IDs are required. A sentence can promote
 voluntary membership and different life goals, for example. Both count when they
 express distinct values, even if their evidence uses the same sentence.
 
@@ -242,8 +246,10 @@ supports P07 and counts separately. Coverage uses only the counted weights.
 If a group member is outside a smaller shortlist, it cannot suppress the remaining
 member. Separate quotes can also be marked redundant if they repeat the same idea.
 
-The scorer rejects missing, invented, repeated-ambiguous, or overlapping excerpts.
-Use a shared claim ID when distinct readings cite the same text. The scorer rejects
+The offline worksheet validates its reference excerpts separately. Live and trial
+responses must rate each of the eight expected principles exactly once, using
+supports, opposes, or not_addressed. An entirely unaddressed annotation remains
+unscored. The overall NPC stance retains its own quote check. The scorer rejects
 redundancy groups without a reason, unknown or unaddressed members, repeated IDs,
 overlapping groups, and opposite positions within a redundancy group. It never
 silently drops an objection as a duplicate of support. Distinct principles can
@@ -323,8 +329,9 @@ The trial uses the six referenced and six prepared cases above for **24 sequenti
 NPC/case calls**, with no retries. It sends only the thesis, current NPC profile,
 and selected principle definitions and limits. Reference annotations, reference
 labels, case names, expected scores, and explanations never enter the prompt.
-The model returns eight readings, exact supporting excerpts, short reasons, and
-any explicit redundancy groups. The existing offline scorer calculates scores;
+The model returns eight numeric ratings keyed by principle ID and any explicit
+redundancy groups with short reasons. Individual ratings do not need separate
+explanations. The shared runtime scorer calculates scores;
 the model does not invent a score or pruning decision.
 
 ### Commands
@@ -347,7 +354,7 @@ docker compose -f docker-compose.minimal.yaml up -d inference_service
 Then run from **gateway_service/**:
 
 ```bash
-poetry run python ../scripts/run_principle_trial.py --run --output ../benchmarks/results/principle-trial-2.json
+poetry run python ../scripts/run_principle_trial.py --run --output ../benchmarks/results/principle-trial-5.json
 ```
 
 No gateway rebuild is needed. The local script uses the existing inference

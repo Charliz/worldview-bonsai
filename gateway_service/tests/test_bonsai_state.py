@@ -1,5 +1,6 @@
 import sys
 import unittest
+from principle_fixtures import principle_fields
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -172,6 +173,7 @@ class TestBonsaiStateStore(unittest.TestCase):
         for decision, score in (("prune", 1), ("keep", -1)):
             with self.assertRaises(ValidationError):
                 AgentEvaluation(
+                    **principle_fields("cambridge"),
                     agent_id="cambridge",
                     decision=decision,
                     stance="support",
@@ -184,6 +186,7 @@ class TestBonsaiStateStore(unittest.TestCase):
     def test_skipped_cannot_have_a_stance(self):
         with self.assertRaises(ValidationError):
             AgentEvaluation(
+                **principle_fields("cambridge", skipped=True),
                 agent_id="cambridge",
                 decision="skipped",
                 stance="undecided",
@@ -330,6 +333,7 @@ class TestBonsaiStateStore(unittest.TestCase):
         assert updated is not None
 
         evaluation = AgentEvaluation(
+            **principle_fields("cambridge"),
             agent_id="cambridge",
             decision=EvaluationDecision.keep,
             stance="support",

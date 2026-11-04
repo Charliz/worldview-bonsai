@@ -32,6 +32,9 @@ export function ExperimentProgress({
     100,
     Math.round((experiment.generated_node_count / experiment.node_budget) * 100),
   );
+  const isRunning = experiment.status === "pending"
+    || experiment.status === "sprouting"
+    || experiment.status === "evaluating";
   const activeNode = experiment.active_selection?.node_id
     ? tree?.nodes.find((node) => node.node_id === experiment.active_selection?.node_id)
     : null;
@@ -57,9 +60,19 @@ export function ExperimentProgress({
         </span>
       </div>
 
-      <div className="mt-3 h-1.5 overflow-hidden rounded-sm bg-black/10">
+      <div
+        className="bonsai-experiment-progress-track mt-3 h-1.5 overflow-hidden rounded-sm bg-black/10"
+        data-waiting={isRunning && progress === 0}
+        role="progressbar"
+        aria-label="Experiment progress"
+        aria-valuemin={0}
+        aria-valuemax={experiment.node_budget}
+        aria-valuenow={Math.min(experiment.generated_node_count, experiment.node_budget)}
+        aria-valuetext={`${phaseLabels[experiment.status]}: ${experiment.generated_node_count} of ${experiment.node_budget} nodes`}
+      >
         <div
-          className="h-full bg-tree transition-[width] duration-500"
+          className="bonsai-experiment-progress-fill h-full bg-tree transition-[width] duration-500 motion-reduce:transition-none"
+          data-running={isRunning}
           style={{ width: `${progress}%` }}
         />
       </div>
@@ -110,7 +123,7 @@ function phaseDotClass(status: BonsaiExperiment["status"]): string {
     ? "bg-red-500"
     : status === "complete"
       ? "bg-tree"
-      : "bg-focus animate-pulse";
+      : "bg-focus motion-safe:animate-pulse";
   return `h-2.5 w-2.5 rounded-full ${color}`;
 }
 

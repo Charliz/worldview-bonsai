@@ -28,6 +28,9 @@ BENCHMARK_SCHEMA_VERSION = "5"
 POLICY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 
 FINGERPRINT_PATHS = {
+    "principle_catalogue_sha256": REPO_ROOT / "gateway_service/app/worldview/npc_principles.json",
+    "principle_prompt_sha256": REPO_ROOT / "gateway_service/app/worldview/principle_prompt.py",
+    "principle_scoring_sha256": REPO_ROOT / "gateway_service/app/worldview/principle_scoring.py",
     "prompt_sha256": REPO_ROOT
     / "gateway_service"
     / "app"

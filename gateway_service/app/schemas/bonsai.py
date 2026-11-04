@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from enum import Enum
+import math
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -12,9 +13,12 @@ from pydantic import (
     model_validator,
 )
 
+from app.schemas.principles import PrincipleAnnotation
+from app.worldview.principle_scoring import score_annotation
+
 
 AgentId = Literal["cambridge", "heidelberg"]
-EVALUATOR_REASON_MAX_WORDS = 40
+EVALUATOR_REASON_MAX_WORDS = 25
 EVALUATOR_REASON_MAX_CHARS = 1200
 EVALUATOR_MAX_TOKENS = 2000
 
@@ -64,6 +68,7 @@ class EvaluatorResult(BaseModel):
     stance: EvaluationStance
     candidate_basis: str = Field(max_length=700)
     reason: str = Field(min_length=1, max_length=EVALUATOR_REASON_MAX_CHARS)
+    principle_annotation: PrincipleAnnotation
 
     @field_validator("reason")
     @classmethod
@@ -82,6 +87,9 @@ class AgentEvaluation(BaseModel):
     candidate_basis: str = ""
     grounding_corrected: bool = False
     alignment_score: float | None = Field(default=None, ge=-1.0, le=1.0)
+    principle_annotation: PrincipleAnnotation | None
+    worldview_alignment: float | None = Field(ge=0.0, le=1.0)
+    principle_coverage: float | None = Field(ge=0.0, le=1.0)
     corpus_resonance: float | None = Field(default=None, ge=0.0, le=1.0)
     reason: str
 
@@ -94,6 +102,9 @@ class AgentEvaluation(BaseModel):
                 or self.grounding_corrected
                 or self.alignment_score is not None
                 or self.corpus_resonance is not None
+                or self.principle_annotation is not None
+                or self.worldview_alignment is not None
+                or self.principle_coverage is not None
             ):
                 raise ValueError(
                     "skipped evaluations cannot contain a stance or scores"
@@ -105,6 +116,15 @@ class AgentEvaluation(BaseModel):
             )
         if self.alignment_score != STANCE_ALIGNMENT[self.stance]:
             raise ValueError("alignment score must match stance")
+        if self.principle_annotation is None or self.principle_coverage is None:
+            raise ValueError("completed evaluations require principle annotations and coverage")
+        score = score_annotation(self.agent_id, self.principle_annotation.model_dump())
+        expected_alignment = score["alignment_score"]
+        if ((self.worldview_alignment is None) != (expected_alignment is None)
+                or (expected_alignment is not None and not math.isclose(
+                    self.worldview_alignment, expected_alignment, abs_tol=1e-12))
+                or not math.isclose(self.principle_coverage, score["coverage"], abs_tol=1e-12)):
+            raise ValueError("worldview alignment and coverage must match principle annotations")
         expected = (
             EvaluationDecision.prune
             if self.stance == EvaluationStance.oppose

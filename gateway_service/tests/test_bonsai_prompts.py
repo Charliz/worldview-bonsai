@@ -21,8 +21,21 @@ class TestBonsaiPrompts(unittest.TestCase):
                     self.assertIn("not change it for personality", prompt)
                     self.assertIn("Do not invent disagreement, missing facts, or historical anecdotes", prompt)
                     self.assertIn("at most 40 words", prompt)
-                    self.assertIn("exactly stance, candidate_basis, and reason", prompt)
+                    self.assertIn("one concise sentence of at most 25 words", prompt)
+                    self.assertIn("exactly stance, candidate_basis, reason, and principle_annotation", prompt)
                     self.assertIn("Avoid procedural wording such as 'the candidate'", prompt)
+
+    def test_single_and_batch_use_the_same_compact_rating_instructions(self):
+        for agent in WORLDVIEW_PROFILES:
+            for batch in (False, True):
+                prompt = build_evaluator_system_prompt(agent_id=agent, batch=batch)
+                self.assertIn("object mapping EACH supplied principle ID to an integer", prompt)
+                for instruction in ("1 = supports", "-1 = opposes", "0 = not_addressed"):
+                    self.assertIn(instruction, prompt)
+                self.assertIn("one concise sentence of at most 25 words", prompt)
+                self.assertIn("Return compact JSON without indentation", prompt)
+                self.assertIn("shortest decisive passage, ideally 8-15 words", prompt)
+                self.assertIn("preserve negation, conditions, or meaning", prompt)
 
     def test_generation_and_evaluation_share_profiles(self):
         generator = build_generator_system_prompt()

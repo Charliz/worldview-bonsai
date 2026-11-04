@@ -1,7 +1,8 @@
 # NPC Principles and Weights
 
-These are the eight selected principles per NPC used in the offline scoring
-experiment. They are not yet used by production search or pruning.
+These are the eight selected principles per NPC used by live evaluators and the
+offline scoring experiment. Search policies do not yet use the weighted scores;
+pruning continues to use the overall NPC stance.
 
 The numbers below are **importance weights**, not scores awarded to a thesis.
 A higher weight gives a principle more influence. Each NPC's weights sum to 1
@@ -65,6 +66,6 @@ The tables summarize the principles; their limits matter too. For example,
 common tests must be relevant, freedom does not excuse abandoning obligations,
 and accepting a voluntary prize does not mean ranking everyone's life.
 
-The [principle catalogue](../benchmarks/npc_principles.json) contains the full
+The [principle catalogue](../gateway_service/app/worldview/npc_principles.json) contains the full
 definitions, limits, source references, and all 30 rankings. The
 [study notes](npc_principles_study.md) explain the shortlist and scoring limitations.

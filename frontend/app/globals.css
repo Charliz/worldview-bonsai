@@ -56,7 +56,38 @@ body.bonsai-mobile-inspector-open {
   }
 }
 
+.bonsai-experiment-progress-track,
+.bonsai-experiment-progress-fill {
+  position: relative;
+  overflow: hidden;
+}
+
+.bonsai-experiment-progress-track[data-waiting="true"]::after,
+.bonsai-experiment-progress-fill[data-running="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 45%) 50%, transparent 80%);
+  animation: bonsai-progress-shimmer 2.8s ease-in-out infinite;
+}
+
+.bonsai-experiment-progress-track[data-waiting="true"]::after {
+  background: linear-gradient(100deg, transparent 20%, rgb(29 29 31 / 18%) 50%, transparent 80%);
+}
+
+@keyframes bonsai-progress-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .bonsai-experiment-progress-track[data-waiting="true"]::after,
+  .bonsai-experiment-progress-fill[data-running="true"]::after {
+    content: none;
+    animation: none;
+  }
+
   .bonsai-tooltip,
   .bonsai-viewer-inspector,
   .react-flow__edge.animated path {

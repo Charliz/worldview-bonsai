@@ -1,7 +1,8 @@
 import copy
+import json
 import unittest
 
-from app.worldview.candidate_pool import AGENTS, Pool, ROLES, select_candidates
+from app.worldview.candidate_pool import AGENTS, GENERATOR_INSTRUCTION, Pool, ROLES, select_candidates
 
 
 class TestCandidatePool(unittest.TestCase):
@@ -21,6 +22,19 @@ class TestCandidatePool(unittest.TestCase):
         return [{"id": str(i), **c, "errors": {}, "evaluations": {
             a: {"stance": s, "grounding_corrected": False} for a, s in zip(AGENTS, pair)}}
             for i, (c, pair) in enumerate(zip(self.pool["candidates"], pairs))]
+
+    def test_output_brevity_is_requested_without_new_validation_limits(self):
+        self.assertIn("compact JSON without indentation", GENERATOR_INSTRUCTION)
+        self.assertIn("ideally 3-8 words, rather than a full sentence", GENERATOR_INSTRUCTION)
+        self.assertIn("Generate exactly six candidate children", GENERATOR_INSTRUCTION)
+        self.assertIn("Keep thesis within 600 characters", GENERATOR_INSTRUCTION)
+        self.pool["candidates"][0]["new_contribution"] = (
+            "Explains how shared standards help learners build trust in each other."
+        )
+        compact = Pool.model_validate_json(json.dumps(self.pool, separators=(",", ":")))
+        formatted = Pool.model_validate_json(json.dumps(self.pool, indent=2))
+        self.assertEqual(compact, formatted)
+        self.assertEqual(compact.candidates[0].new_contribution, self.pool["candidates"][0]["new_contribution"])
 
     def test_invalid_pool_is_rejected(self):
         for kind in ("short", "duplicate", "blank", "extra", "long", "missing_role", "invalid_role", "role_count"):

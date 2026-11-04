@@ -11,6 +11,7 @@ from app.schemas.bonsai import (
     EvaluationDecision,
     GeneratedChildNode,
 )
+from principle_fixtures import principle_fields
 from app.worldview.bonsai_metrics import analyze_bonsai_tree
 from app.worldview.bonsai_state import BonsaiStateStore
 
@@ -19,6 +20,7 @@ def evaluation(
     agent_id: str, stance: str, *, resonance: float = 0.5
 ) -> AgentEvaluation:
     return AgentEvaluation(
+        **principle_fields(agent_id),
         agent_id=agent_id,
         decision=(
             EvaluationDecision.prune if stance == "oppose" else EvaluationDecision.keep
@@ -35,6 +37,7 @@ def skipped(agent_id: str) -> AgentEvaluation:
     return AgentEvaluation(
         agent_id=agent_id,
         decision=EvaluationDecision.skipped,
+        **principle_fields(agent_id, skipped=True),
         reason=f"Branch pruned upstream by {agent_id.capitalize()}.",
     )
 

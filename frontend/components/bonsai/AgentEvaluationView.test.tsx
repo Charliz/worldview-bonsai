@@ -13,6 +13,9 @@ describe("NPC judgments", () => {
         stance, alignment_score: stance === "support" ? 1 : stance === "oppose" ? -1 : 0,
         candidate_basis: "An inspectable claim", grounding_corrected: false,
         corpus_resonance: 0, reason: "A clear explanation",
+        worldview_alignment: null, principle_coverage: 0,
+        principle_annotation: { redundancies: [], readings:
+          Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`P0${i + 1}`, 0 as const])) },
       };
       const summary = renderToStaticMarkup(<AgentEvaluationSummary agentName="Cambridge" evaluation={evaluation} />);
       expect(summary).toContain(stance);

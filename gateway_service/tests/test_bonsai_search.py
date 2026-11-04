@@ -11,6 +11,7 @@ from app.schemas.bonsai import (
     EvaluationDecision,
     GeneratedChildNode,
 )
+from principle_fixtures import principle_fields
 from app.schemas.bonsai_analysis import BonsaiSearchPolicy
 from app.worldview.bonsai_search import suggest_next_node
 from app.worldview.bonsai_state import BonsaiStateStore
@@ -20,6 +21,7 @@ def evaluation(
     agent_id: str, stance: str, *, resonance: float = 0.5
 ) -> AgentEvaluation:
     return AgentEvaluation(
+        **principle_fields(agent_id),
         agent_id=agent_id,
         decision=(
             EvaluationDecision.prune if stance == "oppose" else EvaluationDecision.keep

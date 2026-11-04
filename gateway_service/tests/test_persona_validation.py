@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from principle_fixtures import principle_fields
 from unittest.mock import AsyncMock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -63,7 +64,7 @@ class TestPersonaValidation(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(profile, PROFILES[case["agent_id"]])
             self.assertEqual(max_retries, 0)
             self.assertEqual(set(case), {"agent_id", "parent_thesis", "candidate_thesis", "snippets"})
-            return {"agent_id": case["agent_id"], "stance": "undecided", "decision": "keep",
+            return {**principle_fields(case["agent_id"]), "agent_id": case["agent_id"], "stance": "undecided", "decision": "keep",
                 "alignment_score": 0, "candidate_basis": "", "reason": "Offline fixture",
                 "corpus_resonance": 0, "grounding_corrected": False}
         with tempfile.TemporaryDirectory() as directory, patch(

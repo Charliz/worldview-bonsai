@@ -26,9 +26,9 @@ export function NodeMetricsView({ metrics, isRoot }: NodeMetricsViewProps) {
     {
       label: "Branch novelty",
       value: isRoot ? "-" : formatPercent(metrics?.novelty),
-      tooltip: "Word differences from the parent and closest sibling; not a measure of reasoning quality.",
+      tooltip: "Word differences from the parent and most similar sibling.",
     },
-    { label: "Corpus resonance", value: formatPercent(metrics?.corpus_resonance), tooltip: "Keyword overlap with retrieved context; not factual verification." },
+    { label: "Corpus resonance", value: formatPercent(metrics?.corpus_resonance), tooltip: "Keyword overlap with retrieved source passages." },
     {
       label: "Master survivor",
       value: formatMasterSurvivor(isRoot, metrics?.master_survivor),

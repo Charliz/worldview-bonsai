@@ -23,10 +23,27 @@ see [Persona validation](docs/persona_validation.md). One runner handles both
 single-NPC datasets and shared trade-offs. Saved benchmark reports remain local
 and unchanged.
 
-The offline [NPC principle study](docs/npc_principles_study.md) ranks 30 candidate
+The [NPC principle study](docs/npc_principles_study.md) ranks 30 candidate
 principles and selects [eight weighted principles per NPC](docs/npc_principle_weights.md).
-The scorer accounts for coverage and explicitly redundant readings; it does not
-change production evaluation or pruning.
+Evaluators now return compact principle ratings alongside their overall stance
+in the same request. The backend stores `worldview_alignment` as
+`0.5 + (supported_weight - opposed_weight) / 2`, plus `principle_coverage` and
+the `principle_annotation` containing eight ratings and explicit redundancy groups.
+Individual principle ratings do not require quotes or evidence references.
+Ratings use an ID-to-number map, for example `"readings": {"P01": 1, "P02": 0, ...}`:
+`1` supports, `0` not addressed, `-1` opposes. All eight IDs are required.
+NPC explanations are requested as one sentence of at most 25 words.
+Each NPC batch shares the parent and unique source snippets once, with candidate-specific
+snippet references and retrieval scores. Responses request compact JSON and the shortest
+decisive stance quote (ideally 8-15 words); the existing 40-word validation limit remains.
+The overall stance still has its existing quote check. Explicitly redundant ratings count
+once; no addressed principles means no alignment score. Stance still controls
+pruning: only `oppose` prunes. Policies and the inspector still use the existing
+stance-derived metrics until their weighted-alignment update.
+
+Rebuild the gateway and start a new tree after this response-schema change.
+There is no migration for old evaluations. The formula, catalogue, and annotation
+instructions are shared by live evaluation and the offline trial.
 
 The [bounded principle evaluator trial](docs/npc_principles_study.md#bounded-evaluator-trial)
 is offline by default. `--run` makes at most 24 calls and saves annotation

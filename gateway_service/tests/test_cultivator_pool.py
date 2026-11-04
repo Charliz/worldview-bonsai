@@ -1,12 +1,16 @@
 import asyncio
 import json
 import unittest
+from unittest.mock import patch
 
 from app.worldview.bonsai_engine import BonsaiEngine
 from app.worldview.bonsai_state import BonsaiStateStore
 from app.worldview.bonsai_metrics import analyze_bonsai_tree
 from app.worldview.cultivator_pool import PROFILES
 from app.schemas.bonsai import AgentEvaluation
+from app.worldview.batch_evaluation import BATCH_EVALUATOR_MAX_TOKENS
+from app.worldview.bonsai_retrieval import RetrievedSnippet
+from principle_fixtures import empty_annotation, principle_fields
 
 
 class EmptyRetrieval:
@@ -27,6 +31,8 @@ class TestCultivatorPool(unittest.IsolatedAsyncioTestCase):
         self.calls.append((system, user, kwargs))
         self.assertEqual(kwargs["max_retries"], 0)
         if kwargs["response_format"]["json_schema"]["name"] == "CultivatorPool":
+            self.assertIn("compact JSON without indentation", system)
+            self.assertIn("ideally 3-8 words, rather than a full sentence", system)
             self.assertIn(PROFILES["cambridge"], json.loads(system.split("NPC profiles:\n")[1].split("\nAlso supply")[0])["cambridge"])
             depth = json.loads(user)["depth"]
             return json.dumps({"candidates": [dict(role=role, thesis=f"{role} idea {i} at depth {depth}.",
@@ -37,10 +43,16 @@ class TestCultivatorPool(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("Contribution", user)
         agent = "cambridge" if system.startswith("You are the Cambridge") else "heidelberg"
         self.assertIn(PROFILES[agent], system)
-        self.assertEqual(kwargs["max_tokens"], 4000)
+        self.assertEqual(kwargs["max_tokens"], BATCH_EVALUATOR_MAX_TOKENS)
+        def annotation(item):
+            result = empty_annotation(agent)
+            result["readings"][next(iter(result["readings"]))] = 1
+            return result
+
         return json.dumps({"evaluations": [{"candidate_id": item["candidate_id"], "stance": "support",
-            "candidate_basis": "wrong quote" if self.ungrounded else item["context"].split("Candidate child thesis:\n")[1].split("\n\n")[0],
-            "reason": "This agrees with my priorities."} for item in json.loads(user)["candidates"]]})
+            "candidate_basis": "wrong quote" if self.ungrounded else item["thesis"],
+            "reason": "This agrees with my priorities.",
+            "principle_annotation": annotation(item)} for item in json.loads(user)["candidates"]]})
 
     async def grow(self, node=None):
         return await self.engine.grow_cultivator(session_id="s", tree_id=self.tree.tree_id,
@@ -85,6 +97,10 @@ class TestCultivatorPool(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(tree.nodes[0].children_ids, operation.node_ids)
         self.assertEqual(self.start().growth_operation.operation_id, operation.operation_id)
         self.assertEqual(len(self.calls), 3)
+        for node in tree.nodes[1:]:
+            for evaluation in (node.evaluations.cambridge, node.evaluations.heidelberg):
+                self.assertGreater(evaluation.worldview_alignment, 0.5)
+                self.assertGreater(evaluation.principle_coverage, 0)
         self.assertGreaterEqual(tree.candidate_pool_runs[0]["generation_seconds"], 0)
         self.assertGreaterEqual(tree.candidate_pool_runs[0]["evaluation_seconds"], 0)
 
@@ -102,6 +118,27 @@ class TestCultivatorPool(unittest.IsolatedAsyncioTestCase):
         await self.finish()
         self.assertEqual(self.current().growth_operation.status, "complete")
         self.assertEqual(len(self.current().nodes), 4)
+
+    async def test_shared_retrieval_is_sent_once_per_npc_and_saved_as_data(self):
+        snippet = RetrievedSnippet(snippet_id="s1", chunk_id="c1", pack_id="pack", source_id="book",
+            text="A source passage about study and freedom.", chunk_score=1, snippet_score=0.8,
+            overlap_terms=("study", "freedom"))
+        with patch.object(self.engine.bonsai_retrieval, "retrieve_snippets", return_value=[snippet]):
+            await self.grow()
+        self.assertEqual(len(self.calls), 3)
+        for _, raw, _ in self.calls[1:]:
+            payload = json.loads(raw)
+            self.assertEqual(payload["parent_thesis"], "Free study matters.")
+            self.assertEqual(len(payload["snippets"]), 1)
+            self.assertEqual(raw.count(snippet.text), 1)
+            self.assertEqual(len(payload["candidates"]), 6)
+            for candidate in payload["candidates"]:
+                self.assertEqual(candidate["snippets"], [{"id": "S1", "score": 0.8}])
+        saved = json.loads(self.current().model_dump_json())["candidate_pool_runs"][0]
+        for candidate in saved["candidates"]:
+            for context in candidate["evaluation_inputs"].values():
+                self.assertEqual(context["retrieved_snippets"][0]["text"], snippet.text)
+                self.assertNotIn("prompt", context)
 
     async def test_background_generation_failure_leaves_no_nodes(self):
         async def broken(*args, **kwargs):
@@ -207,6 +244,7 @@ class TestCultivatorPool(unittest.IsolatedAsyncioTestCase):
         parent = first.created_node_ids[0]
         self.store.set_evaluation(session_id="s", tree_id=self.tree.tree_id, node_id=parent,
             agent_id="heidelberg", evaluation=AgentEvaluation(agent_id="heidelberg", stance="oppose",
+                **principle_fields("heidelberg"),
                 decision="prune", alignment_score=-1, corpus_resonance=0, candidate_basis="develop", reason="Opposed"))
         operation = self.start(parent).growth_operation
         await self.finish()

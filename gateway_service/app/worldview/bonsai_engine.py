@@ -37,6 +37,7 @@ from app.worldview.bonsai_prompts import (
 from app.worldview.bonsai_state import BonsaiStateStore, bonsai_state_store
 from app.worldview.llm_client import generate_text, json_schema_response_format
 from app.worldview.npc_registry import get_npc_registry
+from app.worldview.principle_scoring import score_annotation
 from app.worldview.retrieval.keyword_store import KeywordRetrievalStore
 
 logger = logging.getLogger(__name__)
@@ -276,6 +277,7 @@ class BonsaiEngine:
             evaluation = AgentEvaluation(
                 agent_id=agent_id,
                 decision=EvaluationDecision.skipped,
+                principle_annotation=None, worldview_alignment=None, principle_coverage=None,
                 reason=f"Branch pruned upstream by {agent_id.capitalize()}.",
             )
             self.state_store.set_evaluation(
@@ -291,7 +293,8 @@ class BonsaiEngine:
             candidate_thesis=candidate_thesis, candidate_bm25_keywords=candidate_bm25_keywords)
         raw = await self.generator(
             build_evaluator_system_prompt(agent_id=agent_id),
-            context["prompt"],
+            build_evaluator_user_prompt(parent_thesis=parent_thesis,
+                candidate_thesis=candidate_thesis, retrieved_snippets=context["retrieved_snippets"]),
             response_format=json_schema_response_format(EvaluatorResult, name="EvaluatorResult"),
             max_tokens=EVALUATOR_MAX_TOKENS,
         )
@@ -322,11 +325,7 @@ class BonsaiEngine:
             snippets=retrieved_snippets,
         )
         return {
-            "prompt": build_evaluator_user_prompt(
-                parent_thesis=parent_thesis,
-                candidate_thesis=candidate_thesis,
-                retrieved_snippets=retrieved_snippets,
-            ),
+            "retrieved_snippets": retrieved_snippets,
             "corpus_resonance": corpus_resonance,
         }
 
@@ -353,6 +352,8 @@ def parse_agent_evaluation(
     corpus_resonance: float = 0.0,
 ) -> AgentEvaluation:
     result = EvaluatorResult.model_validate(_parse_json_object(raw))
+    annotation = result.principle_annotation.model_dump()
+    principle_score = score_annotation(agent_id, annotation)
     normalized_basis = _normalized_quote(result.candidate_basis)
     corrected = result.stance != EvaluationStance.undecided and (
         not normalized_basis
@@ -379,6 +380,9 @@ def parse_agent_evaluation(
         ),
         grounding_corrected=corrected,
         alignment_score=STANCE_ALIGNMENT[stance],
+        principle_annotation=result.principle_annotation,
+        worldview_alignment=principle_score["alignment_score"],
+        principle_coverage=principle_score["coverage"],
         corpus_resonance=corpus_resonance,
         reason=(
             "No matching thesis quote supplied; judgment left undecided."

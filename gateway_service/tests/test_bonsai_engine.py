@@ -17,6 +17,7 @@ from app.schemas.bonsai import (
 )
 from app.worldview.bonsai_engine import BonsaiEngine, parse_agent_evaluation
 from app.worldview.bonsai_state import BonsaiStateStore
+from principle_fixtures import empty_annotation, principle_fields
 
 
 def evaluator_json(
@@ -30,6 +31,7 @@ def evaluator_json(
             "stance": stance,
             "candidate_basis": candidate_thesis,
             "reason": "The claim agrees with my commitments.",
+            "principle_annotation": empty_annotation(agent_id),
         }
     )
 
@@ -224,6 +226,7 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
             node_id=tree.root_node_id,
             agent_id="cambridge",
             evaluation=AgentEvaluation(
+                **principle_fields("cambridge"),
                 agent_id="cambridge",
                 decision=EvaluationDecision.prune,
                 stance="oppose",
@@ -362,7 +365,8 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
             result = parse_agent_evaluation(
                 agent_id="heidelberg",
                 raw=json.dumps(
-                    {"stance": "oppose", "candidate_basis": quote, "reason": "Conflict"}
+                    {"stance": "oppose", "candidate_basis": quote, "reason": "Conflict",
+                     "principle_annotation": empty_annotation("heidelberg")}
                 ),
                 candidate_thesis="The candidate makes a grounded claim.",
             )
@@ -385,7 +389,8 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
             parse_agent_evaluation(
                 agent_id="cambridge",
                 raw=json.dumps(
-                    {"stance": "undecided", "candidate_basis": "", "reason": " "}
+                    {"stance": "undecided", "candidate_basis": "", "reason": " ",
+                     "principle_annotation": empty_annotation("cambridge")}
                 ),
                 candidate_thesis="A claim.",
             )
@@ -395,7 +400,8 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
         result = parse_agent_evaluation(
             agent_id="cambridge",
             raw=json.dumps(
-                {"stance": "undecided", "candidate_basis": "", "reason": reason}
+                {"stance": "undecided", "candidate_basis": "", "reason": reason,
+                 "principle_annotation": empty_annotation("cambridge")}
             ),
             candidate_thesis="A claim.",
         )
@@ -406,6 +412,7 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
             parse_agent_evaluation(
                 agent_id="cambridge",
                 raw=json.dumps({"stance": "undecided", "candidate_basis": "",
+                                "principle_annotation": empty_annotation("cambridge"),
                                 "reason": "x" * (EVALUATOR_REASON_MAX_CHARS + 1)}),
                 candidate_thesis="A claim.",
             )

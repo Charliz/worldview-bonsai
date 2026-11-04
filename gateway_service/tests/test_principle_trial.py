@@ -23,19 +23,16 @@ class TestPrincipleTrial(unittest.IsolatedAsyncioTestCase):
     def response(self, job):
         reference = job["reference"]
         readings = reference["readings"][job["npc"]]
-        rows = []
+        ratings = {}
         for identifier in job["weights"]:
             value = readings.get(identifier, {"position": "not_addressed"})
-            rows.append({"principle_id": identifier, "position": value["position"],
-                         "claim_id": value.get("claim"), "reason": "Offline test fixture."})
-        used = {row["claim_id"] for row in rows if row["claim_id"] is not None}
+            ratings[identifier] = {"supports": 1, "opposes": -1, "not_addressed": 0}[value["position"]]
         groups = []
         for group in reference.get("redundancies", {}).get(job["npc"], []):
             ids = [identifier for identifier in group["principles"] if identifier in job["weights"]]
             if len(ids) > 1:
                 groups.append({"principles": ids, "reason": group["reason"]})
-        return {"readings": rows,
-                "claims": [{"claim_id": key, "quote": quote} for key, quote in reference["claims"].items() if key in used],
+        return {"readings": ratings,
                 "redundancies": groups}
 
     def test_offline_default_and_missing_output_never_call_services(self):
@@ -71,42 +68,27 @@ class TestPrincipleTrial(unittest.IsolatedAsyncioTestCase):
 
     def test_malformed_annotations_are_errors_not_silent_neutral(self):
         job = self.jobs[0]
-        for mutation in ("extra", "missing", "duplicate", "unknown", "quote", "unused", "reason", "no_claim", "neutral_claim", "duplicate_claim"):
+        for mutation in ("extra", "missing", "extra_id", "unknown", "claims", "old_list", "object", "invalid_position"):
             response = self.response(job)
             if mutation == "extra":
                 response["decision"] = "keep"
             elif mutation == "missing":
-                response["readings"].pop()
-            elif mutation == "duplicate":
-                response["readings"][1] = response["readings"][0]
+                response["readings"].pop("P01")
+            elif mutation == "extra_id":
+                response["readings"]["P99"] = 0
             elif mutation == "unknown":
-                response["readings"][0]["principle_id"] = "P99"
-            elif mutation == "quote":
-                response["claims"][0]["quote"] = "invented"
-            elif mutation == "unused":
-                response["claims"].append({"claim_id": "unused", "quote": "Keep"})
-            elif mutation == "reason":
-                response["readings"][0]["reason"] = " "
-            elif mutation == "no_claim":
-                response["readings"][0]["claim_id"] = None
-            elif mutation == "neutral_claim":
-                response["readings"][0]["position"] = "not_addressed"
+                response["readings"]["P99"] = response["readings"].pop("P01")
+            elif mutation == "claims":
+                response["claims"] = []
+            elif mutation == "old_list":
+                response["readings"] = [{"principle_id": identifier, "position": "not_addressed"}
+                                        for identifier in response["readings"]]
+            elif mutation == "object":
+                response["readings"]["P01"] = {"position": "supports"}
             else:
-                response["claims"].append(response["claims"][0])
+                response["readings"]["P01"] = "supports"
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 trial.parse_annotation(json.dumps(response), job)
-
-    def test_comparison_ignores_claim_names_and_quote_boundaries(self):
-        job = self.jobs[0]
-        response = self.response(job)
-        for claim in response["claims"]:
-            old = claim["claim_id"]
-            claim["claim_id"] = "renamed_" + old
-            for reading in response["readings"]:
-                if reading["claim_id"] == old:
-                    reading["claim_id"] = claim["claim_id"]
-        _, readings, groups, score = trial.parse_annotation(json.dumps(response), job)
-        self.assertEqual(trial.compare(job, readings, groups, score, self.data)["mismatches"], [])
 
     def test_comparison_measures_missed_and_extra_redundancies(self):
         job = next(j for j in self.jobs if j["case_id"] == "SB06" and j["npc"] == "cambridge")
@@ -125,7 +107,7 @@ class TestPrincipleTrial(unittest.IsolatedAsyncioTestCase):
     def test_metrics_show_non_neutral_errors_not_just_majority_accuracy(self):
         job = self.jobs[0]
         response = self.response(job)
-        response["readings"][0]["position"] = "opposes"
+        response["readings"]["P01"] = -1
         _, readings, groups, score = trial.parse_annotation(json.dumps(response), job)
         comparison = trial.compare(job, readings, groups, score, self.data)
         summary = trial.summarize([{"status": "valid", "latency_seconds": 2,
@@ -213,7 +195,7 @@ class TestPrincipleTrial(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(model.await_count, 24)
             self.assertEqual(report["summary"]["overall"]["matched_principles"], 192)
             self.assertEqual(report["summary"]["by_npc"]["heidelberg"]["valid"], 12)
-            self.assertEqual(report["trial_version"], "npc-principle-trial-2")
+            self.assertEqual(report["trial_version"], "npc-principle-trial-5")
             self.assertEqual(len(report["npc_score_gaps"]), 12)
             self.assertTrue(all(gap["gap_presence_matches"] for gap in report["npc_score_gaps"]))
             self.assertEqual(report["runtime"]["model_name"], "offline-fake")

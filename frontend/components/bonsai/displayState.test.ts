@@ -29,7 +29,12 @@ function evaluation(
   return {
     agent_id: agentId,
     decision,
-    alignment_score: decision === "keep" ? 0.5 : -0.5,
+    alignment_score: decision === "keep" ? 1 : -1,
+    worldview_alignment: null, principle_coverage: 0,
+    principle_annotation: { redundancies: [], readings:
+      (agentId === "cambridge" ? ["P01", "P02", "P03", "P04", "P05", "P06", "P07", "P08"]
+        : ["P09", "P10", "P11", "P12", "P05", "P13", "P14", "P15"])
+        .reduce<Record<string, 0>>((readings, id) => ({ ...readings, [id]: 0 }), {}) },
     stance: decision === "prune" ? "oppose" : "support",
     candidate_basis: "Claim",
     grounding_corrected: false,

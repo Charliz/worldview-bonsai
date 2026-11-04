@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+from dataclasses import asdict
 from pathlib import Path
 from uuid import uuid4
 from time import perf_counter
@@ -107,6 +108,7 @@ async def grow_candidate_pool(engine, *, session_id: str, tree_id: str, node_id:
             if agent not in active:
                 for row in rows:
                     row["evaluations"][agent] = AgentEvaluation(agent_id=agent, decision="skipped",
+                        principle_annotation=None, worldview_alignment=None, principle_coverage=None,
                         reason=f"Branch pruned upstream by {agent.capitalize()}.").model_dump(mode="json")
                 save()
                 return
@@ -116,13 +118,15 @@ async def grow_candidate_pool(engine, *, session_id: str, tree_id: str, node_id:
                 for row in rows:
                     context = engine.prepare_evaluation_context(agent_id=agent, parent_thesis=parent.thesis,
                         candidate_thesis=row["thesis"], candidate_bm25_keywords=row["bm25_keywords"])
+                    context["retrieved_snippets"] = [asdict(snippet) for snippet in context["retrieved_snippets"]]
                     row.setdefault("evaluation_inputs", {})[agent] = context
                     inputs.append({"id": row["id"], "thesis": row["thesis"], **context})
                 record["evaluator_calls"] += 1
                 save()
                 raw = await engine.generator(
                     build_evaluator_system_prompt(agent_id=agent, profile=PROFILES[agent], batch=True),
-                    batch_user_prompt(inputs), response_format=json_schema_response_format(BatchEvaluatorResult),
+                    batch_user_prompt(inputs, parent_thesis=parent.thesis),
+                    response_format=json_schema_response_format(BatchEvaluatorResult),
                     max_tokens=BATCH_EVALUATOR_MAX_TOKENS, max_retries=0, operation_name="NPC batch evaluation")
                 record["batch_raw"][agent] = raw
                 evaluations = parse_batch_evaluations(raw=raw, agent_id=agent, inputs=inputs)

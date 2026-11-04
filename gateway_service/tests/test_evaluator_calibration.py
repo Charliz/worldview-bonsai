@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
+from principle_fixtures import principle_fields
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location(
@@ -125,6 +126,7 @@ class TestEvaluatorCalibration(unittest.IsolatedAsyncioTestCase):
 
 def judgment(case, stance):
     return {
+        **principle_fields(case["agent_id"]),
         "agent_id": case["agent_id"], "stance": stance,
         "decision": "prune" if stance == "oppose" else "keep",
         "alignment_score": {"support": 1, "undecided": 0, "oppose": -1}[stance],

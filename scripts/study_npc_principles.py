@@ -2,101 +2,40 @@
 
 import argparse
 import json
-import math
 from pathlib import Path
 import re
+import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CATALOGUE = ROOT / "benchmarks" / "npc_principles.json"
 NPCS = ("cambridge", "heidelberg")
-READINGS = {"supports", "opposes", "not_addressed"}
-
-
-def rank_weights(ordered_ids):
-    """Re-rank the retained items, then normalize over those items only."""
-    if not ordered_ids or any(not isinstance(item, str) or not item.strip()
-                              for item in ordered_ids):
-        raise ValueError("Provide a nonempty list of principle IDs.")
-    if len(set(ordered_ids)) != len(ordered_ids):
-        raise ValueError("Principle IDs must be unique.")
-    discounts = [1 / math.log2(rank + 1) for rank in range(1, len(ordered_ids) + 1)]
-    total = math.fsum(discounts)
-    return dict(zip(ordered_ids, (value / total for value in discounts)))
+sys.path.insert(0, str(ROOT / "gateway_service"))
+from app.worldview.principle_scoring import CATALOGUE, rank_weights, score_positions
 
 
 def score_principles(weights, readings, claims, thesis, redundancies=()):
-    """Calculate weighted alignment, excluding explicitly redundant readings."""
-    if (not weights or any(type(weight) not in (int, float) or not math.isfinite(weight)
-                           or weight <= 0 for weight in weights.values())
-            or not math.isclose(math.fsum(weights.values()), 1, rel_tol=0, abs_tol=1e-12)):
-        raise ValueError("Principle weights must be positive, finite, and sum to one.")
-    if not set(readings) <= set(weights):
-        raise ValueError("Readings must refer to retained principles.")
+    """Validate the study's reference excerpts, then use the shared rating scorer."""
     spans = []
     for claim_id, quote in claims.items():
         if (not isinstance(claim_id, str) or not claim_id.strip()
-                or not isinstance(quote, str) or not quote.strip()
-                or thesis.count(quote) != 1):
+                or not isinstance(quote, str) or not quote.strip() or thesis.count(quote) != 1):
             raise ValueError("Each claim needs a nonempty ID and a unique exact thesis excerpt.")
         start = thesis.index(quote)
         end = start + len(quote)
         if any(start < other_end and end > other_start for other_start, other_end in spans):
             raise ValueError("Claim excerpts overlap; reuse a claim ID or separate the assertions.")
         spans.append((start, end))
-
-    addressed = set()
-    for identifier, reading in readings.items():
-        if not isinstance(reading, dict) or reading.get("position") not in READINGS:
+    for reading in readings.values():
+        if not isinstance(reading, dict):
             raise ValueError("Each reading needs a supported position value.")
-        if reading["position"] == "not_addressed":
+        if reading.get("position") == "not_addressed":
             if set(reading) != {"position"}:
                 raise ValueError("Not-addressed readings must not attach a scored claim.")
-            continue
-        if set(reading) != {"position", "claim"} or reading["claim"] not in claims:
+        elif set(reading) != {"position", "claim"} or reading["claim"] not in claims:
             raise ValueError("Support and opposition need an exact claim reference.")
-        addressed.add(identifier)
-
-    grouped_ids = set()
-    excluded = []
-    for group in redundancies:
-        if (not isinstance(group, dict) or set(group) != {"principles", "reason"}
-                or not isinstance(group["reason"], str) or not group["reason"].strip()):
-            raise ValueError("A redundancy group needs principles and an explanation.")
-        identifiers = group["principles"]
-        if (not isinstance(identifiers, list) or len(identifiers) < 2
-                or any(not isinstance(identifier, str) for identifier in identifiers)
-                or len(set(identifiers)) != len(identifiers)
-                or not set(identifiers) <= addressed):
-            raise ValueError("Redundancy groups need distinct, addressed principle IDs.")
-        if grouped_ids.intersection(identifiers):
-            raise ValueError("A principle cannot belong to multiple redundancy groups.")
-        grouped_ids.update(identifiers)
-        if len({readings[identifier]["position"] for identifier in identifiers}) != 1:
-            raise ValueError("Redundant readings cannot have conflicting positions.")
-        # Only explicitly redundant readings compete for one vote, regardless of quote sharing.
-        winner = min(identifiers, key=lambda identifier: (-weights[identifier], identifier))
-        excluded.extend(identifier for identifier in identifiers if identifier != winner)
-    counted = sorted(addressed - set(excluded))
-    support = math.fsum(weights[identifier] for identifier in counted
-                        if readings[identifier]["position"] == "supports")
-    opposition = math.fsum(weights[identifier] for identifier in counted
-                           if readings[identifier]["position"] == "opposes")
-    coverage = min(1.0, support + opposition)
-    conditional = support / (support + opposition) if coverage else None
-    alignment = 0.5 + coverage * (conditional - 0.5) if coverage else None
-    return {
-        "supported_weight": support,
-        "opposed_weight": opposition,
-        "coverage": coverage,
-        "conditional_alignment": conditional,
-        "alignment_score": alignment,
-        "counted_principles": sorted(counted),
-        "excluded_overlaps": sorted(excluded),
-        "not_addressed": sorted(identifier for identifier in weights
-                                if identifier not in readings
-                                or readings[identifier]["position"] == "not_addressed"),
-    }
+    return score_positions(weights, {key: {"position": value.get("position")}
+                                    for key, value in readings.items()}, redundancies)
 
 
 def resolve_case(item):
@@ -196,7 +135,7 @@ def validate_catalogue(data):
 
 
 def load_catalogue(path=DEFAULT_CATALOGUE):
-    data = json.loads(path.read_text())
+    data = {**json.loads(path.read_text()), **CATALOGUE}
     validate_catalogue(data)
     return data
 
@@ -234,7 +173,7 @@ def render_report(data, size=8, npcs=NPCS):
               "Coverage-adjusted alignment = 0.5 + coverage * (conditional alignment - 0.5).",
               "Coverage counts nonredundant principle weight; it is not confidence or thesis quality.",
               "Shared quotes can support distinct readings. Only annotated redundancies are excluded.",
-              "No addressed position means no score: undecided, with no basis for pruning.", ""]
+              "No addressed position means no weighted score. Overall stance still decides pruning.", ""]
     for item in data["worksheet"] + data["boundary_cases"]:
         thesis, labels = resolve_case(item)
         source = (f"Reference: benchmarks/{item['dataset']}" if "dataset" in item else
