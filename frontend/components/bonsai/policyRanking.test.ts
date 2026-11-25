@@ -115,6 +115,8 @@ describe("node policy ranking", () => {
     run.next_choice.components = { ...scoreComponents, alignment_gap: 0.8 };
     const selected = policyRankingForExperiment(run, "selected");
     expect(selected).toMatchObject({ score: 0.7, snapshot: "selected", components: scoreComponents });
+    expect(selected.selection).toBe(run.trace[1].selection);
+    expect(policyRankingForExperiment(run, "candidate").selection).toBeUndefined();
     expect(policyPriorityLabel(selected)).toBe("Priority when selected");
     expect(policyPriorityLabel(policyRankingForExperiment(run, "candidate"))).toBe("Priority when ranked");
   });

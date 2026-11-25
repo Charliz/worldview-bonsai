@@ -657,7 +657,8 @@ export function BonsaiApp() {
               <div className="bonsai-scroll-region flex min-h-[520px] min-w-0 flex-col gap-3 p-4 lg:min-h-0 lg:overflow-y-auto">
                 {mode === "experiment" ? (
                   <ExperimentProgress
-                    experiment={experiment}
+                    experiment={isStartingExperiment ? null : experiment}
+                    startingBudget={isStartingExperiment ? experimentBudget : undefined}
                     tree={experimentTree}
                     selectedNodeId={experimentSelectedNodeId}
                     onSelectNode={handleExperimentTrailSelect}

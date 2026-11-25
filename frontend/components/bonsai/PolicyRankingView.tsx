@@ -4,6 +4,7 @@ import { Info } from "lucide-react";
 import type { PolicyRankingContext, PolicyRankingStatus } from "./policyRanking";
 import { policyAnalysisExplanation, policyPriorityLabel, policyScoreCalculation } from "./policyRanking";
 import { Tooltip } from "./tooltips";
+import { topScoreTieCount } from "./policyTies";
 
 const statusLabels: Record<PolicyRankingStatus, string> = {
   selected: "Selected",
@@ -122,6 +123,16 @@ function formatPolicyScore(context: PolicyRankingContext): string {
 }
 
 function policyAnalysisNote(context: PolicyRankingContext): string | null {
+  if (context.selection) {
+    const { frontier_size: count, reason } = context.selection;
+    const details = [reason, `${count} eligible ${count === 1 ? "branch" : "branches"}.`];
+    const tied = topScoreTieCount(context.selection);
+    if (tied > 1 && context.score !== null) {
+      const order = context.policy === "greedy_tension" ? "tree order" : "depth, then tree order";
+      details.push(`${tied} branches tied at ${context.score.toFixed(3)}. The policy broke the tie using ${order}.`);
+    }
+    return details.join(" ");
+  }
   if (context.score === null && context.policy !== "breadth_first"
       && ["available", "candidate", "suggested", "selected", "next_choice"].includes(context.status)) {
     return "No weighted priority is available. Scored branches rank first; otherwise depth and tree order decide.";

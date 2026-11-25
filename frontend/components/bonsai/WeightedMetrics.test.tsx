@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { NodeMetricsView } from "./NodeMetricsView";
 import { PolicyRankingView } from "./PolicyRankingView";
+import { policyRankingForExperiment } from "./policyRanking";
 
 vi.mock("./tooltips", () => ({
   Tooltip: ({ label, children }: { label: React.ReactNode; children: React.ReactNode }) => (
@@ -11,6 +12,23 @@ vi.mock("./tooltips", () => ({
 }));
 
 describe("weighted metric presentation", () => {
+  it("shows the recorded reason, frontier size and tie for an active selection", () => {
+    const context = policyRankingForExperiment({
+      policy: "tension_first", trace: [], next_choice: null,
+      active_selection: {
+        policy: "tension_first", tree_id: "tree", node_id: "first", frontier_size: 2,
+        reason: "Highest tension priority.", priority_score: 0.45, components: null,
+        ranked_candidates: ["first", "second"].map(node_id => ({
+          node_id, depth: 1, priority_score: 0.45, components: null,
+        })),
+      },
+    }, "first");
+    const html = renderToStaticMarkup(<PolicyRankingView context={context} />);
+    expect(html).toContain("Highest tension priority. 2 eligible branches.");
+    expect(html).toContain("2 branches tied at 0.450");
+    expect(html).toContain("depth, then tree order");
+  });
+
   it("shows weighted alignment and a single gap metric", () => {
     const html = renderToStaticMarkup(<NodeMetricsView isRoot={false} metrics={{
       node_id: "node", cambridge_alignment: 0.554, heidelberg_alignment: 0,

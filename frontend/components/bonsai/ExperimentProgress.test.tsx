@@ -11,12 +11,26 @@ const experiment: BonsaiExperiment = {
   trace: [], next_choice: null, final_analysis: null, stop_reason: null, error: null,
 };
 
-function render(value: BonsaiExperiment | null) {
-  return renderToStaticMarkup(<ExperimentProgress experiment={value} tree={null}
+function render(value: BonsaiExperiment | null, startingBudget?: number) {
+  return renderToStaticMarkup(<ExperimentProgress experiment={value} startingBudget={startingBudget} tree={null}
     selectedNodeId={null} onSelectNode={() => {}} />);
 }
 
 describe("ExperimentProgress", () => {
+  it("shows the same preparing header before and after the first response", () => {
+    expect(render(null, 12)).toBe(render({ ...experiment, status: "pending", generated_node_count: 0 }));
+  });
+
+  it("keeps branch selection out of the generating header", () => {
+    const html = render({ ...experiment, active_selection: {
+      policy: experiment.policy, tree_id: "tree", node_id: "child", frontier_size: 1,
+      reason: "Only eligible branch.", priority_score: null, components: null, ranked_candidates: [],
+    } });
+    expect(html).toBe(render(experiment));
+    expect(html).toContain("Generating");
+    expect(html).not.toContain("animate-pulse");
+  });
+
   it.each(["pending", "sprouting", "evaluating"] as const)("keeps activity visible during %s", (status) => {
     const html = render({ ...experiment, status });
     expect(html).toContain('data-running="true"');

@@ -30,6 +30,7 @@ export type PolicyRankingContext = {
   status: PolicyRankingStatus;
   components: BonsaiSearchScoreComponents | null;
   snapshot: "selected" | "ranked" | null;
+  selection?: BonsaiSearchSuggestion;
 };
 
 const POLICY_SCORE_WEIGHTS = {
@@ -50,28 +51,18 @@ export function policyRankingForExperiment(
   const selected = experiment.trace.find(
     (step) => step.selection.node_id === nodeId,
   );
-  if (selected) {
-    return context(
-      experiment.policy,
-      selected.selection.priority_score,
-      topScoreTieCount(selected.selection) > 1 ? "selected_tie" : "selected",
-      selected.selection.components,
-      "selected",
-    );
-  }
-
   const activeSelection = experiment.active_selection;
-  if (activeSelection?.node_id === nodeId) {
-    const activeCandidate = candidateScore(activeSelection.ranked_candidates, nodeId);
-    return context(
-      experiment.policy,
-      activeSelection.priority_score
-        ?? activeCandidate?.priority_score
-        ?? null,
-      topScoreTieCount(activeSelection) > 1 ? "selected_tie" : "selected",
-      activeSelection.components ?? activeCandidate?.components ?? null,
-      "selected",
-    );
+  const selection = selected?.selection ?? (activeSelection?.node_id === nodeId ? activeSelection : null);
+  if (selection) {
+    const candidate = candidateScore(selection.ranked_candidates, nodeId);
+    return {
+      policy: experiment.policy,
+      score: selection.priority_score ?? candidate?.priority_score ?? null,
+      status: topScoreTieCount(selection) > 1 ? "selected_tie" : "selected",
+      components: selection.components ?? candidate?.components ?? null,
+      snapshot: "selected",
+      selection,
+    };
   }
 
   const activeCandidate = candidateScore(
