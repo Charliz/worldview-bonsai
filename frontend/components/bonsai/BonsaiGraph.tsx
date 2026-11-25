@@ -163,7 +163,7 @@ function BonsaiGraphInner({
     suggestedNodeLabel,
     tree,
   ]);
-  const { fitView, fitBounds, getViewport, setViewport, zoomIn, zoomOut } = useReactFlow();
+  const { fitView, getViewport, setViewport, zoomIn, zoomOut } = useReactFlow();
   const updateNodeInternals = useUpdateNodeInternals();
   const graphNodesRef = useRef(graph.nodes);
   const graphContainerRef = useRef<HTMLDivElement>(null);
@@ -179,31 +179,18 @@ function BonsaiGraphInner({
     if (previousTopologySignatureRef.current === topologySignature) {
       return;
     }
-    // Fit once when placeholders extend the tree, never again on completion or failure.
-    if (!canFitNewTopology) {
-      previousTopologySignatureRef.current = topologySignature;
-      return;
-    }
     previousTopologySignatureRef.current = topologySignature;
-    if (followGrowth !== undefined) {
-      const canvas = graphContainerRef.current;
-      if (!followGrowth || !canvas) return;
-      const previousIds = new Set(graphNodesRef.current.map((node) => node.id));
-      const batch = graph.nodes.filter((node) => !node.hidden && !previousIds.has(node.id));
-      if (!batch.length) return;
-      const bounds = getNodesBounds(batch.map((node) => ({
-        ...node, width: BONSAI_NODE_WIDTH, height: BONSAI_NODE_HEIGHT,
-      })));
-      const next = viewportForGrowthBatch(bounds, getViewport(), canvas.getBoundingClientRect());
-      if (next) void setViewport(next, { duration: motionDuration(200) });
-      return;
-    }
-    // Card sizes are fixed by the layout; include new nodes before DOM measurements arrive.
-    const bounds = getNodesBounds(graph.nodes.filter((node) => !node.hidden).map((node) => ({
+    const canvas = graphContainerRef.current;
+    if (!canFitNewTopology || followGrowth === false || !canvas) return;
+    const previousIds = new Set(graphNodesRef.current.map((node) => node.id));
+    const batch = graph.nodes.filter((node) => !node.hidden && !previousIds.has(node.id));
+    if (!batch.length) return;
+    const bounds = getNodesBounds(batch.map((node) => ({
       ...node, width: BONSAI_NODE_WIDTH, height: BONSAI_NODE_HEIGHT,
     })));
-    void fitBounds(bounds, { padding: expanded ? 0.12 : 0.2, duration: motionDuration(300) });
-  }, [canFitNewTopology, expanded, fitBounds, followGrowth, getViewport, graph.nodes, setViewport, topologySignature]);
+    const next = viewportForGrowthBatch(bounds, getViewport(), canvas.getBoundingClientRect());
+    if (next) void setViewport(next, { duration: motionDuration(200) });
+  }, [canFitNewTopology, followGrowth, getViewport, graph.nodes, setViewport, topologySignature]);
 
   useEffect(() => {
     if (previousPresentationSignatureRef.current === presentationSignature) {
