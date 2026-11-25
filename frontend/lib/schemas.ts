@@ -145,10 +145,9 @@ export const bonsaiTreeCreateRequestSchema = z.object({
 
 export const bonsaiNodeMetricsSchema = z.object({
   node_id: z.string(),
-  cambridge_alignment: z.number().min(-1).max(1).nullable(),
-  heidelberg_alignment: z.number().min(-1).max(1).nullable(),
-  alignment_gap: z.number().min(0).max(2).nullable(),
-  worldview_tension: z.number().min(0).max(1).nullable(),
+  cambridge_alignment: z.number().min(0).max(1).nullable(),
+  heidelberg_alignment: z.number().min(0).max(1).nullable(),
+  alignment_gap: z.number().min(0).max(1).nullable(),
   parent_divergence: z.number().min(0).max(1),
   sibling_divergence: z.number().min(0).max(1),
   novelty: z.number().min(0).max(1),
@@ -192,8 +191,7 @@ export const bonsaiSearchPolicySchema = z.enum([
 ]);
 
 export const bonsaiSearchScoreComponentsSchema = z.object({
-  master_frontier_tension: z.number().min(0).max(1),
-  average_alignment: z.number().min(-1).max(1),
+  alignment_gap: z.number().min(0).max(1),
   shared_alignment: z.number().min(0).max(1),
   novelty: z.number().min(0).max(1),
   corpus_resonance: z.number().min(0).max(1),

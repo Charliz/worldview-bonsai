@@ -40,7 +40,7 @@ export function suggestionStatus({
   }
   const tiedTopCount = topScoreTieCount(suggestion);
   if (tiedTopCount > 1) {
-    return `${searchPolicyName(suggestion.policy)} · ${tiedTopCount} branches tied at policy score ${priorityScore.toFixed(2)} · tree order resolved the suggestion`;
+    return `${searchPolicyName(suggestion.policy)} · ${tiedTopCount} branches tied at priority ${priorityScore.toFixed(3)} · tree order resolved the suggestion`;
   }
-  return `${summary} · policy score ${priorityScore.toFixed(2)}`;
+  return `${summary} · priority ${priorityScore.toFixed(3)}`;
 }

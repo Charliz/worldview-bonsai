@@ -18,7 +18,7 @@ export function growthPlaceholders(tree: BonsaiTree, hidden: ReadonlySet<string>
       hidden: hidden.has(parent.node_id), selectable: false, focusable: false,
       data: {
         thesis: "", depth: parent.depth + 1, isRoot: false, status: "pending",
-        evaluationsResolved: false, failureLog: "", suggested: false,
+        evaluationsResolved: false, pruningStatus: "", suggested: false,
         loading: operation.status === "generating" ? "Generating branches..." : "Evaluating worldviews...",
       },
     })),

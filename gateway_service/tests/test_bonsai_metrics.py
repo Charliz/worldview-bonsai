@@ -8,11 +8,13 @@ if str(ROOT) not in sys.path:
 
 from app.schemas.bonsai import (
     AgentEvaluation,
+    BonsaiNode,
     EvaluationDecision,
     GeneratedChildNode,
+    NodeEvaluations,
 )
-from principle_fixtures import principle_fields
-from app.worldview.bonsai_metrics import analyze_bonsai_tree
+from principle_fixtures import empty_annotation, principle_fields
+from app.worldview.bonsai_metrics import analyze_bonsai_tree, calculate_node_metrics
 from app.worldview.bonsai_state import BonsaiStateStore
 
 
@@ -20,7 +22,8 @@ def evaluation(
     agent_id: str, stance: str, *, resonance: float = 0.5
 ) -> AgentEvaluation:
     return AgentEvaluation(
-        **principle_fields(agent_id),
+        **principle_fields(agent_id, ratings={identifier: 1 if stance == "support" else -1
+            for identifier in empty_annotation(agent_id)["readings"]}),
         agent_id=agent_id,
         decision=(
             EvaluationDecision.prune if stance == "oppose" else EvaluationDecision.keep
@@ -54,6 +57,24 @@ def generated_child(
 
 
 class TestBonsaiMetrics(unittest.TestCase):
+    def test_unaddressed_principles_leave_gap_missing_despite_complete_stances(self):
+        cambridge = evaluation("cambridge", "support")
+        heidelberg = evaluation("heidelberg", "support").model_dump()
+        heidelberg.update(principle_fields("heidelberg"))
+        node = BonsaiNode(
+            node_id="child", parent_id="root", thesis="A thesis", depth=1,
+            debate_position="supports", new_contribution="A new reason",
+            evaluations=NodeEvaluations(
+                cambridge=cambridge,
+                heidelberg=AgentEvaluation.model_validate(heidelberg),
+            ),
+        )
+        metrics = calculate_node_metrics(node=node, parent=None, siblings=[])
+        self.assertEqual(metrics.cambridge_alignment, 1)
+        self.assertIsNone(metrics.heidelberg_alignment)
+        self.assertIsNone(metrics.alignment_gap)
+        self.assertTrue(metrics.master_survivor)
+
     def test_root_only_tree_has_zero_cost_and_full_novelty(self) -> None:
         store = BonsaiStateStore()
         tree = store.create_tree(
@@ -68,7 +89,6 @@ class TestBonsaiMetrics(unittest.TestCase):
         self.assertEqual(analysis.node_metrics[0].sibling_divergence, 1.0)
         self.assertEqual(analysis.node_metrics[0].novelty, 1.0)
         self.assertIsNone(analysis.node_metrics[0].alignment_gap)
-        self.assertIsNone(analysis.node_metrics[0].worldview_tension)
         self.assertEqual(analysis.tree_metrics.generated_node_count, 0)
         self.assertEqual(analysis.tree_metrics.total_llm_calls, 0)
         self.assertEqual(analysis.tree_metrics.cambridge_prune_rate, 0.0)
@@ -78,7 +98,7 @@ class TestBonsaiMetrics(unittest.TestCase):
         self.assertIsNone(analysis.tree_metrics.average_parent_child_divergence)
         self.assertIsNone(analysis.tree_metrics.minimum_parent_child_divergence)
 
-    def test_global_tension_normalizes_full_negative_to_positive_range(self) -> None:
+    def test_alignment_gap_uses_full_weighted_range_without_halving(self) -> None:
         store = BonsaiStateStore()
         tree = store.create_tree(
             session_id="s1", seed_thesis="Education shapes civic judgment."
@@ -109,8 +129,7 @@ class TestBonsaiMetrics(unittest.TestCase):
             item for item in analysis.node_metrics if item.node_id == children[0]
         )
 
-        self.assertEqual(child_metrics.alignment_gap, 2.0)
-        self.assertEqual(child_metrics.worldview_tension, 1.0)
+        self.assertEqual(child_metrics.alignment_gap, 1.0)
         self.assertFalse(child_metrics.master_survivor)
 
     def test_tree_metrics_measure_survival_tension_and_call_cost(self) -> None:
@@ -208,11 +227,9 @@ class TestBonsaiMetrics(unittest.TestCase):
         self.assertEqual(by_id[children[0]].novelty, 0.48795)
         self.assertEqual(by_id[children[0]].corpus_resonance, 0.375)
         self.assertEqual(by_id[children[0]].alignment_gap, 0.0)
-        self.assertEqual(by_id[children[0]].worldview_tension, 0.0)
         self.assertTrue(by_id[children[0]].master_survivor)
         self.assertIsNone(by_id[grandchildren[0]].heidelberg_alignment)
         self.assertIsNone(by_id[grandchildren[0]].alignment_gap)
-        self.assertIsNone(by_id[grandchildren[0]].worldview_tension)
 
     def test_branch_novelty_penalizes_parent_and_sibling_repetition(self) -> None:
         store = BonsaiStateStore()

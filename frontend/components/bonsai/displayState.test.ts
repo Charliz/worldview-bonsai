@@ -6,6 +6,7 @@ import {
   evaluationBatchProgress,
   nodeHasResolvedEvaluations,
   nodeEvaluationIsInProgress,
+  pruningStatusForNode,
 } from "./displayState";
 import type { LensState } from "./visibility";
 import { computeHiddenNodeIds } from "./visibility";
@@ -89,6 +90,32 @@ function tree(nodes: BonsaiNode[]): BonsaiTree {
 }
 
 describe("Bonsai reveal state", () => {
+  it("names the opposing NPCs within the active lens", () => {
+    const branch = node({ nodeId: "child", parentId: "root", depth: 1,
+      cambridge: "prune", heidelberg: "prune" });
+    expect(pruningStatusForNode(branch, noLenses)).toBe("Opposed by both NPCs");
+    expect(pruningStatusForNode(branch, masterLens)).toBe("Opposed by both NPCs");
+    expect(pruningStatusForNode(branch, { ...noLenses, cambridge: true })).toBe("Opposed by Cambridge");
+    expect(pruningStatusForNode(branch, { ...noLenses, heidelberg: true })).toBe("Opposed by Heidelberg");
+    branch.evaluations.cambridge = evaluation("cambridge", "keep");
+    expect(pruningStatusForNode(branch, noLenses)).toBe("Opposed by Heidelberg");
+    branch.evaluations.cambridge = evaluation("cambridge", "prune");
+    branch.evaluations.heidelberg = evaluation("heidelberg", "keep");
+    expect(pruningStatusForNode(branch, noLenses)).toBe("Opposed by Cambridge");
+  });
+
+  it("does not call a skipped evaluation direct opposition", () => {
+    const branch = node({ nodeId: "child", parentId: "root", depth: 1, heidelberg: "keep" });
+    branch.evaluations.cambridge = {
+      ...evaluation("cambridge", "keep"), decision: "skipped", stance: null,
+      alignment_score: null, candidate_basis: "", principle_annotation: null,
+      principle_coverage: null, corpus_resonance: null,
+    };
+    expect(pruningStatusForNode(branch, noLenses)).toBe("Pruned upstream by Cambridge");
+    branch.evaluations.heidelberg = evaluation("heidelberg", "prune");
+    expect(pruningStatusForNode(branch, noLenses)).toBe("Opposed by Heidelberg");
+  });
+
   it("reports evaluation progress for the current growth batch", () => {
     const bonsai = tree([
       node({ nodeId: "root", parentId: null, depth: 0 }),

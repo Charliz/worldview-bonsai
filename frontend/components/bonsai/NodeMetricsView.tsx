@@ -11,17 +11,21 @@ type NodeMetricsViewProps = {
 
 export function NodeMetricsView({ metrics, isRoot }: NodeMetricsViewProps) {
   const values = [
-    { label: "Cambridge", value: formatAlignment(metrics?.cambridge_alignment) },
-    { label: "Heidelberg", value: formatAlignment(metrics?.heidelberg_alignment) },
-    { label: "Alignment gap", value: formatDecimal(metrics?.alignment_gap) },
-    { label: "Global tension", value: formatPercent(metrics?.worldview_tension) },
+    { label: "Cambridge alignment", value: formatAlignment(metrics?.cambridge_alignment),
+      tooltip: "How closely this thesis aligns with the NPC's worldview, from 0 to 1." },
+    { label: "Heidelberg alignment", value: formatAlignment(metrics?.heidelberg_alignment),
+      tooltip: "How closely this thesis aligns with the NPC's worldview, from 0 to 1." },
+    { label: "Alignment gap", value: formatDecimal(metrics?.alignment_gap),
+      tooltip: "Difference between Cambridge and Heidelberg worldview alignment scores." },
     {
       label: "Parent divergence",
       value: isRoot ? "-" : formatPercent(metrics?.parent_divergence),
+      tooltip: "Word differences between this thesis and its parent.",
     },
     {
       label: "Sibling divergence",
       value: isRoot ? "-" : formatPercent(metrics?.sibling_divergence),
+      tooltip: "Word differences between this thesis and its most similar sibling.",
     },
     {
       label: "Branch novelty",
@@ -32,6 +36,7 @@ export function NodeMetricsView({ metrics, isRoot }: NodeMetricsViewProps) {
     {
       label: "Master survivor",
       value: formatMasterSurvivor(isRoot, metrics?.master_survivor),
+      tooltip: "Retained by both NPCs. Each may support the thesis or remain undecided.",
     },
   ];
 
@@ -67,11 +72,11 @@ function formatAlignment(value: number | null | undefined): string {
   if (value === null || value === undefined) {
     return "Unscored";
   }
-  return value === 1 ? "Support" : value === -1 ? "Oppose" : "Undecided";
+  return value.toFixed(3);
 }
 
 function formatDecimal(value: number | null | undefined): string {
-  return value === null || value === undefined ? "-" : value.toFixed(2);
+  return value === null || value === undefined ? "-" : value.toFixed(3);
 }
 
 function formatPercent(value: number | null | undefined): string {

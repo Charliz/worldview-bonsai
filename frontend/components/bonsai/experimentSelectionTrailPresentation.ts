@@ -16,8 +16,8 @@ export function trailMarkerCaption(
     return "Not scored";
   }
   return item.tiedTopCount > 1
-    ? `Tie · ${item.priority.toFixed(2)}`
-    : `Score ${item.priority.toFixed(2)}`;
+    ? `Tie · ${item.priority.toFixed(3)}`
+    : `Priority ${item.priority.toFixed(3)}`;
 }
 
 export function trailMarkerTooltip(

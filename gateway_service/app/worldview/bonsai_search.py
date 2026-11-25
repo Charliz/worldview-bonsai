@@ -135,7 +135,7 @@ def suggest_next_node(
                 _candidate_score(candidate, candidate_priority)
                 for candidate_priority, candidate in ranked
             ],
-            reason="Selected the branch with the strongest tension, novelty, and corpus resonance.",
+            reason="Selected the branch with the highest weighted alignment gap, branch novelty, and corpus resonance priority.",
         )
 
     if policy == BonsaiSearchPolicy.consensus_first:
@@ -145,7 +145,10 @@ def suggest_next_node(
         ]
         ranked = sorted(
             scored,
-            key=lambda item: (-item[0], item[1].node.depth, item[1].position),
+            key=lambda item: (
+                item[0] is None, -(item[0] or 0),
+                item[1].node.depth, item[1].position,
+            ),
         )
         priority, selected = ranked[0]
         return _suggestion(
@@ -182,7 +185,11 @@ def _suggestion(
         priority_score=priority_score,
         components=_score_components(selected.metrics),
         ranked_candidates=ranked_candidates,
-        reason=reason,
+        reason=(
+            "Weighted alignment is unavailable for this frontier; selected by depth and tree order."
+            if priority_score is None and policy != BonsaiSearchPolicy.breadth_first
+            else reason
+        ),
     )
 
 
@@ -198,20 +205,17 @@ def _candidate_score(
     )
 
 
-def _score_components(metrics: BonsaiNodeMetrics) -> BonsaiSearchScoreComponents:
+def _score_components(metrics: BonsaiNodeMetrics) -> BonsaiSearchScoreComponents | None:
     if (
         metrics.cambridge_alignment is None
         or metrics.heidelberg_alignment is None
         or metrics.alignment_gap is None
         or metrics.corpus_resonance is None
     ):
-        raise ValueError("Master Bonsai candidates require complete metrics")
+        return None
 
     return BonsaiSearchScoreComponents(
-        master_frontier_tension=metrics.alignment_gap,
-        average_alignment=_rounded(
-            (metrics.cambridge_alignment + metrics.heidelberg_alignment) / 2
-        ),
+        alignment_gap=metrics.alignment_gap,
         shared_alignment=_rounded(
             min(
                 metrics.cambridge_alignment,
@@ -223,10 +227,12 @@ def _score_components(metrics: BonsaiNodeMetrics) -> BonsaiSearchScoreComponents
     )
 
 
-def _tension_priority(metrics: BonsaiNodeMetrics) -> float:
+def _tension_priority(metrics: BonsaiNodeMetrics) -> float | None:
     components = _score_components(metrics)
+    if components is None:
+        return None
     return _rounded(
-        0.60 * components.master_frontier_tension
+        0.60 * components.alignment_gap
         + 0.25 * components.novelty
         + 0.15 * components.corpus_resonance
     )
@@ -236,22 +242,25 @@ def _rank_by_tension(
     candidates: list[_SearchCandidate],
     *,
     prefer_shallow_ties: bool = False,
-) -> list[tuple[float, _SearchCandidate]]:
+) -> list[tuple[float | None, _SearchCandidate]]:
     scored = [
         (_tension_priority(candidate.metrics), candidate) for candidate in candidates
     ]
     return sorted(
         scored,
         key=lambda item: (
-            -item[0],
+            item[0] is None,
+            -(item[0] or 0),
             item[1].node.depth if prefer_shallow_ties else 0,
             item[1].position,
         ),
     )
 
 
-def _consensus_priority(metrics: BonsaiNodeMetrics) -> float:
+def _consensus_priority(metrics: BonsaiNodeMetrics) -> float | None:
     components = _score_components(metrics)
+    if components is None:
+        return None
     return _rounded(
         0.60 * components.shared_alignment
         + 0.25 * components.novelty

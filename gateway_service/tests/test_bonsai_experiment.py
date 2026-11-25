@@ -14,7 +14,7 @@ from app.schemas.bonsai import (
     GeneratedChildNode,
     GeneratorStatus,
 )
-from principle_fixtures import principle_fields
+from principle_fixtures import empty_annotation, principle_fields
 from app.schemas.bonsai_analysis import BonsaiSearchPolicy
 from app.schemas.bonsai_experiment import (
     BonsaiExperimentCreateRequest,
@@ -31,7 +31,8 @@ def evaluation(
     agent_id: str, stance: str, *, resonance: float = 0.5
 ) -> AgentEvaluation:
     return AgentEvaluation(
-        **principle_fields(agent_id),
+        **principle_fields(agent_id, ratings={identifier: 1 if stance == "support" else -1
+            for identifier in empty_annotation(agent_id)["readings"]}),
         agent_id=agent_id,
         decision=(
             EvaluationDecision.prune if stance == "oppose" else EvaluationDecision.keep

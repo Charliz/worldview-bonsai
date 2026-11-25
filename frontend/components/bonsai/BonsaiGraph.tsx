@@ -15,7 +15,7 @@ import {
 } from "@xyflow/react";
 import type { BonsaiTree } from "@/lib/types";
 import {
-  failureLogForNode,
+  pruningStatusForNode,
   displayStatusForNode,
   nodeEvaluationIsInProgress,
   nodeHasResolvedEvaluations,
@@ -106,7 +106,7 @@ function BonsaiGraphInner({
             isRoot: node.node_id === tree.root_node_id,
             status,
             evaluationsResolved: nodeHasResolvedEvaluations(node),
-            failureLog: failureLogForNode(node),
+            pruningStatus: pruningStatusForNode(node, lenses),
             suggested: suggestedNodeId === node.node_id,
             suggestionLabel: suggestedNodeId === node.node_id ? suggestedNodeLabel : undefined,
             policyStep: policyStepByNodeId.get(node.node_id),

@@ -11,11 +11,11 @@ import {
   policyRankingForSuggestion,
   policyAnalysisExplanation,
   policyScoreCalculation,
+  policyPriorityLabel,
 } from "./policyRanking";
 
 const scoreComponents = {
-  master_frontier_tension: 0.333333,
-  average_alignment: 0.833333,
+  alignment_gap: 0.333333,
   shared_alignment: 0.666667,
   novelty: 0.96,
   corpus_resonance: 0,
@@ -67,7 +67,6 @@ function metrics(
     cambridge_alignment: 1,
     heidelberg_alignment: 0.75,
     alignment_gap: 0.25,
-    worldview_tension: 0.125,
     parent_divergence: 0.9,
     sibling_divergence: 0.72,
     novelty: 0.8,
@@ -110,6 +109,36 @@ function experiment(): Pick<
 }
 
 describe("node policy ranking", () => {
+  it("keeps historical priorities and formula inputs frozen", () => {
+    const run = experiment();
+    run.next_choice = suggestion("selected", 0.9, [["selected", 0.9]]);
+    run.next_choice.components = { ...scoreComponents, alignment_gap: 0.8 };
+    const selected = policyRankingForExperiment(run, "selected");
+    expect(selected).toMatchObject({ score: 0.7, snapshot: "selected", components: scoreComponents });
+    expect(policyPriorityLabel(selected)).toBe("Priority when selected");
+    expect(policyPriorityLabel(policyRankingForExperiment(run, "candidate"))).toBe("Priority when ranked");
+  });
+
+  it("keeps missing priorities distinct from a valid zero", () => {
+    const ranking = suggestion("suggested", null, [["suggested", null]]);
+    ranking.components = null;
+    ranking.ranked_candidates[0]!.components = null;
+    const unscored = policyRankingForSuggestion(ranking, node("suggested"), metrics("suggested"));
+    expect(unscored.score).toBeNull();
+    expect(policyScoreCalculation(unscored)).toBeNull();
+    const expanded = policyRankingForSuggestion(ranking, node("expanded", ["child"]), {
+      ...metrics("expanded"), heidelberg_alignment: null, alignment_gap: null,
+    });
+    expect(expanded).toMatchObject({ score: null, components: null, status: "expanded" });
+    const zero = policyRankingForSuggestion(suggestion("zero", 0, [["zero", 0]]), node("zero"), metrics("zero"));
+    expect(zero.score).toBe(0);
+    expect(policyScoreCalculation(zero)).not.toBeNull();
+    expect(policyPriorityLabel(zero)).toBe("Greedy Tension priority");
+    expect(policyPriorityLabel({ ...zero, policy: "consensus_first" })).toBe("Consensus priority");
+    expect(policyPriorityLabel({ ...zero, policy: "tension_first" })).toBe("Tension priority");
+    expect(policyPriorityLabel({ ...zero, policy: "breadth_first" })).toBe("Traversal");
+  });
+
   it("distinguishes experiment selections, candidates, and unranked nodes", () => {
     const run = experiment();
 
@@ -296,8 +325,13 @@ describe("node policy ranking", () => {
   });
 
   it("explains each policy's actual ranking rule", () => {
-    expect(policyAnalysisExplanation("greedy_tension").lines[0]).toContain("stance score gap");
-    expect(policyAnalysisExplanation("consensus_first").lines[0]).toContain("shared stance score");
+    for (const policy of ["tension_first", "greedy_tension", "consensus_first"] as const) {
+      const lines = policyAnalysisExplanation(policy).lines;
+      expect(lines[1]).toContain("branch novelty");
+      expect(lines.every((line) => line === line.toLowerCase())).toBe(true);
+    }
+    expect(policyAnalysisExplanation("greedy_tension").lines[0]).toContain("alignment gap");
+    expect(policyAnalysisExplanation("consensus_first").lines[0]).toContain("shared alignment");
     expect(policyAnalysisExplanation("breadth_first")).toEqual({
       title: "Breadth First traversal",
       lines: ["Traverses the tree level by level, from the root downward."],

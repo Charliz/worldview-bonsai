@@ -2,7 +2,7 @@
 
 import { Info } from "lucide-react";
 import type { PolicyRankingContext, PolicyRankingStatus } from "./policyRanking";
-import { policyAnalysisExplanation, policyScoreCalculation } from "./policyRanking";
+import { policyAnalysisExplanation, policyPriorityLabel, policyScoreCalculation } from "./policyRanking";
 import { Tooltip } from "./tooltips";
 
 const statusLabels: Record<PolicyRankingStatus, string> = {
@@ -32,7 +32,7 @@ export function PolicyRankingView({ context }: { context: PolicyRankingContext }
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
         <div className="min-w-0">
           <dt className="flex min-h-5 items-center gap-1 text-xs text-ink/60">
-            {usesTraversalRule ? "Traversal" : "Policy score"}
+            {policyPriorityLabel(context)}
             <Tooltip
               align="start"
               appearance="formula"
@@ -41,6 +41,13 @@ export function PolicyRankingView({ context }: { context: PolicyRankingContext }
                   <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-white/65">
                     {explanation.title}
                   </span>
+                  {!usesTraversalRule ? (
+                    <span className="mt-2 block text-xs leading-5">
+                      {context.policy === "consensus_first"
+                        ? "Prioritizes branches with stronger alignment from both NPCs, greater novelty, and stronger corpus resonance."
+                        : "Prioritizes branches with larger alignment gaps, greater novelty, and stronger corpus resonance."}
+                    </span>
+                  ) : null}
                   <span
                     className={[
                       "mt-2 block space-y-1 text-[12px] tracking-normal",
@@ -61,6 +68,11 @@ export function PolicyRankingView({ context }: { context: PolicyRankingContext }
                       </span>
                     ))}
                   </span>
+                  {context.policy === "consensus_first" ? (
+                    <span className="mt-2 block text-xs leading-5">
+                      Shared alignment = the lower NPC alignment score.
+                    </span>
+                  ) : null}
                   {calculation ? (
                     <span className="mt-3 block border-t border-white/20 pt-2">
                       <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-white/65">
@@ -81,7 +93,7 @@ export function PolicyRankingView({ context }: { context: PolicyRankingContext }
                 aria-label={
                   usesTraversalRule
                     ? "Explain Breadth First traversal"
-                    : "Explain policy score formula"
+                    : "Explain policy priority formula"
                 }
                 className="flex h-5 w-5 items-center justify-center rounded-sm text-ink/40 transition hover:bg-black/5 hover:text-ink focus:outline-none focus:ring-2 focus:ring-focus/50"
               >
@@ -106,14 +118,18 @@ export function PolicyRankingView({ context }: { context: PolicyRankingContext }
 }
 
 function formatPolicyScore(context: PolicyRankingContext): string {
-  return context.score === null ? "Not applicable" : context.score.toFixed(2);
+  return context.score === null ? "Not scored" : context.score.toFixed(3);
 }
 
 function policyAnalysisNote(context: PolicyRankingContext): string | null {
+  if (context.score === null && context.policy !== "breadth_first"
+      && ["available", "candidate", "suggested", "selected", "next_choice"].includes(context.status)) {
+    return "No weighted priority is available. Scored branches rank first; otherwise depth and tree order decide.";
+  }
   if (context.status === "expanded") {
     return context.score === null
       ? "This node is already expanded and is no longer in the growth frontier."
-      : "Score calculated using the current policy. This node is already expanded and cannot be suggested.";
+      : "Priority calculated using the current policy. This node is already expanded and cannot be suggested.";
   }
   if (context.status === "not_eligible") {
     return "Only unexpanded Master survivors are eligible for policy suggestions.";

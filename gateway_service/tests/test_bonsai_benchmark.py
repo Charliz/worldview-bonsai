@@ -238,7 +238,7 @@ class TestBonsaiBenchmark(unittest.TestCase):
                         "node_id": "leaf",
                         "depth": 3,
                         "priority": 0.7,
-                        "master_frontier_tension": 0.5,
+                        "alignment_gap": 0.5,
                         "cambridge_alignment": 1.0,
                         "heidelberg_alignment": 0.5,
                     },
@@ -568,7 +568,7 @@ class TestBonsaiBenchmark(unittest.TestCase):
                 "selection": {
                     "node_id": "child",
                     "priority_score": 0.25,
-                    "components": {"master_frontier_tension": 0.0},
+                    "components": {"alignment_gap": 0.0},
                 }
             },
         ]
@@ -590,7 +590,7 @@ class TestBonsaiBenchmark(unittest.TestCase):
         experiment["next_choice"] = {
             "node_id": "next-choice",
             "priority_score": 0.8,
-            "components": {"master_frontier_tension": 0.5},
+            "components": {"alignment_gap": 0.5},
         }
         run = {
             "node_budget": 6,
@@ -619,7 +619,7 @@ class TestBonsaiBenchmark(unittest.TestCase):
                 "node_id": "next-choice",
                 "depth": 2,
                 "priority": 0.8,
-                "master_frontier_tension": 0.5,
+                "alignment_gap": 0.5,
                 "cambridge_alignment": 1.0,
                 "heidelberg_alignment": 0.5,
             },

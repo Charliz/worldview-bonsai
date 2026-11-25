@@ -1,8 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Info } from "lucide-react";
 import type { BonsaiAnalysis } from "@/lib/types";
+import { Tooltip } from "./tooltips";
 
 type BonsaiMetricsPanelProps = {
   analysis: BonsaiAnalysis | null;
@@ -13,50 +14,53 @@ export function BonsaiMetricsPanel({ analysis, isLoading }: BonsaiMetricsPanelPr
   const [detailsOpen, setDetailsOpen] = useState(false);
   const detailsId = useId();
   const metrics = analysis?.tree_metrics;
+  const pendingCount = metrics
+    ? Math.max(0, metrics.generated_node_count - metrics.evaluated_node_count)
+    : 0;
+  const hasAlignmentPair = analysis?.node_metrics.some((node) => node.alignment_gap !== null);
   const primaryValues = [
-    ["Master survivors", formatInteger(metrics?.master_survivor_count)],
-    ["Disagreement", formatPercent(metrics?.agent_disagreement_rate)],
-    ["Maximum tension", formatPercent(metrics?.maximum_worldview_tension)],
-    ["LLM calls", formatInteger(metrics?.total_llm_calls)],
+    ["Kept by both", metrics ? `${metrics.master_survivor_count} / ${metrics.evaluated_node_count}` : "-",
+      "Nodes kept by both NPCs, out of completed nodes. Each may support the thesis or remain undecided. Covers the whole tree across all lenses, excluding the seed."],
+    ["Pruning disagreement", metrics && metrics.evaluated_node_count > 0 ? formatPercent(metrics.agent_disagreement_rate) : "-",
+      "Share of nodes where one NPC kept the thesis and the other pruned it. Includes only nodes evaluated by both."],
+    ["Largest alignment gap", metrics && hasAlignmentPair ? metrics.maximum_worldview_tension.toFixed(3) : "-",
+      "Largest difference between the two NPC worldview alignment scores in this tree. Describes one node, not the typical gap."],
   ];
   const secondaryValues = [
-    ["Generated nodes", formatInteger(metrics?.generated_node_count)],
-    ["Cambridge only", formatInteger(metrics?.cambridge_only_survivor_count)],
-    ["Heidelberg only", formatInteger(metrics?.heidelberg_only_survivor_count)],
-    ["Evaluator calls saved", formatInteger(metrics?.evaluator_calls_skipped)],
-    ["Cambridge pruned", formatPercent(metrics?.cambridge_prune_rate)],
-    ["Heidelberg pruned", formatPercent(metrics?.heidelberg_prune_rate)],
-    [
-      "Average parent-child divergence",
-      formatPercent(metrics?.average_parent_child_divergence),
-    ],
-    [
-      "Minimum parent-child divergence",
-      formatPercent(metrics?.minimum_parent_child_divergence),
-    ],
+    ["Kept by Cambridge only", formatInteger(metrics?.cambridge_only_survivor_count)],
+    ["Kept by Heidelberg only", formatInteger(metrics?.heidelberg_only_survivor_count)],
+    ["Pruned by both", formatInteger(metrics?.rejected_by_both_count)],
   ];
 
   return (
     <section
       className={[
-        "border-y border-separator/70 py-3",
+        "border-b border-separator/70 py-1",
         isLoading ? "opacity-55" : "",
       ].join(" ")}
-      aria-label="Bonsai metrics"
+      aria-label="Whole-tree metrics"
+      aria-busy={isLoading}
     >
-      <div className="flex items-start gap-3">
-        <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-          {primaryValues.map(([label, value]) => (
-            <MetricValue key={label} label={label} value={value} prominent />
-          ))}
-        </dl>
+      <div className="flex min-h-10 items-start gap-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1">
+          <dl className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1">
+            {primaryValues.map(([label, value, tooltip]) => (
+              <MetricValue key={label} label={label} value={value} tooltip={tooltip} prominent />
+            ))}
+          </dl>
+          {pendingCount > 0 ? (
+            <p role="status" className="flex min-h-8 items-center whitespace-nowrap text-xs text-muted">
+              {pendingCount} pending
+            </p>
+          ) : null}
+        </div>
         <button
           type="button"
           aria-expanded={detailsOpen}
           aria-controls={detailsId}
           title={detailsOpen ? "Hide additional metrics" : "Show additional metrics"}
           onClick={() => setDetailsOpen((current) => !current)}
-          className="flex h-8 shrink-0 items-center gap-1 rounded-sm border border-separator px-2 text-xs font-semibold text-ink/65 transition hover:border-ink/25 hover:bg-black/[0.03] hover:text-ink"
+          className="flex h-8 shrink-0 items-center gap-1 rounded-sm px-1.5 text-xs font-medium text-ink/60 transition hover:bg-black/[0.03] hover:text-ink focus:outline-none focus:ring-2 focus:ring-focus/50"
         >
           Details
           <ChevronDown
@@ -66,16 +70,16 @@ export function BonsaiMetricsPanel({ analysis, isLoading }: BonsaiMetricsPanelPr
           />
         </button>
       </div>
-      {detailsOpen ? (
-        <dl
-          id={detailsId}
-          className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 rounded-sm bg-surface-muted px-3 py-3 sm:grid-cols-4"
-        >
+      <div id={detailsId} hidden={!detailsOpen} className="pb-1">
+        <dl className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-6 gap-y-1">
           {secondaryValues.map(([label, value]) => (
-            <MetricValue key={label} label={label} value={value} />
+            <MetricValue key={label} label={label} value={value}
+              tooltip="Tree outcomes include paths stopped by earlier pruning." />
           ))}
+          <MetricValue label="LLM calls" value={formatInteger(metrics?.total_llm_calls)}
+            tooltip="Model requests used to generate and evaluate candidates for this tree." />
         </dl>
-      ) : null}
+      </div>
     </section>
   );
 }
@@ -84,15 +88,30 @@ function MetricValue({
   label,
   value,
   prominent = false,
+  tooltip,
 }: {
   label: string;
   value: string;
   prominent?: boolean;
+  tooltip?: string;
 }) {
   return (
-    <div className="min-w-0">
-      <dt className="text-xs font-semibold text-ink/60">{label}</dt>
-      <dd className={prominent ? "mt-1 text-lg font-semibold text-ink" : "mt-1 text-base font-semibold text-ink"}>
+    <div className="flex min-h-8 min-w-0 max-w-full items-center gap-2">
+      <dt className="flex min-w-0 items-center gap-1 text-xs leading-5 text-ink/60">
+        {label}
+        {tooltip ? (
+          <Tooltip align="start" label={tooltip}>
+            <button type="button" aria-label={`Explain ${label}`}
+              className="flex h-5 w-4 shrink-0 items-center justify-center rounded-sm text-ink/40 hover:text-ink focus:outline-none focus:ring-2 focus:ring-focus/50">
+              <Info aria-hidden="true" size={12} />
+            </button>
+          </Tooltip>
+        ) : null}
+      </dt>
+      <dd className={[
+        "shrink-0 whitespace-nowrap font-mono tabular-nums",
+        prominent ? "text-sm font-semibold text-ink" : "text-xs font-medium text-ink/75",
+      ].join(" ")}>
         {value}
       </dd>
     </div>

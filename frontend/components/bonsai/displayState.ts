@@ -84,8 +84,14 @@ export function displayStatusForNode(
   return survives ? "green" : "stump";
 }
 
-export function failureLogForNode(node: BonsaiNode): string {
-  const evaluations = [evaluationFor(node, "cambridge"), evaluationFor(node, "heidelberg")].filter(Boolean) as AgentEvaluation[];
-  const rejected = evaluations.find((evaluation) => evaluation.decision === "prune" || evaluation.decision === "skipped");
-  return rejected?.reason ?? "Branch rejected by the active worldview.";
+export function pruningStatusForNode(node: BonsaiNode, lenses: LensState): string {
+  const agents = activeAgents(lenses);
+  const opposed = agents.filter((agent) => evaluationFor(node, agent)?.decision === "prune");
+  const skipped = agents.filter((agent) => evaluationFor(node, agent)?.decision === "skipped");
+  const relevant = opposed.length > 0 ? opposed : skipped;
+  if (relevant.length === 0) return "Pruned";
+  const who = relevant.length === 2
+    ? "both NPCs"
+    : relevant[0] === "cambridge" ? "Cambridge" : "Heidelberg";
+  return opposed.length > 0 ? `Opposed by ${who}` : `Pruned upstream by ${who}`;
 }

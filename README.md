@@ -38,8 +38,20 @@ snippet references and retrieval scores. Responses request compact JSON and the 
 decisive stance quote (ideally 8-15 words); the existing 40-word validation limit remains.
 The overall stance still has its existing quote check. Explicitly redundant ratings count
 once; no addressed principles means no alignment score. Stance still controls
-pruning: only `oppose` prunes. Policies and the inspector still use the existing
-stance-derived metrics until their weighted-alignment update.
+pruning: only `oppose` prunes. The Inspector shows stance separately from weighted
+worldview alignment. Policies use the stored alignment scores without more model calls:
+
+- Tension and Greedy Tension: `0.60 * abs(Cambridge - Heidelberg) + 0.25 * novelty + 0.15 * resonance`.
+- Consensus: `0.60 * min(Cambridge, Heidelberg) + 0.25 * novelty + 0.15 * resonance`.
+- Breadth: shallowest eligible node, then tree order; no numeric priority.
+
+Automatic policies still expand only unexpanded Master survivors. Missing alignment
+from either NPC leaves priority unscored: scored branches rank first, then unscored
+branches follow depth and tree order. Greedy Tension stays within its active parent's
+children. Numeric ties use depth then tree order (tree order within Greedy siblings).
+Tree tension statistics use the same 0-1 alignment gap, excluding missing pairs.
+Experiment priorities and their formula inputs are captured when ranked; the Inspector
+labels selected snapshots "Priority when selected" instead of recalculating history.
 
 Rebuild the gateway and start a new tree after this response-schema change.
 There is no migration for old evaluations. The formula, catalogue, and annotation

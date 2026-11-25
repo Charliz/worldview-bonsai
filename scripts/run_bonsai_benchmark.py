@@ -518,7 +518,7 @@ def derive_run_measurements(run: dict[str, Any]) -> dict[str, Any]:
             expansions_by_depth[str(depth)] += 1
         components = selection.get("components")
         if isinstance(components, dict):
-            tension = components.get("master_frontier_tension")
+            tension = components.get("alignment_gap")
             if isinstance(tension, (int, float)) and not isinstance(tension, bool):
                 selected_tensions.append(float(tension))
         priority = selection.get("priority_score")
@@ -556,8 +556,8 @@ def derive_run_measurements(run: dict[str, Any]) -> dict[str, Any]:
                 "node_id": next_choice_node_id,
                 "depth": depths.get(next_choice_node_id),
                 "priority": _optional_number(next_choice.get("priority_score")),
-                "master_frontier_tension": _optional_number(
-                    components.get("master_frontier_tension")
+                "alignment_gap": _optional_number(
+                    components.get("alignment_gap")
                     if isinstance(components, dict)
                     else None
                 ),

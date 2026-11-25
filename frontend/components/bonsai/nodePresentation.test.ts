@@ -5,11 +5,16 @@ const tooltipDefaults = {
   status: "green" as const,
   isRoot: false,
   evaluationsResolved: true,
-  failureLog: "Pruned by a worldview.",
+  pruningStatus: "Opposed by both NPCs",
   suggested: false,
 };
 
 describe("Bonsai node presentation", () => {
+  it("shows pruning status rather than a policy annotation for pruned nodes", () => {
+    expect(nodeTooltipLabel({
+      ...tooltipDefaults, status: "stump", policyStep: 2, policyName: "Tension First",
+    })).toBe("Opposed by both NPCs");
+  });
   it("uses clear evaluation-state labels", () => {
     expect(nodeStateLabel("green", true)).toBe("Seed");
     expect(nodeStateLabel("green", false)).toBe("Kept");

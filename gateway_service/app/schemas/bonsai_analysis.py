@@ -9,10 +9,9 @@ class BonsaiNodeMetrics(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     node_id: str
-    cambridge_alignment: float | None = Field(default=None, ge=-1.0, le=1.0)
-    heidelberg_alignment: float | None = Field(default=None, ge=-1.0, le=1.0)
-    alignment_gap: float | None = Field(default=None, ge=0.0, le=2.0)
-    worldview_tension: float | None = Field(default=None, ge=0.0, le=1.0)
+    cambridge_alignment: float | None = Field(default=None, ge=0.0, le=1.0)
+    heidelberg_alignment: float | None = Field(default=None, ge=0.0, le=1.0)
+    alignment_gap: float | None = Field(default=None, ge=0.0, le=1.0)
     parent_divergence: float = Field(ge=0.0, le=1.0)
     sibling_divergence: float = Field(ge=0.0, le=1.0)
     novelty: float = Field(ge=0.0, le=1.0)
@@ -62,8 +61,7 @@ class BonsaiSearchPolicy(str, Enum):
 class BonsaiSearchScoreComponents(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    master_frontier_tension: float = Field(ge=0.0, le=1.0)
-    average_alignment: float = Field(ge=-1.0, le=1.0)
+    alignment_gap: float = Field(ge=0.0, le=1.0)
     shared_alignment: float = Field(ge=0.0, le=1.0)
     novelty: float = Field(ge=0.0, le=1.0)
     corpus_resonance: float = Field(ge=0.0, le=1.0)

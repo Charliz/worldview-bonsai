@@ -44,18 +44,18 @@ export function AgentEvaluationView({ agentName, evaluation }: AgentEvaluationVi
       <dl className="mt-3 space-y-2 text-sm leading-6">
         <div>
           <dt className="flex min-h-5 items-center gap-1 text-xs font-semibold text-ink/60">
-            Alignment
-            <Tooltip align="start" label="How this idea aligns with the NPC’s worldview: support +1, undecided 0, oppose −1.">
+            Worldview alignment
+            <Tooltip align="start" label="How closely this thesis aligns with the NPC's worldview, from 0 to 1.">
               <button
                 type="button"
-                aria-label="Explain alignment"
+                aria-label="Explain worldview alignment"
                 className="flex h-5 w-5 items-center justify-center rounded-sm text-ink/40 transition hover:bg-black/5 hover:text-ink focus:outline-none focus:ring-2 focus:ring-focus/50"
               >
                 <Info aria-hidden="true" size={13} />
               </button>
             </Tooltip>
           </dt>
-          <dd className="font-semibold text-ink">{formatAlignment(evaluation.alignment_score)}</dd>
+          <dd className="font-semibold text-ink">{formatAlignment(evaluation.worldview_alignment)}</dd>
         </div>
         <div>
           <dt className="text-xs font-semibold uppercase tracking-[0.16em] text-ink/60">Corpus resonance</dt>
@@ -79,8 +79,7 @@ function formatAlignment(value: number | null): string {
   if (value === null) {
     return "Not scored";
   }
-  const prefix = value > 0 ? "+" : "";
-  return `${prefix}${value.toFixed(2)}`;
+  return value.toFixed(3);
 }
 
 function formatResonance(value: number | null): string {

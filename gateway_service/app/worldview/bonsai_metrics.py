@@ -110,9 +110,9 @@ def analyze_bonsai_tree(tree: BonsaiTree) -> BonsaiAnalysis:
     total_llm_calls = generator_calls_made + evaluator_calls_made
 
     tensions = [
-        metrics_by_id[node.node_id].worldview_tension
+        metrics_by_id[node.node_id].alignment_gap
         for node in generated_nodes
-        if metrics_by_id[node.node_id].worldview_tension is not None
+        if metrics_by_id[node.node_id].alignment_gap is not None
     ]
     tension_sum = sum(tensions)
     average_tension = tension_sum / len(tensions) if tensions else 0.0
@@ -188,10 +188,8 @@ def calculate_node_metrics(
     heidelberg_alignment = _alignment(heidelberg)
 
     alignment_gap = None
-    tension = None
     if cambridge_alignment is not None and heidelberg_alignment is not None:
         alignment_gap = _rounded(abs(cambridge_alignment - heidelberg_alignment))
-        tension = _rounded(alignment_gap / 2)
 
     resonances = [
         evaluation.corpus_resonance
@@ -210,7 +208,6 @@ def calculate_node_metrics(
         cambridge_alignment=cambridge_alignment,
         heidelberg_alignment=heidelberg_alignment,
         alignment_gap=alignment_gap,
-        worldview_tension=tension,
         parent_divergence=parent_divergence,
         sibling_divergence=sibling_divergence,
         novelty=_branch_novelty(
@@ -225,7 +222,7 @@ def calculate_node_metrics(
 def _alignment(evaluation: AgentEvaluation | None) -> float | None:
     if evaluation is None or evaluation.decision == EvaluationDecision.skipped:
         return None
-    return evaluation.alignment_score
+    return evaluation.worldview_alignment
 
 
 def _is_kept(evaluation: AgentEvaluation | None) -> bool:

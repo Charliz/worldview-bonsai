@@ -29,6 +29,7 @@ export type PolicyRankingContext = {
   score: number | null;
   status: PolicyRankingStatus;
   components: BonsaiSearchScoreComponents | null;
+  snapshot: "selected" | "ranked" | null;
 };
 
 const POLICY_SCORE_WEIGHTS = {
@@ -55,6 +56,7 @@ export function policyRankingForExperiment(
       selected.selection.priority_score,
       topScoreTieCount(selected.selection) > 1 ? "selected_tie" : "selected",
       selected.selection.components,
+      "selected",
     );
   }
 
@@ -68,6 +70,7 @@ export function policyRankingForExperiment(
         ?? null,
       topScoreTieCount(activeSelection) > 1 ? "selected_tie" : "selected",
       activeSelection.components ?? activeCandidate?.components ?? null,
+      "selected",
     );
   }
 
@@ -118,6 +121,7 @@ export function policyRankingForExperiment(
         candidate.priority_score,
         tiedCandidateStatus(step.selection, nodeId),
         candidate.components,
+        "ranked",
       );
     }
   }
@@ -184,20 +188,20 @@ export function policyAnalysisExplanation(
   }
   if (policy === "consensus_first") {
     return {
-      title: `${searchPolicyName(policy)} score`,
+      title: `${searchPolicyName(policy)} priority`,
       lines: [
-        `${formatWeight(POLICY_SCORE_WEIGHTS.primary)} × shared stance score`,
-        `+ ${formatWeight(POLICY_SCORE_WEIGHTS.novelty)} × Branch Novelty`,
+        `${formatWeight(POLICY_SCORE_WEIGHTS.primary)} × shared alignment`,
+        `+ ${formatWeight(POLICY_SCORE_WEIGHTS.novelty)} × branch novelty`,
         `+ ${formatWeight(POLICY_SCORE_WEIGHTS.corpusResonance)} × corpus resonance`,
       ],
       presentation: "formula",
     };
   }
   return {
-    title: `${searchPolicyName(policy)} score`,
+    title: `${searchPolicyName(policy)} priority`,
     lines: [
-      `${formatWeight(POLICY_SCORE_WEIGHTS.primary)} × stance score gap`,
-      `+ ${formatWeight(POLICY_SCORE_WEIGHTS.novelty)} × Branch Novelty`,
+      `${formatWeight(POLICY_SCORE_WEIGHTS.primary)} × alignment gap`,
+      `+ ${formatWeight(POLICY_SCORE_WEIGHTS.novelty)} × branch novelty`,
       `+ ${formatWeight(POLICY_SCORE_WEIGHTS.corpusResonance)} × corpus resonance`,
     ],
     presentation: "formula",
@@ -217,7 +221,7 @@ export function policyScoreCalculation(
 
   const primary = context.policy === "consensus_first"
     ? context.components.shared_alignment
-    : context.components.master_frontier_tension;
+    : context.components.alignment_gap;
   return [
     `${formatWeight(POLICY_SCORE_WEIGHTS.primary)} × ${formatScorePart(primary)}`,
     `+ ${formatWeight(POLICY_SCORE_WEIGHTS.novelty)} × ${formatScorePart(context.components.novelty)}`,
@@ -263,10 +267,7 @@ function scoreComponentsForMetrics(
     return null;
   }
   return {
-    master_frontier_tension: metrics.alignment_gap,
-    average_alignment: rounded(
-      (metrics.cambridge_alignment + metrics.heidelberg_alignment) / 2,
-    ),
+    alignment_gap: metrics.alignment_gap,
     shared_alignment: Math.min(
       metrics.cambridge_alignment,
       metrics.heidelberg_alignment,
@@ -299,8 +300,17 @@ function context(
   score: number | null,
   status: PolicyRankingStatus,
   components: BonsaiSearchScoreComponents | null = null,
+  snapshot: PolicyRankingContext["snapshot"] = null,
 ): PolicyRankingContext {
-  return { policy, score, status, components };
+  return { policy, score, status, components, snapshot };
+}
+
+export function policyPriorityLabel(context: PolicyRankingContext): string {
+  if (context.policy === "breadth_first") return "Traversal";
+  if (context.snapshot === "selected") return "Priority when selected";
+  if (context.snapshot === "ranked") return "Priority when ranked";
+  if (context.policy === "consensus_first") return "Consensus priority";
+  return context.policy === "greedy_tension" ? "Greedy Tension priority" : "Tension priority";
 }
 
 function formatWeight(weight: number): string {

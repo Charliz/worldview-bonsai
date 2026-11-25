@@ -13,7 +13,7 @@ export type BonsaiNodeData = Record<string, unknown> & {
   isRoot: boolean;
   status: NodeDisplayStatus;
   evaluationsResolved: boolean;
-  failureLog: string;
+  pruningStatus: string;
   suggested: boolean;
   suggestionLabel?: string;
   policyStep?: number;
@@ -37,7 +37,7 @@ export function BonsaiNode({ data, selected }: NodeProps<BonsaiFlowNode>) {
     status: data.status,
     isRoot: data.isRoot,
     evaluationsResolved: data.evaluationsResolved,
-    failureLog: data.failureLog,
+    pruningStatus: data.pruningStatus,
     suggested: data.suggested,
     suggestionLabel: data.suggestionLabel,
     policyStep: data.policyStep,

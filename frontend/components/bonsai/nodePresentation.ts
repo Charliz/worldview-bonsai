@@ -21,7 +21,7 @@ export function nodeTooltipLabel({
   status,
   isRoot,
   evaluationsResolved,
-  failureLog,
+  pruningStatus,
   suggested,
   suggestionLabel,
   policyStep,
@@ -31,7 +31,7 @@ export function nodeTooltipLabel({
   status: NodeDisplayStatus;
   isRoot: boolean;
   evaluationsResolved: boolean;
-  failureLog: string;
+  pruningStatus: string;
   suggested: boolean;
   suggestionLabel?: string;
   policyStep?: number;
@@ -39,7 +39,7 @@ export function nodeTooltipLabel({
   nextChoiceStep?: number;
 }): string {
   if (status === "stump") {
-    return failureLog;
+    return pruningStatus;
   }
   if (nextChoiceStep !== undefined) {
     return suggestionLabel ?? `Next choice at step ${nextChoiceStep} · not grown`;

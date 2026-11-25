@@ -13,7 +13,7 @@ describe("NPC judgments", () => {
         stance, alignment_score: stance === "support" ? 1 : stance === "oppose" ? -1 : 0,
         candidate_basis: "An inspectable claim", grounding_corrected: false,
         corpus_resonance: 0, reason: "A clear explanation",
-        worldview_alignment: null, principle_coverage: 0,
+        worldview_alignment: 0.554, principle_coverage: 0.108,
         principle_annotation: { redundancies: [], readings:
           Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`P0${i + 1}`, 0 as const])) },
       };
@@ -23,7 +23,9 @@ describe("NPC judgments", () => {
       const detail = renderToStaticMarkup(<AgentEvaluationView agentName="Cambridge" evaluation={evaluation} />);
       expect(detail).toContain("An inspectable claim");
       expect(detail).toContain("NPC interpretation");
-      expect(detail).toContain('aria-label="Explain alignment"');
+      expect(detail).toContain('aria-label="Explain worldview alignment"');
+      expect(detail).toContain("0.554");
+      expect(detail).toContain("Worldview alignment");
       expect(detail).not.toContain("Semantic Precision");
     }
   });

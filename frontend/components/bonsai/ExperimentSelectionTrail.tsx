@@ -106,7 +106,7 @@ function TrailMarker({
         aria-label={`${tooltip}: ${item.thesis}`}
         aria-current={selected ? "step" : undefined}
         onClick={() => onSelect(item.nodeId)}
-        className="group flex w-16 flex-col items-center gap-1 text-center focus:outline-none"
+            className="group flex w-20 flex-col items-center gap-1 text-center focus:outline-none"
       >
         <span
           className={[
