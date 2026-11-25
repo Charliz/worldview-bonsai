@@ -14,7 +14,7 @@ import {
 import { Tooltip } from "./tooltips";
 
 type ExperimentSelectionTrailProps = {
-  experiment: BonsaiExperiment;
+  experiment: BonsaiExperiment | null;
   tree: BonsaiTree | null;
   selectedNodeId: string | null;
   onSelectNode: (nodeId: string) => void;
@@ -27,24 +27,21 @@ export function ExperimentSelectionTrail({
   onSelectNode,
 }: ExperimentSelectionTrailProps) {
   const items = useMemo(
-    () => buildExperimentSelectionTrail(experiment, tree),
+    () => experiment ? buildExperimentSelectionTrail(experiment, tree) : [],
     [experiment, tree],
   );
-  if (items.length === 0) {
-    return null;
-  }
 
   return (
     <nav
-      className="mt-3 border-t border-black/10 pt-3"
+      className="mt-2 flex h-12 min-w-0 items-center gap-2 sm:gap-4"
       aria-label="Policy growth sequence"
       aria-live="off"
     >
-      <div className="flex items-center gap-1.5">
-        <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-ink/60">
+      <div className="flex shrink-0 items-center gap-1">
+        <h3 className="text-xs font-semibold text-ink/60">
           Growth sequence
         </h3>
-        <Tooltip label="Expanded branches in order; the outlined marker is next.">
+        <Tooltip label="Steps in growth order. A solid green outline marks the growing branch. A dashed outline marks the next recommendation.">
           <button
             type="button"
             aria-label="About the growth sequence"
@@ -55,10 +52,10 @@ export function ExperimentSelectionTrail({
         </Tooltip>
       </div>
 
-      <div className="bonsai-scroll-region mt-2 overflow-x-auto pb-2 pt-2">
-        <ol className="flex min-w-max items-start px-2">
-          {items.map((item, index) => (
-            <li key={`${item.kind}-${item.nodeId}`} className="flex items-start">
+      <div className="bonsai-scroll-region min-w-0 flex-1 overflow-x-auto">
+        <ol className="flex w-max items-center p-1">
+          {experiment && items.map((item, index) => (
+            <li key={item.nodeId} className="flex items-center">
               <TrailMarker
                 item={item}
                 policy={experiment.policy}
@@ -69,7 +66,7 @@ export function ExperimentSelectionTrail({
                 <span
                   aria-hidden="true"
                   className={[
-                    "mt-4 h-0 w-10 border-t-2 sm:w-14",
+                    "h-0 w-4 border-t sm:w-6",
                     items[index + 1]?.kind === "next_choice"
                       ? "border-dashed border-tree/70"
                       : "border-ink/20",
@@ -96,34 +93,30 @@ function TrailMarker({
   onSelect: (nodeId: string) => void;
 }) {
   const isNextChoice = item.kind === "next_choice";
-  const tooltip = trailMarkerTooltip(item, policy);
-  const caption = trailMarkerCaption(item, policy);
+  const tooltip = `${trailMarkerTooltip(item, policy)} D${item.depth} · ${trailMarkerCaption(item, policy)}`;
 
   return (
     <Tooltip label={tooltip}>
       <button
         type="button"
         aria-label={`${tooltip}: ${item.thesis}`}
-        aria-current={selected ? "step" : undefined}
+        aria-current={item.kind === "active" ? "step" : undefined}
+        aria-pressed={selected}
         onClick={() => onSelect(item.nodeId)}
-            className="group flex w-20 flex-col items-center gap-1 text-center focus:outline-none"
+        className="group rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <span
           className={[
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition",
+            "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
             isNextChoice
               ? "border-2 border-dashed border-tree bg-white text-tree group-hover:bg-tree-soft"
-              : "border-2 border-ink/75 bg-ink/75 text-white group-hover:bg-ink",
+              : item.kind === "active"
+                ? "border-2 border-tree bg-tree-soft text-tree"
+                : "border-2 border-ink/75 bg-ink/75 text-white group-hover:bg-ink",
             selected ? "ring-2 ring-focus ring-offset-2" : "",
           ].join(" ")}
         >
           {item.stepNumber}
-        </span>
-        <span className="text-xs font-semibold uppercase tracking-normal text-ink/60">
-          {isNextChoice ? `D${item.depth} Next` : `D${item.depth}`}
-        </span>
-        <span className="text-xs tabular-nums text-ink/65">
-          {caption}
         </span>
       </button>
     </Tooltip>

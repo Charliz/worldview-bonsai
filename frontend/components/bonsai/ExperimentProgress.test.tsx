@@ -19,6 +19,7 @@ function render(value: BonsaiExperiment | null, startingBudget?: number) {
 describe("ExperimentProgress", () => {
   it("shows the same preparing header before and after the first response", () => {
     expect(render(null, 12)).toBe(render({ ...experiment, status: "pending", generated_node_count: 0 }));
+    expect(render(null, 12)).toContain('aria-label="Policy growth sequence"');
   });
 
   it("keeps branch selection out of the generating header", () => {
@@ -26,7 +27,8 @@ describe("ExperimentProgress", () => {
       policy: experiment.policy, tree_id: "tree", node_id: "child", frontier_size: 1,
       reason: "Only eligible branch.", priority_score: null, components: null, ranked_candidates: [],
     } });
-    expect(html).toBe(render(experiment));
+    expect(html.split("<nav")[0]).toBe(render(experiment).split("<nav")[0]);
+    expect(html).toContain('aria-current="step"');
     expect(html).toContain("Generating");
     expect(html).not.toContain("animate-pulse");
   });

@@ -68,6 +68,20 @@ const tree = {
 } as BonsaiTree;
 
 describe("experiment selection trail", () => {
+  it("keeps a single marker with the same number as a live selection enters the trace", () => {
+    const run = experiment();
+    const step = run.trace.pop()!;
+    run.status = "evaluating";
+    run.active_selection = step.selection;
+    const live = buildExperimentSelectionTrail(run, tree);
+    expect(live).toHaveLength(2);
+    expect(live[1]).toMatchObject({ kind: "active", nodeId: "chosen", stepNumber: 2, priority: 0.72 });
+    run.trace.push(step);
+    const settled = buildExperimentSelectionTrail(run, tree);
+    expect(settled).toHaveLength(2);
+    expect(settled[1]).toEqual({ ...live[1], kind: "step" });
+  });
+
   it("maps expansions and appends the unexpanded next choice", () => {
     const items = buildExperimentSelectionTrail(experiment(), tree);
 

@@ -72,14 +72,12 @@ export function ExperimentProgress({
         </p>
       ) : null}
 
-      {experiment && (
-        <ExperimentSelectionTrail
-          experiment={experiment}
-          tree={tree}
-          selectedNodeId={selectedNodeId}
-          onSelectNode={onSelectNode}
-        />
-      )}
+      <ExperimentSelectionTrail
+        experiment={experiment}
+        tree={tree}
+        selectedNodeId={selectedNodeId}
+        onSelectNode={onSelectNode}
+      />
     </section>
   );
 }

@@ -74,7 +74,7 @@ export function BonsaiMetricsPanel({ analysis, isLoading }: BonsaiMetricsPanelPr
         <dl className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-6 gap-y-1">
           {secondaryValues.map(([label, value]) => (
             <MetricValue key={label} label={label} value={value}
-              tooltip="Tree outcomes include paths stopped by earlier pruning." />
+              tooltip="When an NPC prunes a branch, all later nodes on that branch count as pruned for that NPC." />
           ))}
           <MetricValue label="LLM calls" value={formatInteger(metrics?.total_llm_calls)}
             tooltip="Model requests used to generate and evaluate candidates for this tree." />

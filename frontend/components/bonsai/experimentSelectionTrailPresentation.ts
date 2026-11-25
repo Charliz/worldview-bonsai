@@ -6,7 +6,7 @@ export function trailMarkerCaption(
   item: ExperimentSelectionTrailItem,
   policy: BonsaiSearchPolicy,
 ): string {
-  if (item.kind === "step" && item.depth === 0) {
+  if (item.kind !== "next_choice" && item.depth === 0) {
     return "Start";
   }
   if (policy === "breadth_first") {
@@ -25,6 +25,9 @@ export function trailMarkerTooltip(
   policy: BonsaiSearchPolicy,
 ): string {
   const policyName = searchPolicyName(policy);
+  if (item.kind === "active") {
+    return `Growing at step ${item.stepNumber}. ${policyStepTooltip(policyName, item.stepNumber, item.depth === 0, item.tiedTopCount)}`;
+  }
   if (item.kind === "next_choice") {
     return policyNextChoiceTooltip(
       policyName,

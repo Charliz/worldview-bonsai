@@ -2,7 +2,7 @@ import type { BonsaiExperiment, BonsaiSearchSuggestion, BonsaiTree } from "@/lib
 import { topScoreTieCount } from "./policyTies";
 
 export type ExperimentSelectionTrailItem = {
-  kind: "step" | "next_choice";
+  kind: "step" | "active" | "next_choice";
   nodeId: string;
   stepNumber: number;
   depth: number;
@@ -11,7 +11,7 @@ export type ExperimentSelectionTrailItem = {
   tiedTopCount: number;
 };
 
-type TrailExperiment = Pick<BonsaiExperiment, "trace" | "next_choice">;
+type TrailExperiment = Pick<BonsaiExperiment, "trace" | "next_choice" | "active_selection" | "status">;
 type TrailTree = Pick<BonsaiTree, "nodes">;
 
 export function buildExperimentSelectionTrail(
@@ -36,20 +36,22 @@ export function buildExperimentSelectionTrail(
     }];
   });
 
-  const nextChoice = experiment.next_choice;
-  if (!nextChoice?.node_id) {
+  const running = experiment.status !== "complete" && experiment.status !== "failed";
+  const active = running ? experiment.active_selection : null;
+  const selection = active ?? experiment.next_choice;
+  if (!selection?.node_id || items.some(item => item.nodeId === selection.node_id)) {
     return items;
   }
 
-  const node = nodesById.get(nextChoice.node_id);
+  const node = nodesById.get(selection.node_id);
   items.push({
-    kind: "next_choice",
-    nodeId: nextChoice.node_id,
-    stepNumber: nextChoiceStepNumber(experiment) ?? items.length + 1,
-    depth: node?.depth ?? candidateDepth(nextChoice, nextChoice.node_id),
-    thesis: node?.thesis ?? nextChoice.node_id,
-    priority: nextChoice.priority_score,
-    tiedTopCount: topScoreTieCount(nextChoice),
+    kind: active ? "active" : "next_choice",
+    nodeId: selection.node_id,
+    stepNumber: (experiment.trace.at(-1)?.step_index ?? 0) + 1,
+    depth: node?.depth ?? candidateDepth(selection, selection.node_id),
+    thesis: node?.thesis ?? selection.node_id,
+    priority: selection.priority_score,
+    tiedTopCount: topScoreTieCount(selection),
   });
   return items;
 }
