@@ -15,6 +15,7 @@ import {
 
 type CultivatorActionBarProps = {
   canGrow: boolean;
+  soleKeeper?: "Cambridge" | "Heidelberg";
   canApply: boolean;
   isSeedSelected: boolean;
   isSprouting: boolean;
@@ -34,6 +35,7 @@ type CultivatorActionBarProps = {
 
 export function CultivatorActionBar({
   canGrow,
+  soleKeeper,
   canApply,
   isSeedSelected,
   isSprouting,
@@ -51,6 +53,7 @@ export function CultivatorActionBar({
   onUseSuggestion,
 }: CultivatorActionBarProps) {
   const action = cultivatorActionState({
+    soleKeeper,
     canGrow,
     canApply,
     isSeedSelected,

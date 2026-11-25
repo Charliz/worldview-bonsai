@@ -6,12 +6,14 @@ import { Tooltip } from "./tooltips";
 import type { LensState } from "./visibility";
 
 type TreeViewToolbarProps = {
+  mode: "experiment" | "cultivate";
   lenses: LensState;
   onChange: (next: LensState) => void;
   compact?: boolean;
 };
 
 export function TreeViewToolbar({
+  mode,
   lenses,
   onChange,
   compact = false,
@@ -27,7 +29,9 @@ export function TreeViewToolbar({
         <span className="text-xs font-semibold uppercase tracking-[0.16em] text-ink/60">
           Worldview lens
         </span>
-        <Tooltip align="start" label="Explore how Cambridge and Heidelberg interpret the same idea through different worldviews.">
+        <Tooltip align="start" label={mode === "experiment"
+          ? "Choose which tree to view. The policy always grows branches kept by both NPCs."
+          : "All and Master let you grow leaves kept by both NPCs. Choose a single NPC to grow leaves that NPC kept."}>
           <button
             type="button"
             aria-label="Explain worldview lenses"

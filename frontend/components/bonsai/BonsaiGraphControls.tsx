@@ -1,7 +1,8 @@
 import { Focus, Maximize2, Minimize2, ZoomIn, ZoomOut } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import type { GrowthCameraProps } from "./BonsaiGraph";
 
-type BonsaiGraphControlsProps = {
+type BonsaiGraphControlsProps = GrowthCameraProps & {
   expanded: boolean;
   onFit: () => void;
   onZoomIn: () => void;
@@ -11,6 +12,8 @@ type BonsaiGraphControlsProps = {
 
 export function BonsaiGraphControls({
   expanded,
+  followGrowth,
+  onFollowGrowthChange,
   onFit,
   onZoomIn,
   onZoomOut,
@@ -21,6 +24,12 @@ export function BonsaiGraphControls({
       className="absolute right-3 top-3 z-10 flex items-center gap-1 rounded-md border border-black/10 bg-white/95 p-1 shadow-md shadow-black/10 backdrop-blur"
       aria-label="Tree view controls"
     >
+      {onFollowGrowthChange && (
+        <label className="flex min-h-9 cursor-pointer items-center gap-1.5 border-r border-black/10 px-2 text-xs font-medium">
+          <input type="checkbox" checked={followGrowth} onChange={(event) => onFollowGrowthChange(event.target.checked)} className="accent-tree" />
+          Follow growth
+        </label>
+      )}
       <GraphControlButton label="Fit entire tree" icon={Focus} onClick={onFit} />
       <GraphControlButton label="Zoom in" icon={ZoomIn} onClick={onZoomIn} />
       <GraphControlButton label="Zoom out" icon={ZoomOut} onClick={onZoomOut} />

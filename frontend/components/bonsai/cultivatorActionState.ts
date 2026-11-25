@@ -12,6 +12,7 @@ export type CultivatorActionState = {
 
 export function cultivatorActionState({
   canGrow,
+  soleKeeper,
   canApply,
   isSeedSelected,
   isSprouting,
@@ -20,6 +21,7 @@ export function cultivatorActionState({
   evaluationFailed,
 }: {
   canGrow: boolean;
+  soleKeeper?: "Cambridge" | "Heidelberg";
   canApply: boolean;
   isSeedSelected: boolean;
   isSprouting: boolean;
@@ -86,9 +88,11 @@ export function cultivatorActionState({
   }
   return {
     command: null,
-    label: "Select a Kept leaf node",
+    label: soleKeeper ? "Grow branch" : "Select a Kept leaf node",
     disabled: true,
-    status: "Choose an unexpanded branch in the tree",
+    status: soleKeeper
+      ? `Only ${soleKeeper} kept this leaf. Switch to the ${soleKeeper} lens to grow it.`
+      : "Choose an unexpanded branch in the tree",
     tone: "neutral",
   };
 }

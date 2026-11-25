@@ -22,7 +22,7 @@ import {
 } from "./displayState";
 import type { LensState } from "./visibility";
 import { computeHiddenNodeIds } from "./visibility";
-import { focusViewportForNode } from "./graphViewport";
+import { focusViewportForNode, viewportForGrowthBatch } from "./graphViewport";
 import { policyTrailEdgeIds } from "./graphSelection";
 import {
   BONSAI_NODE_HEIGHT,
@@ -38,7 +38,12 @@ import { BonsaiGraphControls } from "./BonsaiGraphControls";
 import { growthPlaceholders } from "./growthPlaceholders";
 import { growthIsActive } from "./growthProgress";
 
-type BonsaiGraphProps = {
+export type GrowthCameraProps = {
+  followGrowth?: boolean;
+  onFollowGrowthChange?: (enabled: boolean) => void;
+};
+
+type BonsaiGraphProps = GrowthCameraProps & {
   tree: BonsaiTree;
   lenses: LensState;
   revealedNodeIds: ReadonlySet<string>;
@@ -84,6 +89,8 @@ function BonsaiGraphInner({
   focusRequestKey = 0,
   onSelectNode,
   expanded = false,
+  followGrowth,
+  onFollowGrowthChange,
   onToggleExpanded,
 }: BonsaiGraphProps) {
   const graph = useMemo(() => {
@@ -178,12 +185,25 @@ function BonsaiGraphInner({
       return;
     }
     previousTopologySignatureRef.current = topologySignature;
+    if (followGrowth !== undefined) {
+      const canvas = graphContainerRef.current;
+      if (!followGrowth || !canvas) return;
+      const previousIds = new Set(graphNodesRef.current.map((node) => node.id));
+      const batch = graph.nodes.filter((node) => !node.hidden && !previousIds.has(node.id));
+      if (!batch.length) return;
+      const bounds = getNodesBounds(batch.map((node) => ({
+        ...node, width: BONSAI_NODE_WIDTH, height: BONSAI_NODE_HEIGHT,
+      })));
+      const next = viewportForGrowthBatch(bounds, getViewport(), canvas.getBoundingClientRect());
+      if (next) void setViewport(next, { duration: motionDuration(200) });
+      return;
+    }
     // Card sizes are fixed by the layout; include new nodes before DOM measurements arrive.
     const bounds = getNodesBounds(graph.nodes.filter((node) => !node.hidden).map((node) => ({
       ...node, width: BONSAI_NODE_WIDTH, height: BONSAI_NODE_HEIGHT,
     })));
     void fitBounds(bounds, { padding: expanded ? 0.12 : 0.2, duration: motionDuration(300) });
-  }, [canFitNewTopology, expanded, fitBounds, graph.nodes, topologySignature]);
+  }, [canFitNewTopology, expanded, fitBounds, followGrowth, getViewport, graph.nodes, setViewport, topologySignature]);
 
   useEffect(() => {
     if (previousPresentationSignatureRef.current === presentationSignature) {
@@ -233,6 +253,7 @@ function BonsaiGraphInner({
   }, [focusNodeId, focusRequestKey, getViewport, setViewport]);
 
   const fitEntireTree = () => {
+    onFollowGrowthChange?.(false);
     void fitView({ padding: expanded ? 0.12 : 0.2, duration: motionDuration(300) });
   };
   const visibleNodeCount = graph.nodes.filter((node) => !node.hidden).length;
@@ -257,11 +278,14 @@ function BonsaiGraphInner({
         fitViewOptions={{ padding: 0.2 }}
         minZoom={0.1}
         maxZoom={2}
+        onMoveStart={(event) => { if (event) onFollowGrowthChange?.(false); }}
         onNodeClick={(_, node) => { if (!node.data.loading) onSelectNode(node.id); }}
       >
         <Background color="#d2d2d7" gap={22} />
         {visibleNodeCount > 8 ? (
           <MiniMap
+            onPointerDownCapture={() => onFollowGrowthChange?.(false)}
+            onWheelCapture={() => onFollowGrowthChange?.(false)}
             pannable
             zoomable
             nodeColor={miniMapNodeColor}
@@ -274,9 +298,11 @@ function BonsaiGraphInner({
         ) : null}
         <BonsaiGraphControls
           expanded={expanded}
+          followGrowth={followGrowth}
+          onFollowGrowthChange={onFollowGrowthChange}
           onFit={fitEntireTree}
-          onZoomIn={() => void zoomIn({ duration: motionDuration(200) })}
-          onZoomOut={() => void zoomOut({ duration: motionDuration(200) })}
+          onZoomIn={() => { onFollowGrowthChange?.(false); void zoomIn({ duration: motionDuration(200) }); }}
+          onZoomOut={() => { onFollowGrowthChange?.(false); void zoomOut({ duration: motionDuration(200) }); }}
           onToggleExpanded={onToggleExpanded}
         />
       </ReactFlow>

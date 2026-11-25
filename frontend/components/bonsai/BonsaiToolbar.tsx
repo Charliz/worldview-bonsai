@@ -12,6 +12,7 @@ type BonsaiToolbarProps = {
   seedThesis: string;
   tree: BonsaiTree | null;
   canGrow: boolean;
+  soleKeeper?: "Cambridge" | "Heidelberg";
   canApply: boolean;
   isSeedSelected: boolean;
   isPlanting: boolean;
@@ -37,6 +38,7 @@ export function BonsaiToolbar({
   seedThesis,
   tree,
   canGrow,
+  soleKeeper,
   canApply,
   isSeedSelected,
   isPlanting,
@@ -74,6 +76,7 @@ export function BonsaiToolbar({
       {tree ? (
         <CultivatorActionBar
           canGrow={canGrow}
+          soleKeeper={soleKeeper}
           canApply={canApply}
           isSeedSelected={isSeedSelected}
           isSprouting={isSprouting}

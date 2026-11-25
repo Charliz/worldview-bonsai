@@ -27,9 +27,12 @@ export function BonsaiMetricsPanel({ analysis, isLoading }: BonsaiMetricsPanelPr
       "Largest difference between the two NPC worldview alignment scores in this tree. Describes one node, not the typical gap."],
   ];
   const secondaryValues = [
-    ["Kept by Cambridge only", formatInteger(metrics?.cambridge_only_survivor_count)],
-    ["Kept by Heidelberg only", formatInteger(metrics?.heidelberg_only_survivor_count)],
-    ["Pruned by both", formatInteger(metrics?.rejected_by_both_count)],
+    ["Kept by Cambridge only", formatInteger(metrics?.cambridge_only_survivor_count),
+      "Nodes Cambridge kept where Heidelberg pruned this node or an earlier node on the same path."],
+    ["Kept by Heidelberg only", formatInteger(metrics?.heidelberg_only_survivor_count),
+      "Nodes Heidelberg kept where Cambridge pruned this node or an earlier node on the same path."],
+    ["Pruned by both", formatInteger(metrics?.rejected_by_both_count),
+      "Nodes missing from both NPCs' trees because each pruned this node or an earlier node on its path."],
   ];
 
   return (
@@ -72,9 +75,8 @@ export function BonsaiMetricsPanel({ analysis, isLoading }: BonsaiMetricsPanelPr
       </div>
       <div id={detailsId} hidden={!detailsOpen} className="pb-1">
         <dl className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-6 gap-y-1">
-          {secondaryValues.map(([label, value]) => (
-            <MetricValue key={label} label={label} value={value}
-              tooltip="When an NPC prunes a branch, all later nodes on that branch count as pruned for that NPC." />
+          {secondaryValues.map(([label, value, tooltip]) => (
+            <MetricValue key={label} label={label} value={value} tooltip={tooltip} />
           ))}
           <MetricValue label="LLM calls" value={formatInteger(metrics?.total_llm_calls)}
             tooltip="Model requests used to generate and evaluate candidates for this tree." />

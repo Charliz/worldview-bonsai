@@ -88,6 +88,7 @@ export function BonsaiApp() {
   const [experimentTree, setExperimentTree] = useState<BonsaiTree | null>(null);
   const [experimentAnalysis, setExperimentAnalysis] = useState<BonsaiAnalysis | null>(null);
   const [experimentSelectedNodeId, setExperimentSelectedNodeId] = useState<string | null>(null);
+  const [followGrowth, setFollowGrowth] = useState(true);
   const [experimentFocusNodeId, setExperimentFocusNodeId] = useState<string | null>(null);
   const [experimentFocusRequestKey, setExperimentFocusRequestKey] = useState(0);
   const [experimentLenses, setExperimentLenses] = useState<LensState>(initialLenses);
@@ -276,10 +277,10 @@ export function BonsaiApp() {
 
   const activePolicyNodeId = experiment?.active_selection?.node_id ?? null;
   useEffect(() => {
-    if (activePolicyNodeId) {
+    if (followGrowth && isExperimentRunning && activePolicyNodeId) {
       setExperimentSelectedNodeId(activePolicyNodeId);
     }
-  }, [activePolicyNodeId]);
+  }, [activePolicyNodeId, followGrowth, isExperimentRunning]);
 
   const selectedNode = tree?.nodes.find((node) => node.node_id === selectedNodeId) ?? null;
   const hiddenNodeIds = useMemo(
@@ -332,6 +333,11 @@ export function BonsaiApp() {
       selectedNode.children_ids.length === 0 &&
       selectedStatus === "green",
   );
+  const soleKeeper = selectedStatus === "stump" && selectedNode?.children_ids.length === 0
+    && !hasPendingBatch && !lenses.cambridge && !lenses.heidelberg
+    ? selectedNode.evaluations?.cambridge?.decision === "keep" ? "Cambridge"
+      : selectedNode.evaluations?.heidelberg?.decision === "keep" ? "Heidelberg" : undefined
+    : undefined;
 
   async function handleCreateTree(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -443,6 +449,7 @@ export function BonsaiApp() {
     }
 
     setIsStartingExperiment(true);
+    setFollowGrowth(true);
     setExperimentError(null);
     setExperimentView("current");
     try {
@@ -514,16 +521,30 @@ export function BonsaiApp() {
     if (mode === "cultivate") {
       setSelectedNodeId(nodeId);
     } else {
+      setFollowGrowth(false);
       setExperimentSelectedNodeId(nodeId);
     }
     openMobileInspector(setIsMobileInspectorOpen);
   };
   const handleExperimentTrailSelect = (nodeId: string) => {
+    setFollowGrowth(false);
     setExperimentSelectedNodeId(nodeId);
     setExperimentFocusNodeId(nodeId);
     setExperimentFocusRequestKey((current) => current + 1);
     openMobileInspector(setIsMobileInspectorOpen);
   };
+  const experimentCamera = mode === "experiment" ? {
+    followGrowth: isExperimentRunning && followGrowth,
+    onFollowGrowthChange: isExperimentRunning ? (enabled: boolean) => {
+      setFollowGrowth(enabled);
+      if (enabled) {
+        const target = highlightedExperimentNodeId ?? experimentTree?.root_node_id;
+        setExperimentFocusNodeId(target ?? null);
+        setExperimentSelectedNodeId(target ?? null);
+        setExperimentFocusRequestKey((key) => key + 1);
+      }
+    } : undefined,
+  } : {};
   const shownSuggestedNodeId =
     mode === "cultivate" ? suggestion?.node_id ?? null : highlightedExperimentNodeId;
   const shownSuggestedNodeLabel =
@@ -576,6 +597,7 @@ export function BonsaiApp() {
               seedThesis={seedThesis}
               tree={tree}
               canGrow={canGrow}
+              soleKeeper={soleKeeper}
               canApply={canApply}
               isSeedSelected={selectedNodeId === tree?.root_node_id}
               isPlanting={isPlanting}
@@ -668,6 +690,7 @@ export function BonsaiApp() {
                 {shownTree ? (
                   <>
                     <TreeViewToolbar
+                      mode={mode}
                       lenses={shownLenses}
                       onChange={handleShownLensChange}
                     />
@@ -676,6 +699,7 @@ export function BonsaiApp() {
                       isLoading={mode === "cultivate" && isApplying}
                     />
                     <BonsaiGraph
+                      {...experimentCamera}
                       key={shownTree.tree_id}
                       tree={shownTree}
                       lenses={shownLenses}
@@ -760,6 +784,7 @@ export function BonsaiApp() {
 
       {isGraphExpanded && shownTree ? (
         <BonsaiGraphViewer
+          {...experimentCamera}
           sessionId={sessionId}
           tree={shownTree}
           analysis={shownAnalysis}

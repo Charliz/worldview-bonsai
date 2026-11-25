@@ -9,7 +9,7 @@ import type {
   BonsaiSearchSuggestion,
   BonsaiTree,
 } from "@/lib/types";
-import { BonsaiGraph } from "./BonsaiGraph";
+import { BonsaiGraph, type GrowthCameraProps } from "./BonsaiGraph";
 import { BonsaiInspector } from "./BonsaiInspector";
 import { searchPolicyName } from "./searchPolicyLabels";
 import { TreeViewToolbar } from "./TreeViewToolbar";
@@ -20,7 +20,7 @@ import {
   reduceBonsaiViewerState,
 } from "./viewerState";
 
-type BonsaiGraphViewerProps = {
+type BonsaiGraphViewerProps = GrowthCameraProps & {
   sessionId: string | null;
   tree: BonsaiTree;
   analysis: BonsaiAnalysis | null;
@@ -57,6 +57,8 @@ export function BonsaiGraphViewer({
   nextChoiceStepNumber,
   focusNodeId,
   focusRequestKey,
+  followGrowth,
+  onFollowGrowthChange,
   onSelectNode,
   onLensChange,
   onClose,
@@ -108,7 +110,7 @@ export function BonsaiGraphViewer({
           </p>
         </div>
         <div className="order-3 w-full overflow-x-auto pt-1 sm:order-none sm:w-auto sm:pt-0">
-          <TreeViewToolbar lenses={lenses} onChange={onLensChange} compact />
+          <TreeViewToolbar mode={experiment ? "experiment" : "cultivate"} lenses={lenses} onChange={onLensChange} compact />
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -135,6 +137,8 @@ export function BonsaiGraphViewer({
 
       <div className="relative min-h-0 flex-1">
         <BonsaiGraph
+          followGrowth={followGrowth}
+          onFollowGrowthChange={onFollowGrowthChange}
           tree={tree}
           lenses={lenses}
           revealedNodeIds={revealedNodeIds}
