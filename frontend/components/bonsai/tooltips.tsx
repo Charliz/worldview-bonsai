@@ -90,7 +90,7 @@ export function Tooltip({
       }}
     >
       {describedChild}
-      {open && typeof document !== "undefined"
+      {open && label != null && typeof document !== "undefined"
         ? createPortal(
             <span
               ref={tooltipRef}

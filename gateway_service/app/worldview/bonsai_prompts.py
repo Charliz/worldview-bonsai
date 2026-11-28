@@ -86,6 +86,15 @@ def build_evaluator_system_prompt(*, agent_id: str, profile: str | None = None, 
     if profile is not None and not profile.strip():
         raise ValueError("Evaluator profile must not be empty")
     profile = default_profile if profile is None else profile
+    opposition_instruction = (
+        "For oppose, identify the claim you reject and which priority it conflicts with. "
+        "Before choosing oppose, ask: could the author agree with my objection and still make this claim? "
+        "If so, that objection is not a reason to oppose. Reject what the thesis actually says, "
+        "with its stated limits, not the practice it describes. "
+        if agent_id == "cambridge" else
+        "For oppose, identify the claim you reject and which priority it conflicts with; "
+        "do not confuse describing a practice with endorsing it. "
+    )
     output_instruction = (
         "Return strict JSON with exactly evaluations: a list of six objects, each containing "
         "candidate_id, stance, candidate_basis, reason, and principle_annotation. Return each supplied candidate_id exactly once. "
@@ -140,8 +149,7 @@ def build_evaluator_system_prompt(*, agent_id: str, profile: str | None = None, 
         "Write in first person, using plain language and your persona's priorities. "
         "Explain the judgment directly rather than describing the evaluation process. "
         "For support, say what you value in the claim and why. "
-        "For oppose, identify the claim you reject and which priority it conflicts with; "
-        "do not confuse describing a practice with endorsing it. "
+        f"{opposition_instruction}"
         "For undecided, explain the specific uncertainty or competing priorities that "
         "prevent a clear judgment. "
         "Avoid procedural wording such as 'the candidate' or 'the connection remains unresolved'. "

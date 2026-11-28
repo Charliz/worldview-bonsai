@@ -11,6 +11,7 @@ The project builds on the **Nebius NPC Factory template (GPLv3)** and keeps the 
 - **Cultivator Candidate Pool**: Grow prepares six candidates, evaluates them, and selects one developing, one challenging, and one boundary argument. The three children stay pending until Apply Worldviews; their evaluations are reused. Automated experiments retain the existing three-child eager-evaluation flow.
 - **Worldview Pruning**: Cambridge and Heidelberg each return a structured stance and explanation, and the UI reveals survivors or stumps only when the user clicks `Apply Worldviews`.
 - **Worldview Lenses**: non-destructive toggles hide rejected nodes with cascading descendant visibility.
+- **Worldview Map**: each revealed thesis with both scores is plotted by Cambridge alignment (horizontal) and Heidelberg alignment (vertical). The diagonal marks equal scores; diamonds mark different keep/prune decisions. Select a point to read both explanations in the Inspector.
 - **Policy Experiments**: Breadth, Tension, Consensus, and Greedy Tension can grow separate trees under the same node budget.
 - **Reproducible Benchmark**: fixed seeds, repeated runs, raw traces, aggregate metrics, and configuration fingerprints support controlled policy comparisons.
 - **Competing Arguments**: each growth develops supporting, challenging, and qualifying positions, guided by shared NPC worldview profiles.

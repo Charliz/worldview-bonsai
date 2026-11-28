@@ -42,6 +42,7 @@ import { topScoreTieCount } from "./policyTies";
 import type { CultivatorSearchPolicy } from "./SearchPolicyControls";
 import { searchPolicyName } from "./searchPolicyLabels";
 import { TreeViewToolbar } from "./TreeViewToolbar";
+import { WorldviewMap } from "./WorldviewMap";
 import { isValidNodeBudget } from "./nodeBudget";
 import type { LensState } from "./visibility";
 import { computeHiddenNodeIds } from "./visibility";
@@ -56,6 +57,7 @@ const initialLenses: LensState = {
 export function BonsaiApp() {
   const [mode, setMode] = useState<BonsaiMode>("cultivate");
   const [isGraphExpanded, setIsGraphExpanded] = useState(false);
+  const [mappedTreeId, setMappedTreeId] = useState<string | null>(null);
   const [isMobileInspectorOpen, setIsMobileInspectorOpen] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
 
@@ -512,6 +514,7 @@ export function BonsaiApp() {
   }
 
   const shownTree = mode === "cultivate" ? tree : experimentTree;
+  const showMap = !!shownTree && mappedTreeId === shownTree.tree_id;
   const shownAnalysis = mode === "cultivate" ? revealedAnalysis : experimentAnalysis;
   const shownSelectedNodeId = mode === "cultivate" ? selectedNodeId : experimentSelectedNodeId;
   const shownRevealedNodeIds = mode === "cultivate" ? revealedNodeIds : experimentRevealedNodeIds;
@@ -690,6 +693,8 @@ export function BonsaiApp() {
                 {shownTree ? (
                   <>
                     <TreeViewToolbar
+                      showMap={showMap}
+                      onViewChange={(enabled) => setMappedTreeId(enabled ? shownTree.tree_id : null)}
                       mode={mode}
                       lenses={shownLenses}
                       onChange={handleShownLensChange}
@@ -698,38 +703,48 @@ export function BonsaiApp() {
                       analysis={shownAnalysis}
                       isLoading={mode === "cultivate" && isApplying}
                     />
-                    <BonsaiGraph
-                      {...experimentCamera}
-                      key={shownTree.tree_id}
-                      tree={shownTree}
-                      lenses={shownLenses}
-                      revealedNodeIds={shownRevealedNodeIds}
-                      selectedNodeId={shownSelectedNodeId}
-                      suggestedNodeId={shownSuggestedNodeId}
-                      suggestedNodeLabel={shownSuggestedNodeLabel}
-                      policyStepByNodeId={mode === "experiment" ? experimentPolicySteps : undefined}
-                      policyName={
-                        mode === "experiment" && experiment
-                          ? searchPolicyName(experiment.policy)
-                          : undefined
-                      }
-                      nextChoiceNodeId={
-                        mode === "experiment" ? experiment?.next_choice?.node_id ?? null : null
-                      }
-                      nextChoiceStepNumber={
-                        mode === "experiment" ? experimentNextChoiceStep : undefined
-                      }
-                      focusNodeId={
-                        mode === "experiment" ? experimentFocusNodeId : cultivatorFocusNodeId
-                      }
-                      focusRequestKey={
-                        mode === "experiment"
-                          ? experimentFocusRequestKey
-                          : cultivatorFocusRequestKey
-                      }
-                      onSelectNode={handleShownNodeSelect}
-                      onToggleExpanded={() => setIsGraphExpanded(true)}
-                    />
+                    <div className="relative flex min-h-[520px] flex-1 flex-col">
+                      <div inert={showMap} className={`flex flex-1 flex-col ${showMap ? "invisible" : ""}`}>
+                        <BonsaiGraph
+                          {...experimentCamera}
+                          key={shownTree.tree_id}
+                          tree={shownTree}
+                          lenses={shownLenses}
+                          revealedNodeIds={shownRevealedNodeIds}
+                          selectedNodeId={shownSelectedNodeId}
+                          suggestedNodeId={shownSuggestedNodeId}
+                          suggestedNodeLabel={shownSuggestedNodeLabel}
+                          policyStepByNodeId={mode === "experiment" ? experimentPolicySteps : undefined}
+                          policyName={
+                            mode === "experiment" && experiment
+                              ? searchPolicyName(experiment.policy)
+                              : undefined
+                          }
+                          nextChoiceNodeId={
+                            mode === "experiment" ? experiment?.next_choice?.node_id ?? null : null
+                          }
+                          nextChoiceStepNumber={
+                            mode === "experiment" ? experimentNextChoiceStep : undefined
+                          }
+                          focusNodeId={
+                            mode === "experiment" ? experimentFocusNodeId : cultivatorFocusNodeId
+                          }
+                          focusRequestKey={
+                            mode === "experiment"
+                              ? experimentFocusRequestKey
+                              : cultivatorFocusRequestKey
+                          }
+                          onSelectNode={handleShownNodeSelect}
+                          onToggleExpanded={() => setIsGraphExpanded(true)}
+                        />
+                      </div>
+                      {showMap && (
+                        <div className="absolute inset-0 flex flex-col overflow-auto">
+                          <WorldviewMap tree={shownTree} lenses={shownLenses} revealed={shownRevealedNodeIds}
+                            selectedId={shownSelectedNodeId} onSelect={handleShownNodeSelect} />
+                        </div>
+                      )}
+                    </div>
                   </>
                 ) : (
                   <div className="flex h-full min-h-[520px] items-center justify-center rounded-md border border-dashed border-separator bg-surface-muted p-8 text-center">

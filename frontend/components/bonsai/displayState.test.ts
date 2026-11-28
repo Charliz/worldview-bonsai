@@ -10,6 +10,7 @@ import {
 } from "./displayState";
 import type { LensState } from "./visibility";
 import { computeHiddenNodeIds } from "./visibility";
+import { overlappingGroups, worldviewMapData } from "./worldviewMapData";
 
 const noLenses: LensState = {
   cambridge: false,
@@ -88,6 +89,38 @@ function tree(nodes: BonsaiNode[]): BonsaiTree {
     evaluation_errors: [],
   };
 }
+
+describe("worldview map", () => {
+  const root = node({ nodeId: "root", parentId: null, depth: 0 });
+  function scored(id: string, x: number | null, y: number | null, decision: "keep" | "prune" = "keep") {
+    const child = node({ nodeId: id, parentId: "root", depth: 1, cambridge: "keep", heidelberg: decision });
+    child.evaluations.cambridge!.worldview_alignment = x;
+    child.evaluations.heidelberg!.worldview_alignment = y;
+    return child;
+  }
+
+  it("uses reported scores as coordinates and decisions, not scores, to mark splits", () => {
+    const data = tree([root, scored("a", 0, 0.5), scored("b", 0, 0.5, "prune"), scored("c", 0, 0.50001)]);
+    const result = worldviewMapData(data, noLenses, new Set(["root", "a", "b", "c"]));
+    expect(result.plotted).toBe(3);
+    expect(result.groups).toHaveLength(2);
+    expect(result.groups[0]).toMatchObject({ x: 0, y: 0.5, entries: [{ id: "a", split: false }, { id: "b", split: true }] });
+  });
+
+  it("never plots the seed, unrevealed scores, missing scores, or branches hidden by the lens", () => {
+    const data = tree([root, scored("a", 0.5, 1), scored("b", 0.6, null), scored("c", 1, 0, "prune")]);
+    const revealed = new Set(["root", "b", "c"]);
+    expect(worldviewMapData(data, masterLens, revealed)).toEqual({ groups: [], plotted: 0, total: 1 });
+    expect(worldviewMapData(data, noLenses, revealed)).toMatchObject({ plotted: 1, total: 2 });
+  });
+
+  it("offers nearby theses together only when their rendered targets overlap", () => {
+    const nodes = [root, scored("a", 0.5, 0.5), scored("b", 0.55, 0.54), scored("c", 0.5, 0.8)];
+    const { groups } = worldviewMapData(tree(nodes), noLenses, new Set(nodes.map(n => n.node_id)));
+    expect(overlappingGroups(groups, groups[0], { width: 300, height: 300 }, 24)).toEqual(groups.slice(0, 2));
+    expect(overlappingGroups(groups, groups[0], { width: 600, height: 600 }, 24)).toEqual([groups[0]]);
+  });
+});
 
 describe("Bonsai reveal state", () => {
   it("names the opposing NPCs within the active lens", () => {

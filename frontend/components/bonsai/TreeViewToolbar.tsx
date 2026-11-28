@@ -1,7 +1,7 @@
 "use client";
 
 import { LensControls } from "./LensControls";
-import { Info } from "lucide-react";
+import { ChartScatter, GitFork, Info } from "lucide-react";
 import { Tooltip } from "./tooltips";
 import type { LensState } from "./visibility";
 
@@ -10,6 +10,8 @@ type TreeViewToolbarProps = {
   lenses: LensState;
   onChange: (next: LensState) => void;
   compact?: boolean;
+  showMap?: boolean;
+  onViewChange?: (showMap: boolean) => void;
 };
 
 export function TreeViewToolbar({
@@ -17,6 +19,8 @@ export function TreeViewToolbar({
   lenses,
   onChange,
   compact = false,
+  showMap,
+  onViewChange,
 }: TreeViewToolbarProps) {
   return (
     <div
@@ -25,6 +29,16 @@ export function TreeViewToolbar({
         compact ? "" : "border-b border-black/10 pb-3",
       ].join(" ")}
     >
+      {onViewChange && (
+        <div role="group" aria-label="Visualization" className="mr-auto inline-flex rounded-md border border-black/15 bg-white p-1">
+          {[{ label: "Tree", map: false, Icon: GitFork }, { label: "Worldview map", map: true, Icon: ChartScatter }].map(({ label, map, Icon }) => (
+            <button key={label} type="button" aria-pressed={map === showMap} onClick={() => onViewChange(map)}
+              className="flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-xs font-semibold text-muted hover:bg-black/5 aria-pressed:bg-ink aria-pressed:text-white">
+              <Icon size={14} aria-hidden="true" />{label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex items-center gap-1">
         <span className="text-xs font-semibold uppercase tracking-[0.16em] text-ink/60">
           Worldview lens
