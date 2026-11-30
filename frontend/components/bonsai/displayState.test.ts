@@ -10,7 +10,7 @@ import {
 } from "./displayState";
 import type { LensState } from "./visibility";
 import { computeHiddenNodeIds } from "./visibility";
-import { overlappingGroups, worldviewMapData } from "./worldviewMapData";
+import { worldviewMapData } from "./worldviewMapData";
 
 const noLenses: LensState = {
   cambridge: false,
@@ -114,12 +114,6 @@ describe("worldview map", () => {
     expect(worldviewMapData(data, noLenses, revealed)).toMatchObject({ plotted: 1, total: 2 });
   });
 
-  it("offers nearby theses together only when their rendered targets overlap", () => {
-    const nodes = [root, scored("a", 0.5, 0.5), scored("b", 0.55, 0.54), scored("c", 0.5, 0.8)];
-    const { groups } = worldviewMapData(tree(nodes), noLenses, new Set(nodes.map(n => n.node_id)));
-    expect(overlappingGroups(groups, groups[0], { width: 300, height: 300 }, 24)).toEqual(groups.slice(0, 2));
-    expect(overlappingGroups(groups, groups[0], { width: 600, height: 600 }, 24)).toEqual([groups[0]]);
-  });
 });
 
 describe("Bonsai reveal state", () => {

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { BonsaiTree } from "@/lib/types";
 import type { LensState } from "./visibility";
 import { Tooltip } from "./tooltips";
-import { overlappingGroups, worldviewMapData, type MapGroup } from "./worldviewMapData";
+import { worldviewMapData, type MapGroup } from "./worldviewMapData";
 
 const ticks = [0, 0.25, 0.5, 0.75, 1];
 
@@ -17,7 +17,6 @@ export function WorldviewMap({ tree, lenses, revealed, selectedId, onSelect }: {
 }) {
   const { groups, plotted, total } = worldviewMapData(tree, lenses, revealed);
   const [chooser, setChooser] = useState<{ x: number; y: number; ids: string[] } | null>(null);
-  const plotRef = useRef<HTMLDivElement>(null);
   const chooserRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const choices = chooser ? groups.flatMap(g => g.entries.filter(e => chooser.ids.includes(e.id))) : [];
@@ -33,9 +32,7 @@ export function WorldviewMap({ tree, lenses, revealed, selectedId, onSelect }: {
     return () => document.removeEventListener("pointerdown", dismiss);
   }, [chooser]);
   function inspect(group: MapGroup, trigger: HTMLButtonElement) {
-    const box = plotRef.current?.getBoundingClientRect();
-    const near = box ? overlappingGroups(groups, group, box, trigger.offsetWidth) : [group];
-    const ids = near.flatMap(g => g.entries.map(e => e.id));
+    const ids = group.entries.map(e => e.id);
     triggerRef.current = trigger;
     if (ids.length > 1) {
       setChooser({ x: group.x, y: group.y, ids });
@@ -52,16 +49,18 @@ export function WorldviewMap({ tree, lenses, revealed, selectedId, onSelect }: {
           <span className="flex items-center gap-2"><i aria-hidden className="h-2 w-2 rotate-45 bg-tree" />Split decision</span>
           <span className="flex items-center gap-2"><i aria-hidden className="w-4 border-t border-dashed border-ink/55" />Equal alignment</span>
         </div>
-        <span className="tabular-nums" title="A point needs both Cambridge and Heidelberg alignment scores.">
-          {plotted} plotted{total > plotted && ` · ${total - plotted} missing a score`}
+        <span className="tabular-nums">
+          {plotted} plotted{total > plotted && <> · <Tooltip label="The map needs a score from both NPCs. An NPC may have stopped following this branch earlier, or the thesis may take no clear position for or against any of that NPC’s principles.">
+            <button type="button" className="cursor-help underline decoration-dotted underline-offset-4">{total - plotted} missing a score</button>
+          </Tooltip></>}
         </span>
       </div>
       {plotted === 0 ? (
         <p className="m-auto px-4 text-center text-sm text-muted">No revealed nodes with both alignment scores in this lens yet.</p>
       ) : (
-        <div className="mx-auto my-auto w-full max-w-[28rem] pb-12 pl-9 pr-4 pt-5">
+        <div className="mx-auto my-auto w-full max-w-[36rem] pb-12 pl-9 pr-4 pt-5">
           <p className="mb-3 text-xs font-semibold text-muted">Heidelberg alignment</p>
-          <div ref={plotRef} className="relative aspect-square border-b border-l border-ink/40">
+          <div className="relative aspect-square border-b border-l border-ink/40">
             <svg aria-hidden="true" viewBox="0 0 100 100" className="absolute inset-0 h-full w-full" fill="none">
               {ticks.slice(1).map(t => <path key={t} d={`M${100*t} 0v100 M0 ${100*(1-t)}h100`} className="stroke-separator" vectorEffect="non-scaling-stroke" />)}
               <path d="M0 100L100 0" className="stroke-ink/45" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />

@@ -52,6 +52,17 @@ if client_name == "nebius":
         base_url="https://api.tokenfactory.nebius.com/v1/",
         api_key=os.environ.get("NEBIUS_API_KEY"),
     )
+elif client_name == "deepinfra":
+    if not os.getenv("DEEPINFRA_API_KEY"):
+        raise RuntimeError("CLIENT_NAME=deepinfra requires DEEPINFRA_API_KEY")
+    client = OpenAI(
+        base_url="https://api.deepinfra.com/v1/openai",
+        api_key=os.environ["DEEPINFRA_API_KEY"],
+    )
+elif client_name == "openrouter":
+    if not os.getenv("OPENROUTER_API_KEY"):
+        raise RuntimeError("CLIENT_NAME=openrouter requires OPENROUTER_API_KEY")
+    client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=os.environ["OPENROUTER_API_KEY"])
 else:
     client = OpenAI(
         api_key=os.environ.get("OPENAI_API_KEY"),
@@ -106,7 +117,7 @@ class RuntimeMetadata(BaseModel):
 @app.get("/metadata")
 async def runtime_metadata() -> RuntimeMetadata:
     return RuntimeMetadata(
-        provider="nebius" if client_name == "nebius" else "openai",
+        provider=client_name if client_name in ("nebius", "deepinfra", "openrouter") else "openai",
         model_name=model_name or "unconfigured",
         temperature=temperature,
         top_p=top_p,
@@ -142,6 +153,13 @@ def chat_gpt(chat_request: ChatRequest) -> ChatResponse:
             # forwards it to compatible providers without requiring an SDK upgrade.
             request_kwargs["extra_body"] = {
                 "reasoning_effort": reasoning_effort,
+            }
+
+        if client_name == "deepinfra" and os.getenv("DEEPINFRA_SERVICE_TIER") == "priority":
+            request_kwargs.setdefault("extra_body", {})["service_tier"] = "priority"
+        if client_name == "openrouter":
+            request_kwargs.setdefault("extra_body", {})["provider"] = {
+                "only": ["parasail"], "allow_fallbacks": False, "require_parameters": True,
             }
 
         request_client = (

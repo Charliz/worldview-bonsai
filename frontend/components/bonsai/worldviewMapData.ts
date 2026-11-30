@@ -11,11 +11,6 @@ type MapEntry = {
 
 export type MapGroup = { x: number; y: number; entries: MapEntry[] };
 
-export function overlappingGroups(groups: MapGroup[], anchor: MapGroup, plot: { width: number; height: number }, targetSize: number) {
-  return groups.filter(g => Math.abs(g.x - anchor.x) * plot.width < targetSize
-    && Math.abs(g.y - anchor.y) * plot.height < targetSize);
-}
-
 export function worldviewMapData(tree: BonsaiTree, lenses: LensState, revealed: ReadonlySet<string>) {
   const hidden = computeHiddenNodeIds(tree, lenses, revealed);
   const groups = new Map<string, MapGroup>();

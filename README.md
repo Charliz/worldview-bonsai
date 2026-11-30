@@ -230,8 +230,20 @@ cp .env.example .env
 1. Set required values in `.env`:
 
 - `ADMIN_KEY`
-- `OPENAI_API_KEY` or `CLIENT_NAME=nebius` plus `NEBIUS_API_KEY`
+- `OPENAI_API_KEY`, or a provider-specific key for Nebius (`CLIENT_NAME=nebius`, `NEBIUS_API_KEY`) or DeepInfra
 - optional `MODEL_NAME`
+
+For DeepInfra, set these values in the repository-root `.env`. Generation and evaluation use the same model:
+
+```dotenv
+CLIENT_NAME=deepinfra
+DEEPINFRA_API_KEY=your-deepinfra-api-key
+MODEL_NAME=Qwen/Qwen3-235B-A22B-Instruct-2507
+LLM_REASONING_EFFORT=
+```
+
+Apply the settings with `docker compose -f docker-compose.minimal.yaml up -d --build inference_service`.
+Check the configured provider and model with `curl -fsS http://localhost:8002/metadata`.
 
 1. Rebuild retrieval indexes:
 
