@@ -10,7 +10,7 @@ import {
 } from "./displayState";
 import type { LensState } from "./visibility";
 import { computeHiddenNodeIds } from "./visibility";
-import { worldviewMapData } from "./worldviewMapData";
+import { groupVisibleMarkers, worldviewMapData } from "./worldviewMapData";
 
 const noLenses: LensState = {
   cambridge: false,
@@ -112,6 +112,13 @@ describe("worldview map", () => {
     const revealed = new Set(["root", "b", "c"]);
     expect(worldviewMapData(data, masterLens, revealed)).toEqual({ groups: [], plotted: 0, total: 1 });
     expect(worldviewMapData(data, noLenses, revealed)).toMatchObject({ plotted: 1, total: 2 });
+  });
+
+  it("combines almost coincident dots without collecting nearby selectable markers", () => {
+    const nodes = [root, scored("a", 0.76, 0.9), scored("b", 0.765, 0.9), scored("c", 0.8, 0.9, "prune")];
+    const { groups } = worldviewMapData(tree(nodes), noLenses, new Set(nodes.map(n => n.node_id)));
+    expect(groupVisibleMarkers(groups, 500).map(g => g.entries.map(e => e.id))).toEqual([["a", "b"], ["c"]]);
+    expect(groupVisibleMarkers(groups, 2500)).toHaveLength(3);
   });
 
 });

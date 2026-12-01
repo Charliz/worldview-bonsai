@@ -182,6 +182,11 @@ frontend/.env*.local
 # Generated benchmark output
 benchmarks/results/
 
+# Local experiment archiving and debate exports
+/scripts/archive_experiment.py
+/scripts/export_cached_debates.js
+bonsai-debates*.json
+
 # Local Russian-language review reports
 /docs/principle_trial_2_review.md
 /docs/principle_trial_2_weighted_review.md

@@ -1,15 +1,40 @@
-import type { AgentEvaluation, BonsaiTree } from "@/lib/types";
+import type { BonsaiTree } from "@/lib/types";
 import { computeHiddenNodeIds, type LensState } from "./visibility";
 
 type MapEntry = {
+  x: number;
+  y: number;
   id: string;
   thesis: string;
-  cambridge: AgentEvaluation["stance"];
-  heidelberg: AgentEvaluation["stance"];
+  outcome: string;
   split: boolean;
 };
 
 export type MapGroup = { x: number; y: number; entries: MapEntry[] };
+
+export function groupVisibleMarkers(groups: MapGroup[], width: number) {
+  if (width <= 0) return groups;
+  const visible: MapGroup[] = [];
+  for (const group of groups) {
+    let marker = group;
+    // Merging two dots creates a wider badge; check its footprint again.
+    for (;;) {
+      const index = visible.findIndex(other =>
+        Math.hypot(other.x - marker.x, other.y - marker.y) * width <
+        (other.entries.length > 1 ? 10 : 5) + (marker.entries.length > 1 ? 10 : 5));
+      if (index < 0) break;
+      const [other] = visible.splice(index, 1);
+      const entries = [...other.entries, ...marker.entries];
+      marker = {
+        x: entries.reduce((sum, entry) => sum + entry.x, 0) / entries.length,
+        y: entries.reduce((sum, entry) => sum + entry.y, 0) / entries.length,
+        entries,
+      };
+    }
+    visible.push(marker);
+  }
+  return visible;
+}
 
 export function worldviewMapData(tree: BonsaiTree, lenses: LensState, revealed: ReadonlySet<string>) {
   const hidden = computeHiddenNodeIds(tree, lenses, revealed);
@@ -26,8 +51,10 @@ export function worldviewMapData(tree: BonsaiTree, lenses: LensState, revealed: 
     const key = `${x}:${y}`;
     const group = groups.get(key) ?? { x, y, entries: [] };
     group.entries.push({
-      id: node.node_id, thesis: node.thesis, cambridge: cambridge.stance,
-      heidelberg: heidelberg.stance, split: cambridge.decision !== heidelberg.decision,
+      id: node.node_id, thesis: node.thesis, x, y, split: cambridge.decision !== heidelberg.decision,
+      outcome: cambridge.decision === heidelberg.decision
+        ? (cambridge.decision === "keep" ? "Both kept" : "Both pruned")
+        : (cambridge.decision === "keep" ? "Cambridge kept · Heidelberg pruned" : "Cambridge pruned · Heidelberg kept"),
     });
     groups.set(key, group);
     plotted++;

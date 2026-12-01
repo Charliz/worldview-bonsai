@@ -2,6 +2,7 @@
 
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError, createSession } from "@/lib/api";
 import {
   createBonsaiExperiment,
@@ -55,6 +56,11 @@ const initialLenses: LensState = {
 };
 
 export function BonsaiApp() {
+  const [client] = useState(() => new QueryClient());
+  return <QueryClientProvider client={client}><BonsaiWorkspace /></QueryClientProvider>;
+}
+
+function BonsaiWorkspace() {
   const [mode, setMode] = useState<BonsaiMode>("cultivate");
   const [isGraphExpanded, setIsGraphExpanded] = useState(false);
   const [mappedTreeId, setMappedTreeId] = useState<string | null>(null);
@@ -703,8 +709,9 @@ export function BonsaiApp() {
                       analysis={shownAnalysis}
                       isLoading={mode === "cultivate" && isApplying}
                     />
-                    <div className="relative flex min-h-[520px] flex-1 flex-col">
-                      <div inert={showMap} className={`flex flex-1 flex-col ${showMap ? "invisible" : ""}`}>
+                    <div className={`relative flex flex-1 flex-col ${showMap ? "" : "min-h-[520px]"}`}>
+                      {/* Keep React Flow mounted and measurable without sizing the map. */}
+                      <div inert={showMap} className={`flex flex-col ${showMap ? "pointer-events-none absolute inset-0 overflow-clip opacity-0" : "flex-1"}`}>
                         <BonsaiGraph
                           {...experimentCamera}
                           key={shownTree.tree_id}
@@ -739,10 +746,8 @@ export function BonsaiApp() {
                         />
                       </div>
                       {showMap && (
-                        <div className="absolute inset-0 flex flex-col overflow-auto">
-                          <WorldviewMap tree={shownTree} lenses={shownLenses} revealed={shownRevealedNodeIds}
-                            selectedId={shownSelectedNodeId} onSelect={handleShownNodeSelect} />
-                        </div>
+                        <WorldviewMap tree={shownTree} lenses={shownLenses} revealed={shownRevealedNodeIds}
+                          selectedId={shownSelectedNodeId} onSelect={handleShownNodeSelect} />
                       )}
                     </div>
                   </>
