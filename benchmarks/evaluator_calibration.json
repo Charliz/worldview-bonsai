@@ -135,6 +135,27 @@
       "expected_stance": "undecided"
     },
     {
+      "case_id": "heidelberg_everyday_bare_preference",
+      "agent_id": "heidelberg",
+      "parent_thesis": "What makes a dog fun to spend time with?",
+      "candidate_thesis": "I like walking my dog.",
+      "expected_stance": "undecided"
+    },
+    {
+      "case_id": "heidelberg_everyday_meaningful_preference",
+      "agent_id": "heidelberg",
+      "parent_thesis": "What makes a dog fun to spend time with?",
+      "candidate_thesis": "I enjoy walking my dog because we respond to each other. That bond matters more to me than how much exercise I get.",
+      "expected_stance": "support"
+    },
+    {
+      "case_id": "cambridge_everyday_evidence",
+      "agent_id": "cambridge",
+      "parent_thesis": "How should I choose a pair of walking shoes?",
+      "candidate_thesis": "I'd trust how the shoes feel on a trial walk over the brand's reputation.",
+      "expected_stance": "support"
+    },
+    {
       "case_id": "heidelberg_influenced_not_denied",
       "agent_id": "heidelberg",
       "parent_thesis": "Scholars can think independently.",

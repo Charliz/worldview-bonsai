@@ -76,7 +76,7 @@ echo "$GROW_JSON"
 Expected:
 
 - Response contains `created_node_ids`.
-- Response `status` is `success`, or `anachronism_error` with no created nodes if the seed needs reframing.
+- Successful growth returns three children.
 - New child nodes have `evaluations.cambridge=null` and `evaluations.heidelberg=null`.
 - `evaluation_status` is usually `evaluating`.
 

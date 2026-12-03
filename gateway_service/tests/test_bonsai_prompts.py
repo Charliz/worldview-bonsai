@@ -9,6 +9,17 @@ from app.worldview.bonsai_prompts import (
 
 
 class TestBonsaiPrompts(unittest.TestCase):
+    def test_generators_share_open_ended_seed_guidance(self):
+        from app.worldview.candidate_pool import GENERATOR_INSTRUCTION
+
+        for prompt in (build_generator_system_prompt(), GENERATOR_INSTRUCTION):
+            self.assertIn("Keep the user's subject", prompt)
+            self.assertIn("pure fact lookup", prompt)
+        for seed in ("Education in Cambridge is better than at Heidelberg.",
+                     "Remote work is better.", "Is ambition good?", "Which university ranks first today?"):
+            self.assertIn(f"Original seed:\n{seed}", build_generator_user_prompt(
+                seed_thesis=seed, parent_thesis=seed, depth=0))
+
     def test_persona_voice_covers_each_stance_without_changing_contract(self):
         for agent in WORLDVIEW_PROFILES:
             for profile in (None, "A reviewed persona"):
@@ -35,6 +46,9 @@ class TestBonsaiPrompts(unittest.TestCase):
                 self.assertIn("Return compact JSON without indentation", prompt)
                 self.assertIn("shortest decisive passage, ideally 8-15 words", prompt)
                 self.assertIn("preserve negation, conditions, or meaning", prompt)
+                self.assertIn("Apply your commitments to everyday topics", prompt)
+                self.assertIn("judge what that reason says matters", prompt)
+                self.assertIn("A bare preference can be undecided", prompt)
 
     def test_generation_and_evaluation_share_profiles(self):
         generator = build_generator_system_prompt()
@@ -101,8 +115,8 @@ class TestBonsaiPrompts(unittest.TestCase):
             with self.subTest(agent=agent):
                 prompt = build_evaluator_system_prompt(agent_id=agent)
                 self.assertIn("someone who sees only the thesis and your worldview", prompt)
-                self.assertIn("what you would need to know about this situation to take a side", prompt)
-                self.assertIn("one concrete question that matters to your worldview", prompt)
+                self.assertIn("engage with a specific detail and say what would matter to you", prompt)
+                self.assertIn("Do not dismiss the topic as outside your interests", prompt)
                 self.assertIn("Do not refer to snippets, retrieval, or prompt context in the reason", prompt)
                 self.assertIn("Missing source coverage alone does not require an undecided stance", prompt)
                 self.assertIn(

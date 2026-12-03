@@ -2,13 +2,12 @@ from __future__ import annotations
 
 from enum import Enum
 import math
-from typing import Annotated, Literal
+from typing import Literal
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    RootModel,
     field_validator,
     model_validator,
 )
@@ -38,7 +37,6 @@ class BonsaiEvaluationStatus(str, Enum):
 
 class GeneratorStatus(str, Enum):
     success = "success"
-    anachronism_error = "anachronism_error"
 
 
 class DebatePosition(str, Enum):
@@ -188,7 +186,7 @@ class GeneratedChildNode(BaseModel):
         return cleaned
 
 
-class GeneratorSuccessResult(BaseModel):
+class GeneratorResultSchema(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     status: Literal["success"]
@@ -196,7 +194,7 @@ class GeneratorSuccessResult(BaseModel):
     child_nodes: list[GeneratedChildNode] = Field(min_length=3, max_length=3)
 
     @model_validator(mode="after")
-    def validate_distinct_branches(self) -> GeneratorSuccessResult:
+    def validate_distinct_branches(self) -> GeneratorResultSchema:
         positions = [child.debate_position for child in self.child_nodes]
         if set(positions) != set(DebatePosition):
             raise ValueError(
@@ -217,24 +215,6 @@ class GeneratorSuccessResult(BaseModel):
         if len(theses) != len(self.child_nodes):
             raise ValueError("child_nodes must contain distinct display text")
         return self
-
-
-class GeneratorAnachronismResult(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    status: Literal["anachronism_error"]
-    error_message: str = Field(min_length=1)
-    child_nodes: list[GeneratedChildNode] = Field(default_factory=list, max_length=0)
-
-
-GeneratorResult = Annotated[
-    GeneratorSuccessResult | GeneratorAnachronismResult,
-    Field(discriminator="status"),
-]
-
-
-class GeneratorResultSchema(RootModel[GeneratorResult]):
-    pass
 
 
 class BonsaiNode(BaseModel):

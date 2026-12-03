@@ -28,7 +28,7 @@ export const sessionArtifactsResponseSchema = z.object({
 
 export const evaluationDecisionSchema = z.enum(["keep", "prune", "skipped"]);
 export const bonsaiEvaluationStatusSchema = z.enum(["idle", "evaluating", "complete", "failed"]);
-export const generatorStatusSchema = z.enum(["success", "anachronism_error"]);
+export const generatorStatusSchema = z.literal("success");
 export const debatePositionSchema = z.enum(["supports", "challenges", "qualifies"]);
 
 export const evaluationStanceSchema = z.enum(["support", "undecided", "oppose"]);

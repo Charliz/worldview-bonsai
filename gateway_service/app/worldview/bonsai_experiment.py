@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from app.schemas.bonsai import BonsaiEvaluationStatus, BonsaiTree, GeneratorStatus
+from app.schemas.bonsai import BonsaiEvaluationStatus, BonsaiTree
 from app.schemas.bonsai_analysis import BonsaiSearchPolicy
 from app.schemas.bonsai_experiment import (
     BonsaiExperiment,
@@ -133,11 +133,6 @@ class BonsaiExperimentRunner:
                     node_id=selection.node_id,
                     schedule_evaluation=False,
                 )
-                if grow_result.status == GeneratorStatus.anachronism_error:
-                    raise ValueError(
-                        grow_result.error_message
-                        or "The seed thesis could not be translated into the historical setting."
-                    )
                 if len(grow_result.created_node_ids) != 3:
                     raise ValueError(
                         "Experiment growth must create exactly three child nodes"

@@ -117,12 +117,14 @@ export function ExperimentControls({
           </span>
           <input
             id="experiment-seed-thesis"
+            aria-describedby="experiment-seed-hint"
             value={seedThesis}
             onChange={(event) => onSeedThesisChange(event.target.value)}
             disabled={controlsDisabled}
             className="min-h-11 rounded-md border border-black/15 bg-white px-3 py-2 text-sm text-ink outline-none transition focus:border-focus disabled:cursor-not-allowed disabled:bg-black/5"
-            placeholder="A society reveals itself through how it educates citizens."
+            placeholder="Does competition help people learn?"
           />
+          <p id="experiment-seed-hint" className="text-xs text-muted">Start with a claim or an open question. Explore everyday topics rather than look up facts.</p>
         </div>
 
         <fieldset className="flex min-w-0 flex-col gap-2" disabled={controlsDisabled}>

@@ -19,10 +19,8 @@ from app.schemas.bonsai import (
     EvaluationDecision,
     EvaluatorResult,
     GeneratedChildNode,
-    GeneratorAnachronismResult,
     GeneratorResultSchema,
     GeneratorStatus,
-    GeneratorSuccessResult,
 )
 from app.worldview.bonsai_retrieval import (
     BonsaiRetrievalService,
@@ -140,14 +138,6 @@ class BonsaiEngine:
             parent_thesis=parent.thesis,
             depth=parent.depth,
         )
-        if generator_result.status == "anachronism_error":
-            return BonsaiGrowResult(
-                created_node_ids=[],
-                child_nodes=[],
-                status=GeneratorStatus.anachronism_error,
-                error_message=generator_result.error_message,
-            )
-
         updated_tree, created_ids = self.state_store.add_children(
             session_id=session_id,
             tree_id=tree_id,
@@ -202,7 +192,7 @@ class BonsaiEngine:
         seed_thesis: str,
         parent_thesis: str,
         depth: int,
-    ) -> GeneratorSuccessResult | GeneratorAnachronismResult:
+    ) -> GeneratorResultSchema:
         raw = await self.generator(
             build_generator_system_prompt(),
             build_generator_user_prompt(
@@ -215,7 +205,7 @@ class BonsaiEngine:
             operation_name="Generator",
         )
         parsed = _parse_json_object(raw)
-        return GeneratorResultSchema.model_validate(parsed).root
+        return GeneratorResultSchema.model_validate(parsed)
 
     async def _evaluate_node(
         self, *, session_id: str, tree_id: str, node_id: str

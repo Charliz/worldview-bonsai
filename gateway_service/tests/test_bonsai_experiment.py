@@ -53,26 +53,16 @@ class FakeExperimentEngine:
         prune_all: bool = False,
         prune_on_evaluation_calls: set[int] | None = None,
         fail_evaluation: bool = False,
-        anachronism_error: bool = False,
     ) -> None:
         self.tree_store = tree_store
         self.prune_all = prune_all
         self.prune_on_evaluation_calls = prune_on_evaluation_calls or set()
         self.fail_evaluation = fail_evaluation
-        self.anachronism_error = anachronism_error
         self.grow_calls: list[dict] = []
         self.evaluation_calls: list[list[str]] = []
 
     async def grow(self, **kwargs) -> BonsaiGrowResult:
         self.grow_calls.append(kwargs)
-        if self.anachronism_error:
-            return BonsaiGrowResult(
-                created_node_ids=[],
-                child_nodes=[],
-                status=GeneratorStatus.anachronism_error,
-                error_message="Reframe the seed around communication or public discourse.",
-            )
-
         call_number = len(self.grow_calls)
         children = [
             GeneratedChildNode(
@@ -346,29 +336,6 @@ class TestBonsaiExperimentRunner(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(failed.trace, [])
         self.assertIn("Evaluator unavailable", failed.error)
         self.assertIsNotNone(failed.final_analysis)
-
-    async def test_runner_records_generator_anachronism_error(self) -> None:
-        runner = self._runner(
-            FakeExperimentEngine(self.tree_store, anachronism_error=True)
-        )
-        experiment = runner.create_experiment(
-            session_id="s1",
-            request=self._request(node_budget=3),
-        )
-
-        await runner.run_experiment(
-            session_id="s1",
-            experiment_id=experiment.experiment_id,
-        )
-
-        failed = runner.get_experiment(
-            session_id="s1",
-            experiment_id=experiment.experiment_id,
-        )
-        assert failed is not None
-        self.assertEqual(failed.status, BonsaiExperimentStatus.failed)
-        self.assertEqual(failed.generated_node_count, 0)
-        self.assertIn("Reframe", failed.error)
 
     def test_budget_must_be_a_multiple_of_three(self) -> None:
         with self.assertRaisesRegex(ValidationError, "multiple of three"):

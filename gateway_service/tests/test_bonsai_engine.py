@@ -157,39 +157,6 @@ class TestBonsaiEngine(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(len(result.created_node_ids), 3)
 
-    async def test_grow_anachronism_error_does_not_add_children(self) -> None:
-        store = BonsaiStateStore()
-        tree = store.create_tree(
-            session_id="s1", seed_thesis="TikTok algorithms shape attention."
-        )
-
-        async def fake_generator(*args, **kwargs):
-            return (
-                '{"status":"anachronism_error",'
-                '"error_message":"Please reframe this around communication, speed of information, or public gossip.",'
-                '"child_nodes":[]}'
-            )
-
-        engine = BonsaiEngine(
-            state_store=store,
-            retrieval_store=FakeRetrievalStore(),
-            generator=fake_generator,
-        )
-        result = await engine.grow(
-            session_id="s1",
-            tree_id=tree.tree_id,
-            node_id=tree.root_node_id,
-            schedule_evaluation=True,
-        )
-
-        self.assertEqual(result.status, "anachronism_error")
-        self.assertEqual(result.created_node_ids, [])
-        updated = store.get_tree(session_id="s1", tree_id=tree.tree_id)
-        assert updated is not None
-        self.assertEqual(len(updated.nodes), 1)
-        self.assertEqual(updated.nodes[0].thesis, "TikTok algorithms shape attention.")
-        self.assertEqual(updated.evaluation_status.value, "idle")
-
     async def test_grow_rejects_expanded_node_before_generator_call(self) -> None:
         store = BonsaiStateStore()
         tree = store.create_tree(session_id="s1", seed_thesis="Root thesis")

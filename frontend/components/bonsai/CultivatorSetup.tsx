@@ -65,10 +65,11 @@ export function CultivatorSetup({
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
           id="cultivate-seed-thesis"
+          aria-describedby="cultivate-seed-hint"
           value={seedThesis}
           onChange={(event) => onSeedThesisChange(event.target.value)}
           className="min-h-11 min-w-0 flex-1 rounded-md border border-black/15 bg-white px-3 py-2 text-sm text-ink outline-none transition focus:border-focus"
-          placeholder="A society reveals itself through how it educates citizens."
+          placeholder="Does competition help people learn?"
         />
         <button
           type="submit"
@@ -78,6 +79,7 @@ export function CultivatorSetup({
           {isPlanting ? "Planting..." : "Plant seed"}
         </button>
       </div>
+      <p id="cultivate-seed-hint" className="text-xs text-muted">Start with a claim or an open question. Explore everyday topics rather than look up facts.</p>
     </form>
   );
 }

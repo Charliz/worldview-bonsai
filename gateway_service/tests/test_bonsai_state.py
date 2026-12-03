@@ -52,7 +52,7 @@ class TestBonsaiStateStore(unittest.TestCase):
                     },
                 ],
             }
-        ).root
+        )
 
         self.assertEqual(result.status, "success")
         self.assertEqual(len(result.child_nodes), 3)
@@ -157,17 +157,9 @@ class TestBonsaiStateStore(unittest.TestCase):
                 }
             )
 
-    def test_generator_result_validates_anachronism_shape(self) -> None:
-        result = GeneratorResultSchema.model_validate(
-            {
-                "status": "anachronism_error",
-                "error_message": "Reframe this around communication, speed of information, or public gossip.",
-                "child_nodes": [],
-            }
-        ).root
-
-        self.assertEqual(result.status, "anachronism_error")
-        self.assertEqual(result.child_nodes, [])
+    def test_generator_cannot_reject_a_seed_as_a_fact_lookup(self) -> None:
+        with self.assertRaises(ValidationError):
+            GeneratorResultSchema.model_validate({"status": "fact_lookup", "child_nodes": []})
 
     def test_stance_contract_rejects_inconsistent_decision(self):
         for decision, score in (("prune", 1), ("keep", -1)):
