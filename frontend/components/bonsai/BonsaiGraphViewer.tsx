@@ -26,6 +26,7 @@ type BonsaiGraphViewerProps = GrowthCameraProps & {
   analysis: BonsaiAnalysis | null;
   experiment?: BonsaiExperiment | null;
   cultivatorSuggestion?: BonsaiSearchSuggestion | null;
+  pendingPolicy?: BonsaiSearchSuggestion["policy"] | null;
   lenses: LensState;
   revealedNodeIds: ReadonlySet<string>;
   selectedNodeId: string | null;
@@ -47,6 +48,7 @@ export function BonsaiGraphViewer({
   analysis,
   experiment = null,
   cultivatorSuggestion = null,
+  pendingPolicy = null,
   lenses,
   revealedNodeIds,
   selectedNodeId,
@@ -167,6 +169,7 @@ export function BonsaiGraphViewer({
               analysis={analysis}
               experiment={experiment}
               cultivatorSuggestion={cultivatorSuggestion}
+              pendingPolicy={pendingPolicy}
               selectedNodeId={selectedNodeId}
               revealedNodeIds={revealedNodeIds}
               presentation="drawer"

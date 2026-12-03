@@ -14,10 +14,9 @@ class TestBonsaiPrompts(unittest.TestCase):
             for profile in (None, "A reviewed persona"):
                 with self.subTest(agent=agent, profile=profile):
                     prompt = build_evaluator_system_prompt(agent_id=agent, profile=profile)
-                    self.assertIn("Write in first person, using plain language", prompt)
-                    self.assertIn("For support, say what you value in the claim and why", prompt)
+                    self.assertIn("Speak directly about the people, actions, or trade-off", prompt)
+                    self.assertIn("Use first person when it sounds natural", prompt)
                     self.assertIn("For oppose, identify the claim you reject", prompt)
-                    self.assertIn("For undecided, explain the specific uncertainty or competing priorities", prompt)
                     self.assertIn("not change it for personality", prompt)
                     self.assertIn("Do not invent disagreement, missing facts, or historical anecdotes", prompt)
                     self.assertIn("at most 40 words", prompt)
@@ -102,7 +101,8 @@ class TestBonsaiPrompts(unittest.TestCase):
             with self.subTest(agent=agent):
                 prompt = build_evaluator_system_prompt(agent_id=agent)
                 self.assertIn("someone who sees only the thesis and your worldview", prompt)
-                self.assertIn("which claim you agree with, disagree with, or remain uncertain about", prompt)
+                self.assertIn("what you would need to know about this situation to take a side", prompt)
+                self.assertIn("one concrete question that matters to your worldview", prompt)
                 self.assertIn("Do not refer to snippets, retrieval, or prompt context in the reason", prompt)
                 self.assertIn("Missing source coverage alone does not require an undecided stance", prompt)
                 self.assertIn(

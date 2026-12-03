@@ -21,19 +21,22 @@ const statusLabels: Record<PolicyRankingStatus, string> = {
   not_ranked: "Not ranked",
 };
 
-export function PolicyRankingView({ context }: { context: PolicyRankingContext }) {
-  const explanation = policyAnalysisExplanation(context.policy);
-  const calculation = policyScoreCalculation(context);
-  const usesTraversalRule = context.policy === "breadth_first";
-  const note = policyAnalysisNote(context);
+export function PolicyRankingView(props: { context: PolicyRankingContext; inlineNote?: boolean } | { pendingPolicy: PolicyRankingContext["policy"] }) {
+  const context = "context" in props ? props.context : null;
+  const policy = "pendingPolicy" in props ? props.pendingPolicy : props.context.policy;
+  const explanation = policyAnalysisExplanation(policy);
+  const calculation = context && policyScoreCalculation(context);
+  const usesTraversalRule = policy === "breadth_first";
+  const note = context && policyAnalysisNote(context);
+  const inlineNote = "context" in props && props.inlineNote !== false;
 
   return (
-    <section className="border-y border-separator/70 py-3">
+    <section aria-busy={!context} className="border-y border-separator/70 py-3">
       <h3 className="text-xs font-semibold text-muted">Policy analysis</h3>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
         <div className="min-w-0">
           <dt className="flex min-h-5 items-center gap-1 text-xs text-ink/60">
-            {policyPriorityLabel(context)}
+            {policyPriorityLabel(context ?? { policy, snapshot: null })}
             <Tooltip
               align="start"
               appearance="formula"
@@ -44,7 +47,7 @@ export function PolicyRankingView({ context }: { context: PolicyRankingContext }
                   </span>
                   {!usesTraversalRule ? (
                     <span className="mt-2 block text-xs leading-5">
-                      {context.policy === "consensus_first"
+                      {policy === "consensus_first"
                         ? "Prioritizes branches with stronger alignment from both NPCs, greater novelty, and stronger corpus resonance."
                         : "Prioritizes branches with larger alignment gaps, greater novelty, and stronger corpus resonance."}
                     </span>
@@ -69,7 +72,7 @@ export function PolicyRankingView({ context }: { context: PolicyRankingContext }
                       </span>
                     ))}
                   </span>
-                  {context.policy === "consensus_first" ? (
+                  {policy === "consensus_first" ? (
                     <span className="mt-2 block text-xs leading-5">
                       Shared alignment = the lower NPC alignment score.
                     </span>
@@ -103,17 +106,23 @@ export function PolicyRankingView({ context }: { context: PolicyRankingContext }
             </Tooltip>
           </dt>
           <dd className="mt-1 text-sm font-semibold text-ink">
-            {usesTraversalRule ? "Level order" : formatPolicyScore(context)}
+            {!context ? "…" : usesTraversalRule ? "Level order" : formatPolicyScore(context)}
           </dd>
         </div>
         <div className="min-w-0">
           <dt className="flex min-h-5 items-center text-xs text-ink/60">Growth status</dt>
           <dd className="mt-1 text-sm font-semibold text-ink">
-            {statusLabels[context.status]}
+            {context && note && !inlineNote ? (
+              <Tooltip label={note}>
+                <button type="button" className="underline decoration-dotted underline-offset-4">
+                  {statusLabels[context.status]}
+                </button>
+              </Tooltip>
+            ) : context ? statusLabels[context.status] : "…"}
           </dd>
         </div>
       </dl>
-      {note ? <p className="mt-3 text-xs leading-5 text-ink/65">{note}</p> : null}
+      {inlineNote && note ? <p className="mt-3 text-xs leading-5 text-ink/65">{note}</p> : null}
     </section>
   );
 }

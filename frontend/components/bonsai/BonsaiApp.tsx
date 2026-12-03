@@ -87,6 +87,8 @@ function BonsaiWorkspace() {
   const isSprouting = isStartingGrowth || growthIsActive(tree?.growth_operation);
   const [isApplying, setIsApplying] = useState(false);
   const [isPolicyLoading, setIsPolicyLoading] = useState(false);
+  const pendingPolicy = mode === "cultivate" && isPolicyLoading && cultivatorSearchPolicy !== "manual"
+    ? cultivatorSearchPolicy : null;
   const [error, setError] = useState<string | null>(null);
 
   const [experimentSeed, setExperimentSeed] = useState("");
@@ -624,6 +626,8 @@ function BonsaiWorkspace() {
               onGrow={handleGrow}
               onApplyWorldviews={handleApplyWorldviews}
               onSearchPolicyChange={(policy) => {
+                if (policy === cultivatorSearchPolicy) return;
+                setIsPolicyLoading(policy !== "manual");
                 setCultivatorSearchPolicy(policy);
                 setSuggestion(null);
               }}
@@ -770,6 +774,7 @@ function BonsaiWorkspace() {
                   revealedNodeIds={shownRevealedNodeIds}
                   experiment={mode === "experiment" ? experiment : null}
                   cultivatorSuggestion={mode === "cultivate" ? suggestion : null}
+                  pendingPolicy={pendingPolicy}
                 />
               </div>
             </section>
@@ -795,6 +800,7 @@ function BonsaiWorkspace() {
               revealedNodeIds={shownRevealedNodeIds}
               experiment={mode === "experiment" ? experiment : null}
               cultivatorSuggestion={mode === "cultivate" ? suggestion : null}
+              pendingPolicy={pendingPolicy}
               presentation="drawer"
               onClose={() => setIsMobileInspectorOpen(false)}
             />
@@ -810,6 +816,7 @@ function BonsaiWorkspace() {
           analysis={shownAnalysis}
           experiment={mode === "experiment" ? experiment : null}
           cultivatorSuggestion={mode === "cultivate" ? suggestion : null}
+          pendingPolicy={pendingPolicy}
           lenses={shownLenses}
           revealedNodeIds={shownRevealedNodeIds}
           selectedNodeId={shownSelectedNodeId}

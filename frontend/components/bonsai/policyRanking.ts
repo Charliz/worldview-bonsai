@@ -296,7 +296,7 @@ function context(
   return { policy, score, status, components, snapshot };
 }
 
-export function policyPriorityLabel(context: PolicyRankingContext): string {
+export function policyPriorityLabel(context: Pick<PolicyRankingContext, "policy" | "snapshot">): string {
   if (context.policy === "breadth_first") return "Traversal";
   if (context.snapshot === "selected") return "Priority when selected";
   if (context.snapshot === "ranked") return "Priority when ranked";

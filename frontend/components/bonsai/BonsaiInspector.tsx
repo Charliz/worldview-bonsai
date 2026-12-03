@@ -30,6 +30,7 @@ type BonsaiInspectorProps = {
   revealedNodeIds: ReadonlySet<string>;
   experiment?: BonsaiExperiment | null;
   cultivatorSuggestion?: BonsaiSearchSuggestion | null;
+  pendingPolicy?: BonsaiSearchSuggestion["policy"] | null;
   presentation?: "panel" | "drawer";
   onClose?: () => void;
 };
@@ -42,6 +43,7 @@ export function BonsaiInspector({
   revealedNodeIds,
   experiment = null,
   cultivatorSuggestion = null,
+  pendingPolicy = null,
   presentation = "panel",
   onClose,
 }: BonsaiInspectorProps) {
@@ -92,6 +94,8 @@ export function BonsaiInspector({
           node={node}
           nodeMetrics={nodeMetrics}
           policyContext={policyContext}
+          showPolicyNote={Boolean(experiment)}
+          pendingPolicy={pendingPolicy}
           isRevealed={isRevealed}
           activeTab={activeTab}
           onTabChange={setActiveTab}
@@ -109,6 +113,8 @@ function InspectorBody({
   node,
   nodeMetrics,
   policyContext,
+  showPolicyNote,
+  pendingPolicy,
   isRevealed,
   activeTab,
   onTabChange,
@@ -118,6 +124,8 @@ function InspectorBody({
   node: BonsaiNode;
   nodeMetrics: BonsaiNodeMetrics | null;
   policyContext: PolicyRankingContext | null;
+  showPolicyNote: boolean;
+  pendingPolicy: BonsaiSearchSuggestion["policy"] | null;
   isRevealed: boolean;
   activeTab: InspectorTab;
   onTabChange: (tab: InspectorTab) => void;
@@ -148,7 +156,7 @@ function InspectorBody({
           {activeTab === "overview" || !node.parent_id ? (
             <>
               <NodeMetricsView metrics={nodeMetrics} isRoot={!node.parent_id} />
-              {policyContext ? <PolicyRankingView context={policyContext} /> : null}
+              {policyContext ? <PolicyRankingView context={policyContext} inlineNote={showPolicyNote} /> : pendingPolicy ? <PolicyRankingView pendingPolicy={pendingPolicy} /> : null}
               {node.parent_id ? (
                 <section className="border-y border-separator/70 py-3">
                   <h3 className="text-xs font-semibold text-muted">Agent decisions</h3>
