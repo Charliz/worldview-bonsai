@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import { Settings2 } from "lucide-react";
 import type { BonsaiExperiment, BonsaiSearchPolicy } from "@/lib/types";
 import { NodeBudgetStepper } from "./NodeBudgetStepper";
-import { isValidNodeBudget } from "./nodeBudget";
+import { isValidNodeBudget, MAX_NODE_BUDGET, MIN_NODE_BUDGET } from "./nodeBudget";
 import { policyDescriptions, searchPolicyName, searchPolicyShortName } from "./searchPolicyLabels";
 import { SeedThesisPicker } from "./SeedThesisPicker";
 
@@ -206,7 +206,7 @@ function experimentDisabledReason({
     return "Choose or enter a seed thesis";
   }
   if (!isValidNodeBudget(nodeBudget)) {
-    return "Budget must be a multiple of 3";
+    return `Choose a multiple of 3 from ${MIN_NODE_BUDGET} to ${MAX_NODE_BUDGET}`;
   }
   return null;
 }

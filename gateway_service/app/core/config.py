@@ -1,8 +1,7 @@
 import os
 
 ADMIN_TOKEN = os.getenv("ADMIN_KEY")
-INFERENCE_SERVICE_URL = os.getenv("INFERENCE_SERVICE_URL")
-WORLDVIEW_MODEL = os.getenv("WORLDVIEW_MODEL", "gpt-4o-mini")
+INFERENCE_SERVICE_URL = os.getenv("INFERENCE_SERVICE_URL", "http://localhost:8002")
 WORLDVIEW_HTTP_TIMEOUT_SECONDS = float(os.getenv("WORLDVIEW_HTTP_TIMEOUT_SECONDS", "60"))
 LONDON_JUDGE_ENABLED = os.getenv("LONDON_JUDGE_ENABLED", "false").lower() == "true"
 LONDON_JUDGE_BASE_URL = os.getenv(
@@ -12,7 +11,3 @@ LONDON_JUDGE_MODEL_NAME = os.getenv("LONDON_JUDGE_MODEL_NAME", "local-model")
 LONDON_JUDGE_PREFIX = os.getenv(
     "LONDON_JUDGE_PREFIX", "London, 1870. A student writes: "
 )
-INFERENCE_ROUTING = {"gpt-4o-mini": "gpt-4-mini", "gpt-4o": "gpt-4o",
-                     "meta-llama/Meta-Llama-3.1-405B-Instruct": "llama-405B",
-                     "meta-llama/Meta-Llama-3.1-70B-Instruct": "llama-70B", 
-                     "meta-llama/Meta-Llama-3.1-8B-Instruct": "llama-8B"}

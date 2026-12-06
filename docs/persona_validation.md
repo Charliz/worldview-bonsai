@@ -17,7 +17,7 @@ any service. No model calls happen unless you explicitly add `--run`.
 
 ## Model Check
 
-With the inference service running, use a new output filename:
+Start inference with the [research override](bonsai_experiments.md#evaluator-calibration), then use a new output filename:
 
 ```bash
 poetry run python ../scripts/run_persona_validation.py --run --output ../benchmarks/results/persona-regression-1.json

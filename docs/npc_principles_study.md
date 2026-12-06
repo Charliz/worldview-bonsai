@@ -348,7 +348,7 @@ When ready to make the paid calls, keep the inference service running. From the
 repository root, if it is stopped:
 
 ```bash
-docker compose -f docker-compose.minimal.yaml up -d inference_service
+docker compose -f docker-compose.minimal.yaml -f docker-compose.research.yaml up -d inference_service
 ```
 
 Then run from **gateway_service/**:

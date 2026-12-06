@@ -32,7 +32,7 @@ class BonsaiExperimentCreateRequest(BaseModel):
 
     seed_thesis: str
     policy: BonsaiSearchPolicy
-    node_budget: int = Field(ge=3)
+    node_budget: int = Field(ge=3, le=60)
 
     @field_validator("seed_thesis")
     @classmethod

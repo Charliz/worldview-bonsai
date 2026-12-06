@@ -4,28 +4,14 @@ import json
 from typing import Any
 
 import httpx
-from app.core.config import (
-    INFERENCE_ROUTING,
-    INFERENCE_SERVICE_URL,
-    WORLDVIEW_HTTP_TIMEOUT_SECONDS,
-    WORLDVIEW_MODEL,
-)
+from app.core.config import INFERENCE_SERVICE_URL, WORLDVIEW_HTTP_TIMEOUT_SECONDS
 from app.schemas.runtime import LlmRuntimeMetadata
 from fastapi import HTTPException
 from pydantic import BaseModel
 
 
-def get_inference_service_url(model: str) -> str:
-    if INFERENCE_SERVICE_URL:
-        return INFERENCE_SERVICE_URL
-    service_name = INFERENCE_ROUTING.get(model)
-    if not service_name:
-        raise HTTPException(status_code=400, detail=f"Unsupported model: {model}")
-    return f"http://{service_name}:8000"
-
-
 async def get_llm_runtime_metadata() -> LlmRuntimeMetadata:
-    inference_service_url = get_inference_service_url(WORLDVIEW_MODEL)
+    inference_service_url = INFERENCE_SERVICE_URL
     async with httpx.AsyncClient(
         timeout=httpx.Timeout(WORLDVIEW_HTTP_TIMEOUT_SECONDS)
     ) as client:
@@ -68,14 +54,13 @@ def json_schema_response_format(
 async def generate_text(
     system_prompt: str,
     user_prompt: str,
-    model: str | None = None,
     *,
     response_format: dict[str, Any] | None = None,
     max_tokens: int | None = None,
     operation_name: str = "LLM",
     max_retries: int | None = None,
 ) -> str:
-    inference_service_url = get_inference_service_url(model or WORLDVIEW_MODEL)
+    inference_service_url = INFERENCE_SERVICE_URL
 
     async with httpx.AsyncClient(
         timeout=httpx.Timeout(WORLDVIEW_HTTP_TIMEOUT_SECONDS)

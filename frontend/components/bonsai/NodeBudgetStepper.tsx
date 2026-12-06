@@ -3,6 +3,7 @@
 import { Minus, Plus } from "lucide-react";
 import {
   MIN_NODE_BUDGET,
+  MAX_NODE_BUDGET,
   NODE_BUDGET_STEP,
   stepNodeBudget,
 } from "./nodeBudget";
@@ -34,6 +35,7 @@ export function NodeBudgetStepper({
         aria-label="Node budget"
         type="number"
         min={MIN_NODE_BUDGET}
+        max={MAX_NODE_BUDGET}
         step={NODE_BUDGET_STEP}
         value={value}
         disabled={disabled}
@@ -44,7 +46,7 @@ export function NodeBudgetStepper({
         type="button"
         aria-label="Increase node budget by three"
         title="Increase by 3"
-        disabled={disabled}
+        disabled={disabled || value >= MAX_NODE_BUDGET}
         onClick={() => onChange(stepNodeBudget(value, 1))}
         className="flex h-10 w-10 items-center justify-center text-ink/60 transition hover:bg-black/5 hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
       >

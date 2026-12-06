@@ -80,6 +80,7 @@ poetry run python ../scripts/run_paired_evaluator_trial.py --run --output ../ben
 
 This makes at most 36 model calls and stops on the first inference, truncation, or
 schema error. Outputs are never overwritten; use a new filename if one exists.
+Start inference with the [research override](bonsai_experiments.md#evaluator-calibration).
 The inference URL defaults to `http://localhost:8002`; `INFERENCE_SERVICE_URL` and
 `WORLDVIEW_HTTP_TIMEOUT_SECONDS` can override connection settings.
 

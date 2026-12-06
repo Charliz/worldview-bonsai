@@ -25,6 +25,17 @@ Greedy Tension remains outside the original three-policy baseline so that baseli
 
 ## Evaluator Calibration
 
+Calibration, persona validation, and the evaluator trials call inference directly.
+For those scripts only, start the backend with the loopback-only research override
+from the repository root:
+
+```sh
+docker compose -f docker-compose.minimal.yaml -f docker-compose.research.yaml up -d --build
+```
+
+The normal quickstart does not expose inference to the host. Return to the
+quickstart command after running the scripts to remove the port binding.
+
 Calibration version 12 diagnoses one stance per NPC
 (`support`, `undecided`, `oppose`) rather than the superseded six rule scores.
 The cases include casual claims, reported views, constrained agency, unsupported

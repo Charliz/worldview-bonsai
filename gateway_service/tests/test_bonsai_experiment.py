@@ -334,6 +334,11 @@ class TestBonsaiExperimentRunner(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(ValidationError, "multiple of three"):
             self._request(node_budget=5)
 
+    def test_budget_cannot_exceed_sixty_nodes(self) -> None:
+        self.assertEqual(self._request(node_budget=60).node_budget, 60)
+        with self.assertRaises(ValidationError):
+            self._request(node_budget=63)
+
     def test_each_experiment_owns_a_separate_tree(self) -> None:
         runner = self._runner(FakeExperimentEngine(self.tree_store))
         first = runner.create_experiment(session_id="s1", request=self._request())
