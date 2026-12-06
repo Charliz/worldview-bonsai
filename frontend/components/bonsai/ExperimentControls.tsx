@@ -5,7 +5,7 @@ import { Settings2 } from "lucide-react";
 import type { BonsaiExperiment, BonsaiSearchPolicy } from "@/lib/types";
 import { NodeBudgetStepper } from "./NodeBudgetStepper";
 import { isValidNodeBudget } from "./nodeBudget";
-import { searchPolicyName, searchPolicyShortName } from "./searchPolicyLabels";
+import { policyDescriptions, searchPolicyName, searchPolicyShortName } from "./searchPolicyLabels";
 import { SeedThesisPicker } from "./SeedThesisPicker";
 
 type ExperimentControlsProps = {
@@ -26,19 +26,19 @@ type ExperimentControlsProps = {
 const policies: Array<{ value: BonsaiSearchPolicy; title: string }> = [
   {
     value: "breadth_first",
-    title: "Select the shallowest unexpanded Master survivor",
+    title: policyDescriptions.breadth_first,
   },
   {
     value: "tension_first",
-    title: "Prioritize the largest normalized worldview disagreement",
+    title: policyDescriptions.tension_first,
   },
   {
     value: "consensus_first",
-    title: "Prioritize balanced support from both worldviews",
+    title: policyDescriptions.consensus_first,
   },
   {
     value: "greedy_tension",
-    title: "Follow the highest-tension Master child without returning to sibling branches",
+    title: policyDescriptions.greedy_tension,
   },
 ];
 

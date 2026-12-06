@@ -18,7 +18,7 @@ export function LensControls({ lenses, onChange }: LensControlsProps) {
     { value: "all", label: "All", title: "Show every revealed branch" },
     { value: "cambridge", label: "Cambridge", title: "Hide branches Cambridge pruned" },
     { value: "heidelberg", label: "Heidelberg", title: "Hide branches Heidelberg pruned" },
-    { value: "master", label: "Master", title: "Show branches kept by both agents" },
+    { value: "master", label: "Kept by both", title: "Show branches kept by both agents" },
   ];
 
   return (

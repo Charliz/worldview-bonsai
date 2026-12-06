@@ -2,7 +2,7 @@
 
 import { LocateFixed } from "lucide-react";
 import type { BonsaiSearchPolicy, BonsaiSearchSuggestion } from "@/lib/types";
-import { searchPolicyShortName } from "./searchPolicyLabels";
+import { policyDescriptions, searchPolicyShortName } from "./searchPolicyLabels";
 import { suggestionStatus } from "./searchPolicyStatus";
 
 export type CultivatorSearchPolicy = "manual" | BonsaiSearchPolicy;
@@ -24,9 +24,9 @@ const policyOptions: Array<{
   title: string;
 }> = [
   { value: "manual", title: "No search policy. The Cultivator chooses the next branch" },
-  { value: "breadth_first", title: "Prefer the shallowest Master survivor" },
-  { value: "tension_first", title: "Prefer surviving branches with the largest alignment gap" },
-  { value: "consensus_first", title: "Prefer the strongest shared alignment" },
+  { value: "breadth_first", title: policyDescriptions.breadth_first },
+  { value: "tension_first", title: policyDescriptions.tension_first },
+  { value: "consensus_first", title: policyDescriptions.consensus_first },
 ];
 
 export function SearchPolicyControls({

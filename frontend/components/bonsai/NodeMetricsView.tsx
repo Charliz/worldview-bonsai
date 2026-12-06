@@ -34,9 +34,9 @@ export function NodeMetricsView({ metrics, isRoot }: NodeMetricsViewProps) {
     },
     { label: "Corpus resonance", value: formatPercent(metrics?.corpus_resonance), tooltip: "Keyword overlap with retrieved source passages." },
     {
-      label: "Master survivor",
+      label: "Kept by both",
       value: formatMasterSurvivor(isRoot, metrics?.master_survivor),
-      tooltip: "Retained by both NPCs. Each may support the thesis or remain undecided.",
+      tooltip: "Yes if both characters kept the branch. Support and Undecided both count as keeping it.",
     },
   ];
 

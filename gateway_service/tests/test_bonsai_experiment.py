@@ -61,7 +61,7 @@ class FakeExperimentEngine:
         self.grow_calls: list[dict] = []
         self.evaluation_calls: list[list[str]] = []
 
-    async def grow(self, **kwargs) -> BonsaiGrowResult:
+    async def grow_pool(self, *, on_evaluating, **kwargs) -> BonsaiGrowResult:
         self.grow_calls.append(kwargs)
         call_number = len(self.grow_calls)
         children = [
@@ -77,12 +77,16 @@ class FakeExperimentEngine:
             )
             for index in range(1, 4)
         ]
+        on_evaluating()
+        if self.fail_evaluation:
+            raise ValueError("Evaluator unavailable")
         _, created_ids = self.tree_store.add_children(
             session_id=kwargs["session_id"],
             tree_id=kwargs["tree_id"],
             parent_id=kwargs["node_id"],
             child_nodes=children,
         )
+        await self.evaluate_nodes(session_id=kwargs["session_id"], tree_id=kwargs["tree_id"], node_ids=created_ids)
         return BonsaiGrowResult(
             created_node_ids=created_ids,
             child_nodes=children,
@@ -93,14 +97,6 @@ class FakeExperimentEngine:
         self, *, session_id: str, tree_id: str, node_ids: list[str]
     ) -> None:
         self.evaluation_calls.append(node_ids)
-        if self.fail_evaluation:
-            self.tree_store.mark_evaluation_failed(
-                session_id=session_id,
-                tree_id=tree_id,
-                error="Evaluator unavailable",
-            )
-            return
-
         for node_id in node_ids:
             should_prune = (
                 self.prune_all
@@ -169,9 +165,6 @@ class TestBonsaiExperimentRunner(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(completed.trace[1].tree_metrics.generated_node_count, 6)
         self.assertIsNotNone(completed.final_analysis)
-        self.assertTrue(
-            all(call["schedule_evaluation"] is False for call in engine.grow_calls)
-        )
         self.assertEqual(len(engine.grow_calls), 2)
         self.assertEqual(len(engine.evaluation_calls), 2)
         self.assertIsNotNone(completed.next_choice)
@@ -332,7 +325,7 @@ class TestBonsaiExperimentRunner(unittest.IsolatedAsyncioTestCase):
         )
         assert failed is not None
         self.assertEqual(failed.status, BonsaiExperimentStatus.failed)
-        self.assertEqual(failed.generated_node_count, 3)
+        self.assertEqual(failed.generated_node_count, 0)
         self.assertEqual(failed.trace, [])
         self.assertIn("Evaluator unavailable", failed.error)
         self.assertIsNotNone(failed.final_analysis)

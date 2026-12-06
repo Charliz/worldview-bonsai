@@ -5,6 +5,7 @@ import asyncio
 import hashlib
 import json
 from dataclasses import asdict
+from collections.abc import Callable
 from pathlib import Path
 from uuid import uuid4
 from time import perf_counter
@@ -12,7 +13,7 @@ from time import perf_counter
 from pydantic import Field, field_validator
 
 from app.schemas.bonsai import (
-    BonsaiEvaluationStatus, EvaluationDecision, GeneratedChildNode,
+    BonsaiEvaluationStatus, BonsaiGrowthOperation, EvaluationDecision, GeneratedChildNode,
     GeneratorStatus, NodeEvaluations, AgentEvaluation,
 )
 from app.worldview.candidate_pool import (
@@ -62,17 +63,27 @@ def growth_context(engine, *, session_id: str, tree_id: str, node_id: str):
     return tree, parent, active
 
 
-async def grow_candidate_pool(engine, *, session_id: str, tree_id: str, node_id: str, operation=None):
+def new_growth_operation(parent_id: str, agent_count: int) -> BonsaiGrowthOperation:
+    return BonsaiGrowthOperation(
+        operation_id=uuid4().hex, parent_id=parent_id,
+        node_ids=[f"node_{uuid4().hex}" for _ in range(3)], total=agent_count,
+    )
+
+
+async def grow_candidate_pool(engine, *, session_id: str, tree_id: str, node_id: str,
+                              operation=None, on_evaluating: Callable[[], None] | None = None):
     from app.worldview.bonsai_engine import BonsaiGrowResult
 
     store = engine.state_store
     tree, parent, active = growth_context(engine, session_id=session_id, tree_id=tree_id, node_id=node_id)
+    if operation is None:
+        operation = new_growth_operation(node_id, len(active))
 
     seed = next(n.thesis for n in tree.nodes if n.node_id == tree.root_node_id)
     system = GENERATOR_INSTRUCTION.replace("within 200 characters", "within 180 characters")
     system += "\n" + GENERATOR_CONTRASTS + "\nNPC profiles:\n" + json.dumps(PROFILES)
     system += "\nAlso supply 3 to 5 short bm25_keywords per candidate for historical context. Keep the original seed's question in view as you develop the selected parent."
-    record = {"run_id": operation.operation_id if operation else uuid4().hex, "parent_id": node_id, "status": "preparing",
+    record = {"run_id": operation.operation_id, "parent_id": node_id, "status": "preparing",
               "profile_sha256": hashlib.sha256(json.dumps(PROFILES, sort_keys=True).encode()).hexdigest(),
               "generator_calls": 0, "evaluator_calls": 0, "selected_evaluations": 0,
               "evaluation_mode": "npc_batch", "agent_seconds": {}, "batch_raw": {},
@@ -80,8 +91,7 @@ async def grow_candidate_pool(engine, *, session_id: str, tree_id: str, node_id:
 
     def save():
         store.record_candidate_pool(session_id=session_id, tree_id=tree_id, record=record)
-        if operation:
-            store.set_growth_operation(session_id=session_id, tree_id=tree_id, operation=operation)
+        store.set_growth_operation(session_id=session_id, tree_id=tree_id, operation=operation)
 
     try:
         record["generator_calls"] = 1
@@ -99,10 +109,11 @@ async def grow_candidate_pool(engine, *, session_id: str, tree_id: str, node_id:
         rows = [{"id": str(i), **c.model_dump(), "evaluations": {}, "errors": {}}
                 for i, c in enumerate(pool.candidates)]
         record["candidates"] = rows
-        if operation:
-            operation.status = "evaluating"
-            operation.agent_status = {a: "evaluating" if a in active else "skipped" for a in AGENTS}
+        operation.status = "evaluating"
+        operation.agent_status = {a: "evaluating" if a in active else "skipped" for a in AGENTS}
         save()
+        if on_evaluating is not None:
+            on_evaluating()
 
         async def evaluate(agent):
             if agent not in active:
@@ -132,17 +143,14 @@ async def grow_candidate_pool(engine, *, session_id: str, tree_id: str, node_id:
                 evaluations = parse_batch_evaluations(raw=raw, agent_id=agent, inputs=inputs)
                 for row in rows:
                     row["evaluations"][agent] = evaluations[row["id"]].model_dump(mode="json")
-                if operation:
-                    operation.agent_status[agent] = "complete"
+                operation.agent_status[agent] = "complete"
             except Exception as exc:
                 for row in rows:
                     row["errors"][agent] = str(exc)
-                if operation:
-                    operation.agent_status[agent] = "failed"
+                operation.agent_status[agent] = "failed"
             finally:
                 record["agent_seconds"][agent] = perf_counter() - started
-                if operation:
-                    operation.completed += 1
+                operation.completed += 1
                 save()
 
         evaluation_started = perf_counter()
@@ -161,18 +169,16 @@ async def grow_candidate_pool(engine, *, session_id: str, tree_id: str, node_id:
         evaluations = [NodeEvaluations.model_validate(r["evaluations"]) for r in chosen]
         updated, ids = store.add_children(session_id=session_id, tree_id=tree_id, parent_id=node_id,
                                          child_nodes=children, evaluations=evaluations,
-                                         node_ids=operation.node_ids if operation else None)
+                                         node_ids=operation.node_ids)
         if updated is None:
             raise ValueError("Tree not found")
         record.update(status="committed", selected_node_ids=ids, selected_evaluations=3 * len(active))
-        if operation:
-            operation.status = "complete"
+        operation.status = "complete"
         return BonsaiGrowResult(created_node_ids=ids, child_nodes=children, status=GeneratorStatus.success)
     except BaseException as exc:
         record.update(status="failed", error=str(exc) or type(exc).__name__)
-        if operation:
-            operation.status = "failed"
-            operation.error = "Growth was interrupted. Please retry Grow." if isinstance(exc, asyncio.CancelledError) else str(exc)
+        operation.status = "failed"
+        operation.error = "Growth was interrupted. Please retry Grow." if isinstance(exc, asyncio.CancelledError) else str(exc)
         raise
     finally:
         save()

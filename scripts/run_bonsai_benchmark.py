@@ -24,11 +24,15 @@ DEFAULT_SEED_PATH = REPO_ROOT / "benchmarks" / "bonsai_seeds.json"
 DEFAULT_RESULTS_DIR = REPO_ROOT / "benchmarks" / "results"
 DEFAULT_POLICIES = ("breadth_first", "tension_first", "consensus_first")
 TERMINAL_STATUSES = {"complete", "failed"}
-BENCHMARK_SCHEMA_VERSION = "5"
+BENCHMARK_SCHEMA_VERSION = "6"
 POLICY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 
 FINGERPRINT_PATHS = {
     "principle_catalogue_sha256": REPO_ROOT / "gateway_service/app/worldview/npc_principles.json",
+    "pool_profiles_sha256": REPO_ROOT / "gateway_service/app/worldview/cultivator_profiles.json",
+    "candidate_pool_sha256": REPO_ROOT / "gateway_service/app/worldview/candidate_pool.py",
+    "pool_growth_sha256": REPO_ROOT / "gateway_service/app/worldview/cultivator_pool.py",
+    "batch_evaluation_sha256": REPO_ROOT / "gateway_service/app/worldview/batch_evaluation.py",
     "principle_prompt_sha256": REPO_ROOT / "gateway_service/app/worldview/principle_prompt.py",
     "principle_scoring_sha256": REPO_ROOT / "gateway_service/app/worldview/principle_scoring.py",
     "prompt_sha256": REPO_ROOT
@@ -289,7 +293,7 @@ def build_run_plan(
 
 def estimate_maximum_calls(plan: Sequence[dict[str, Any]]) -> dict[str, int]:
     generator_calls = sum(case["node_budget"] // 3 for case in plan)
-    evaluator_calls = generator_calls * 6
+    evaluator_calls = generator_calls * 2
     return {
         "experiment_count": len(plan),
         "maximum_generator_calls": generator_calls,

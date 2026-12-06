@@ -4,10 +4,7 @@ This trial predates the current Cultivator profiles and batch evaluator. Its
 configuration and commands are retained for historical reference, not as the
 current validation workflow. See [persona validation](persona_validation.md).
 
-This is an isolated experiment, not a production rollout. Production generation,
-personas, evaluation, pruning, API contracts, and UI are unchanged. Do not rebuild
-the gateway or inference service just to run this script against an already running
-inference service. No new model or infrastructure dependency is introduced.
+The trial runs against the inference service independently of the Bonsai tree.
 
 ## Persona contract
 
@@ -57,7 +54,7 @@ Calls are sequential for bounded diagnostics; request-time sums are not comparab
 to the current parallel production wall time. Fewer requests do not prove lower
 cost or latency. No provider token-cost estimate is claimed by this runner.
 
-## Exact workflow
+## Reproducing the trial
 
 From the repository root, enter the gateway environment:
 
@@ -86,9 +83,9 @@ schema error. Outputs are never overwritten; use a new filename if one exists.
 The inference URL defaults to `http://localhost:8002`; `INFERENCE_SERVICE_URL` and
 `WORLDVIEW_HTTP_TIMEOUT_SECONDS` can override connection settings.
 
-3. Review `summary` AND each judgment's reason. Share the saved result for review.
-Do not automatically run confirmation. The script's `review_reasons_before_confirmation`
-is only a numeric precheck, not an acceptance verdict. Require:
+3. Compare the summary with the individual reasons. The report’s
+`review_reasons_before_confirmation` flag checks numerical results only.
+The qualitative criteria are:
 - Clear description/endorsement and influence/denial errors absent on the original cases.
 - Opposition, shared agreement, neutrality, and casual-language controls correct.
 - Trade-off disagreement explained by genuine different priorities, not invented claims.
@@ -100,18 +97,14 @@ The apprenticeship case is explicitly advisory because disagreement is philosoph
 debatable. Its expected outcomes are still reported, not silently changed or dropped.
 No target rate of disagreement, pruning, or minority shared-support is imposed.
 
-4. Only after a passing first run AND manual approval, repeat unchanged once:
+4. For a passing first run, use `--review-approved` to confirm that the reasons
+meet those criteria and repeat the comparison on the same requests:
 
 ```bash
 poetry run python ../scripts/run_paired_evaluator_trial.py --run --confirm-from ../benchmarks/results/persona-paired-trial-1.json --review-approved --output ../benchmarks/results/persona-paired-trial-confirmation.json
 ```
 
 Confirmation reuses saved requests and rejects changed runtime, code, contract, or
-indexes. It cannot be chained from another confirmation. Stop after this repeat:
-at most 72 calls across the two passes. A failed first pass gets no repeat or tuning
-within this PR. Do not reinterpret failure as permission to rewrite the fixed cases.
-
-5. If the quality improvement repeats, approve PR 2 production integration, followed
-by PR 3 UI framing and generation validation. If not, retain current production and
-record no-go. A small selected fixture set does not establish general accuracy,
-tree diversity, or historical truth. No automatic rollout is performed.
+indexes. A confirmation cannot itself be repeated. The two passes use at most
+72 calls. Results describe these fixed cases, not general evaluator accuracy,
+tree diversity, or historical truth.

@@ -1,338 +1,116 @@
 # Project Bonsai
 
-Project Bonsai, formerly Worldview Lab, is a local-first MVP for a visual Tree of Thoughts experiment. The user acts as a Cultivator: they plant a seed thesis, grow selected nodes into child branches, and apply two historical worldview evaluators to prune the tree.
+**What changes when two worldviews start from the same idea?**
 
-The project builds on the **Nebius NPC Factory template (GPLv3)** and keeps the useful local infrastructure: FastAPI gateway, model-facing inference service, Docker Compose workflow, curated source packs, and deterministic BM25 retrieval.
+Project Bonsai turns a seed idea into a tree of arguments. Two historically inspired characters, Cambridge and Heidelberg, read the same theses through different priorities. Switch between their views to see which lines of thought each keeps open.
 
-## Core Idea
+## How Two Worldviews Shape a Branch
 
-- **Bonsai Engine**: state-machine orchestration for a node-based Tree of Thoughts.
-- **Cultivator Loop**: the user chooses one visible node and manually triggers `Grow`.
-- **Cultivator Candidate Pool**: Grow prepares six candidates, evaluates them, and selects one developing, one challenging, and one boundary argument. The three children stay pending until Apply Worldviews; their evaluations are reused. Automated experiments retain the existing three-child eager-evaluation flow.
-- **Worldview Pruning**: Cambridge and Heidelberg each return a structured stance and explanation, and the UI reveals survivors or stumps only when the user clicks `Apply Worldviews`.
-- **Worldview Lenses**: non-destructive toggles hide rejected nodes with cascading descendant visibility.
-- **Worldview Map**: each revealed thesis with both scores is plotted by Cambridge alignment (horizontal) and Heidelberg alignment (vertical). The diagonal marks equal scores; diamonds mark different keep/prune decisions. Select a point to read both explanations in the Inspector.
-- **Policy Experiments**: Breadth, Tension, Consensus, and Greedy Tension can grow separate trees under the same node budget.
-- **Reproducible Benchmark**: fixed seeds, repeated runs, raw traces, aggregate metrics, and configuration fingerprints support controlled policy comparisons.
-- **Competing Arguments**: each growth develops supporting, challenging, and qualifying positions, guided by shared NPC worldview profiles.
-- **Parent-Aware Branch Novelty**: each node is compared with both its parent and its closest sibling, making repeated branches measurable.
+In a tree about work as a moral virtue, one branch made this argument:
 
-This is not a chatbot. Product state must flow through Bonsai nodes and edges, not linear message history.
+> In times of scarcity or external threat, a culture may justifiably elevate productive labor as a moral imperative, making ambition serve collective endurance. In such cases, the devaluation of quieter contributions reflects a temporary prioritization, not a permanent dismissal.
 
-For checks against reviewed reference labels using the current Cultivator profiles,
-see [Persona validation](docs/persona_validation.md). One runner handles both
-single-NPC datasets and shared trade-offs. Saved benchmark reports remain local
-and unchanged.
+**Cambridge · Undecided**
 
-The [NPC principle study](docs/npc_principles_study.md) ranks 30 candidate
-principles and selects [eight weighted principles per NPC](docs/npc_principle_weights.md).
-Evaluators now return compact principle ratings alongside their overall stance
-in the same request. The backend stores `worldview_alignment` as
-`0.5 + (supported_weight - opposed_weight) / 2`, plus `principle_coverage` and
-the `principle_annotation` containing eight ratings and explicit redundancy groups.
-Individual principle ratings do not require quotes or evidence references.
-Ratings use an ID-to-number map, for example `"readings": {"P01": 1, "P02": 0, ...}`:
-`1` supports, `0` not addressed, `-1` opposes. All eight IDs are required.
-NPC explanations are requested as one sentence of at most 25 words.
-Each NPC batch shares the parent and unique source snippets once, with candidate-specific
-snippet references and retrieval scores. Responses request compact JSON and the shortest
-decisive stance quote (ideally 8-15 words); the existing 40-word validation limit remains.
-The overall stance still has its existing quote check. Explicitly redundant ratings count
-once; no addressed principles means no alignment score. Stance still controls
-pruning: only `oppose` prunes. The Inspector shows stance separately from weighted
-worldview alignment. Policies use the stored alignment scores without more model calls:
+> The claim treats devaluation of quieter contributions as a justified temporary priority during crises, but I need to know whether this prioritization still respects reasoned inquiry and common standards.
 
-- Tension and Greedy Tension: `0.60 * abs(Cambridge - Heidelberg) + 0.25 * novelty + 0.15 * resonance`.
-- Consensus: `0.60 * min(Cambridge, Heidelberg) + 0.25 * novelty + 0.15 * resonance`.
-- Breadth: shallowest eligible node, then tree order; no numeric priority.
+**Heidelberg · Oppose**
 
-Automatic policies still expand only unexpanded Master survivors. Missing alignment
-from either NPC leaves priority unscored: scored branches rank first, then unscored
-branches follow depth and tree order. Greedy Tension stays within its active parent's
-children. Numeric ties use depth then tree order (tree order within Greedy siblings).
-Tree tension statistics use the same 0-1 alignment gap, excluding missing pairs.
-Experiment priorities and their formula inputs are captured when ranked; the Inspector
-labels selected snapshots "Priority when selected" instead of recalculating history.
+> Elevating productive labor as a moral imperative justifies devaluing quieter, meaningful contributions, which undermines independent judgment and cultural depth.
 
-Rebuild the gateway and start a new tree after this response-schema change.
-There is no migration for old evaluations. The formula, catalogue, and annotation
-instructions are shared by live evaluation and the offline trial.
+![Consensus First tree with the selected branch outlined and its thesis and both NPC decisions visible in the Inspector](bonsai-consensus-example-cropped.png)
 
-The [bounded principle evaluator trial](docs/npc_principles_study.md#bounded-evaluator-trial)
-is offline by default. `--run` makes at most 24 calls and saves annotation
-comparisons, scores, and timing under `benchmarks/results/`.
+*Cambridge left the question open; Heidelberg opposed it. Consensus First expands only branches kept by both, so this branch was not eligible for further growth.*
 
-### Testing Candidate-Pool Growth
+**An evaluator’s judgment changes which arguments get explored next.**
 
-Rebuild the gateway from the repository root:
+## Explore Bonsai
 
-```bash
-docker compose -f docker-compose.minimal.yaml up -d --build gateway_service
-```
+- **Cultivate:** choose a branch yourself. You could grow the branch above to explore what standards might satisfy Cambridge, even though Heidelberg has stopped following it.
+- **Experiment:** let a search policy choose among branches both characters kept. Follow the growth sequence to see why a branch was selected, then open the Worldview map to compare the characters’ judgments.
 
-In Cultivate, start a new tree. Grow returns immediately with a background operation.
-Three loading branches show generation and evaluation progress while the existing
-tree stays visible. Edges animate during preparation and become solid when the
-selected children appear. Node colors stay neutral until Apply Worldviews.
-The viewer fits once when the loading branches appear;
-after that, your zoom and pan are preserved through completion, failure, and Apply
-Worldviews. Fit Entire Tree remains available when you need it.
-Click Apply Worldviews to reveal decisions, then grow a kept leaf for two or
-three levels. Compare the Cambridge and Heidelberg lenses. Experiment mode and
-its search policies are unchanged; its older profiles are not directly comparable
-with the new Cultivator profiles yet.
+### Choose a Search Policy
 
-Each successful expansion uses one generation plus two concurrent NPC batch
-requests (three calls total, or two when only one NPC follows the parent). Each NPC
-judges all six candidates independently, with per-candidate context and quote checks.
-The batch output budget is 4,000 tokens for six short judgments. There are no automatic retries
-for this flow. Failed preparation leaves the branch unexpanded and retryable;
-retrying starts a new paid attempt. Repeated requests while a batch is running reuse
-that operation. Progress shows which NPC is evaluating or complete, not simulated
-per-candidate progress. A malformed batch leaves the tree unchanged and retryable.
-LLM call metrics include discarded candidates
-and failed attempts. Disagreement and pruning metrics describe visible nodes only.
+In Experiment mode, the policy picks which branch to grow next. All four policies consider only branches that both characters kept and that haven’t grown children yet. They differ in where they look and what they favor.
 
-The full pool, evaluations, selection, selected-node mapping, and generation/evaluation
-durations (`generation_seconds`, `evaluation_seconds`, and per-NPC `agent_seconds`) are retained in
-`candidate_pool_runs` on the tree GET response for development review. These records
-are in-memory like the rest of the tree and disappear when the gateway restarts.
-Cultivator uses the validated profiles in
-`gateway_service/app/worldview/cultivator_profiles.json` and the existing BM25
-retrieval/evaluation pipeline. Evaluations can receive retrieved historical context;
-role labels are not sent to evaluators.
+| Policy | How it chooses the next branch |
+| --- | --- |
+| **Breadth First** | Starts with branches closest to the seed. It explores across the tree before going deeper. |
+| **Tension First** | At each step, considers every unexpanded branch in the entire tree that both characters kept. It favors branches with a larger gap between the two alignment scores. |
+| **Consensus First** | At each step, considers every unexpanded branch in the entire tree that both characters kept. It favors branches where both alignment scores are high. The policy uses the lower of the two scores, so a high score from one character can’t make up for a low score from the other. |
+| **Greedy Tension** | Uses the same ranking as Tension First, but looks only at children of the branch it just grew. If none can grow, it stops rather than returning to a sibling. |
 
-## Components
+For the three alignment-based policies, branch novelty and corpus resonance also contribute to the ranking. See the [policy reference](docs/bonsai_experiments.md#current-policies) for details.
 
-- **gateway_service**
-  FastAPI app for sessions, Bonsai tree state, grow/evaluation orchestration, retrieval, flavor reads, auth, metrics, and middleware.
-- **inference_service**
-  FastAPI service that forwards structured model requests to OpenAI or Nebius-compatible APIs.
-- **frontend**
-  Next.js UI using React Flow and dagre for a visual DAG.
-- **packs/**
-  Curated Cambridge and Heidelberg source packs with prebuilt BM25 chunk indexes.
-- **postgres + redis**
-  Included in the local stack. Bonsai tree state is currently in-memory for the MVP.
+[Run locally with your own seed](#quickstart).
 
-## API
+## Quickstart
 
-Public MVP endpoints:
+You’ll need Docker with Compose, Node.js 22 with npm, and an API key from a supported model provider. Run the following from the repository root.
 
-- `GET /health`
-- `GET /packs`
-- `POST /sessions`
-- `GET /sessions/{session_id}/artifacts`
-- `POST /sessions/{session_id}/bonsai/trees`
-- `GET /sessions/{session_id}/bonsai/trees/{tree_id}`
-- `POST /sessions/{session_id}/bonsai/trees/{tree_id}/nodes/{node_id}/grow`
-- `GET /sessions/{session_id}/bonsai/trees/{tree_id}/analysis`
-- `GET /sessions/{session_id}/bonsai/trees/{tree_id}/analysis/suggestion`
-- `POST /sessions/{session_id}/bonsai/experiments`
-- `GET /sessions/{session_id}/bonsai/experiments/{experiment_id}`
-- `POST /sessions/{session_id}/bonsai/trees/{tree_id}/nodes/{node_id}/flavor`
-
-Create a tree:
-
-```json
-{
-  "seed_thesis": "A society reveals itself through how it educates citizens."
-}
-```
-
-Agent evaluations are stored as permanent node data. The model returns only
-`stance`, `candidate_basis`, and `reason`; the backend derives the other fields:
-
-```json
-{
-  "agent_id": "cambridge",
-  "decision": "keep",
-  "stance": "undecided",
-  "candidate_basis": "",
-  "grounding_corrected": false,
-  "alignment_score": 0,
-  "corpus_resonance": 0,
-  "reason": "This claim does not establish a position on intellectual inquiry."
-}
-```
-
-Support maps to +1, undecided to 0, and opposition to -1. Only opposition prunes.
-A kept branch is not necessarily endorsed. `skipped` is assigned only by the
-backend after an upstream rejection; it has no stance, alignment, or resonance.
-The backend verifies that a definite stance quotes the candidate, and converts
-missing or mismatched quotes to undecided with `grounding_corrected=true`.
-This checks attribution, not philosophical correctness.
-
-Cultivator Grow returns HTTP 202 with the tree and a `growth_operation`:
-
-```json
-{
-  "growth_operation": {
-    "operation_id": "...",
-    "parent_id": "node_parent",
-    "node_ids": ["node_a", "node_b", "node_c"],
-    "status": "generating",
-    "completed": 0,
-    "total": 2,
-    "agent_status": {},
-    "error": null
-  }
-}
-```
-
-Poll the tree GET endpoint for `generating`, `evaluating`, `complete`, or `failed`.
-The reserved node IDs become real nodes only on success. Failed operations include
-an error and leave the existing tree intact. No additional worker or queue service
-is required; operations share the gateway's existing in-memory lifetime. A gateway
-restart loses both the tree and its operation. Automated experiments retain their
-existing generator status and anachronism handling.
-
-## Retrieval
-
-Retrieval goes through `RetrievalStore`; the current implementation is deterministic BM25 using `rank_bm25` over prebuilt chunk caches:
-
-- `packs/cambridge_1820_1914/index/chunks.json`
-- `packs/heidelberg_1840_1914/index/chunks.json`
-
-BM25 retrieves context using generated keywords, then selects relevant snippets.
-The existing pipeline is unchanged. Empty retrieval is acceptable. A loosely
-related passage must never be treated as proof, and absence of evidence is not opposition.
-
-Stable NPC profiles in `bonsai_prompts.py` guide both generation and evaluation.
-They are interpretive characters informed by the curated Cambridge examination
-and Heidelberg student-freedom artifacts, not representatives of every historical thinker.
-Retrieved text supports specific details; it does not redefine these commitments.
-When a judgment depends on an unresolved factual claim, the evaluator is instructed
-to remain undecided. Analytical arguments do not need a matching historical example.
-
-The Generator receives the original seed and immediate parent. Each success returns
-one `supports`, one `challenges`, and one `qualifies` child, with plain text,
-a distinct `new_contribution`, and keywords. It must not invent facts, assign
-branches to NPCs, or target a pruning rate. Modern topics use explicit historical
-analogies when possible. There is no mandatory mechanism/consequence classification.
-
-Branch Novelty combines two deterministic lexical measurements:
-
-```text
-Branch Novelty = sqrt(Parent Divergence x Sibling Divergence)
-```
-
-Parent Divergence measures difference from the immediate parent. Sibling Divergence measures difference from the most similar sibling. The tree analysis also reports average and minimum parent-child divergence as lexical diagnostics. Different words do not prove different reasoning.
-
-## Local Run
-
-1. Create a local env file:
-
-```bash
+```sh
 cp .env.example .env
+cp frontend/.env.example frontend/.env.local
 ```
 
-1. Set required values in `.env`:
+1. In `.env`, replace `ADMIN_KEY` with a local key. For the default OpenAI setup, set `OPENAI_API_KEY` and keep `MODEL_NAME=gpt-4o-mini`. To use another provider, set `CLIENT_NAME` and the matching key below, plus a model ID available from that provider.
+2. In `frontend/.env.local`, set `NEXT_PUBLIC_ADMIN_KEY` to the same local `ADMIN_KEY`. Leave `NEXT_PUBLIC_GATEWAY_URL` as `http://localhost:8001`.
 
-- `ADMIN_KEY`
-- `OPENAI_API_KEY`, or a provider-specific key for Nebius (`CLIENT_NAME=nebius`, `NEBIUS_API_KEY`) or DeepInfra
-- optional `MODEL_NAME`
+| Provider | `CLIENT_NAME` | API key variable |
+| --- | --- | --- |
+| OpenAI | `openai` | `OPENAI_API_KEY` |
+| Nebius Token Factory | `nebius` | `NEBIUS_API_KEY` |
+| DeepInfra | `deepinfra` | `DEEPINFRA_API_KEY` |
+| OpenRouter | `openrouter` | `OPENROUTER_API_KEY` |
 
-For DeepInfra, set these values in the repository-root `.env`. Generation and evaluation use the same model:
+Keep both env files out of git. The frontend admin key is visible to the browser: use this setup locally and keep model provider keys in the root `.env` only.
 
-```dotenv
-CLIENT_NAME=deepinfra
-DEEPINFRA_API_KEY=your-deepinfra-api-key
-MODEL_NAME=Qwen/Qwen3-235B-A22B-Instruct-2507
-LLM_REASONING_EFFORT=
+Start the backend and confirm the gateway responds:
+
+```sh
+docker compose -f docker-compose.minimal.yaml up -d --build
+curl -fsS http://localhost:8001/health
 ```
 
-Apply the settings with `docker compose -f docker-compose.minimal.yaml up -d --build inference_service`.
-Check the configured provider and model with `curl -fsS http://localhost:8002/metadata`.
+If the health check fails just after startup, wait a moment and retry. If it still fails, run `docker compose -f docker-compose.minimal.yaml logs --tail=80 gateway_service inference_service`. To confirm the active model, check `curl -fsS http://localhost:8002/metadata`.
 
-1. Rebuild retrieval indexes:
+Start the frontend:
 
-```bash
-python3 scripts/rebuild_indexes.py
-```
-
-1. Start the minimal stack:
-
-```bash
-docker compose --env-file .env -f docker-compose.minimal.yaml up -d --build
-```
-
-1. Verify services:
-
-```bash
-docker compose --env-file .env -f docker-compose.minimal.yaml ps
-```
-
-1. Run the frontend:
-
-```bash
+```sh
 cd frontend
-cp .env.example .env.local
-npm install
+npm ci
 npm run dev
 ```
 
-## Smoke Test
+Open [localhost:3000](http://localhost:3000). In **Cultivate**, plant a custom seed such as “Working hard should pay off.” Select the seed and click **Grow**. When the three children are ready, click **Apply Worldviews** and select a child to read both decisions. Grow uses the configured model and can incur charges.
 
-See `docs/demo.md` or run:
+## How Bonsai Works
 
-```bash
-scripts/demo_worldview_lab.sh
-```
+Each time a branch grows, Bonsai generates and evaluates six possible next arguments in the background. It selects three to show: one that develops the parent’s idea, one that challenges it, and one that explores when it holds or breaks down. Only those three become nodes in the tree and count toward its disagreement rate.
 
-The script creates a session, plants a Bonsai seed thesis, grows the root node, and polls the tree until eager evaluation resolves.
+Two judgments about each thesis serve different purposes:
 
-## Reproducible Benchmarks
+- **Stance determines pruning.** Each character decides separately whether to keep exploring a branch. **Support** and **Undecided** keep it open for that character; **Oppose** closes it for that character. In Cultivate, you can still grow the branch if the other character kept it. Experiment grows only branches both kept.
+- **Alignment helps guide search.** Each character’s score reflects how the thesis relates to their [weighted principles](docs/npc_principle_weights.md). Among eligible branches, Tension favors a larger gap between the two scores; Consensus favors stronger alignment with both.
 
-Inspect the benchmark matrix and maximum LLM-call count without contacting the gateway:
+**Worldview map**
 
-```bash
-python3 scripts/run_bonsai_benchmark.py --dry-run
-```
+Each data point represents a thesis. Its position shows alignment with Cambridge’s principles (horizontal axis) and Heidelberg’s principles (vertical axis). And the shape shows what they decided: a **circle** means both kept the branch or both pruned it; a **diamond** means one kept it and the other pruned it.
 
-Run a small API smoke benchmark:
+Two scores can be close because they summarize alignment across several principles. The keep/prune decision is a separate judgment about the thesis as a whole, not a cutoff on the score.
 
-```bash
-python3 scripts/run_bonsai_benchmark.py \
-  --seed-id education_judgment \
-  --policies tension_first \
-  --node-budget 3 \
-  --repeats 1 \
-  --run-label smoke \
-  --yes
-```
+The source packs in `packs/` provide historical context through BM25 retrieval. Indexes are included, so nothing needs rebuilding for a first run. After changing sources, install the gateway dependencies with `poetry install` in `gateway_service/`, then run `poetry run python ../scripts/rebuild_indexes.py` there and restart the gateway. Tree and session state live in memory and reset when the gateway restarts.
 
-Generated results are written under ignored `benchmarks/results/`. See [docs/bonsai_experiments.md](docs/bonsai_experiments.md) for the full baseline protocol, policy semantics, output fields, and cost warning.
+## Evaluate and Reproduce
 
-After validating the original baseline, compare global and single-lineage tension search under matched conditions:
+- [Reproducible experiments](docs/bonsai_experiments.md): compare policies, run evaluator calibration, and interpret the results.
+- [Persona validation](docs/persona_validation.md): evaluate NPC judgments against reviewed examples.
+- [Local smoke test](docs/local-smoke-test.md): verify the asynchronous Grow API or check the UI manually.
+- [Gateway API reference](http://localhost:8001/docs): inspect the OpenAPI schema while the backend is running.
+- [Frontend development](frontend/README.md): run frontend tests, type checks, and builds.
 
-```bash
-python3 scripts/run_bonsai_benchmark.py \
-  --policies tension_first greedy_tension \
-  --node-budget 12 \
-  --repeats 3 \
-  --run-label tension-comparison \
-  --yes
-```
-
-## Validation
-
-```bash
-python3 scripts/rebuild_indexes.py
-python3 scripts/run_bonsai_benchmark.py --dry-run
-cd gateway_service && poetry run python -m unittest discover -s tests
-cd frontend && npm run typecheck && npm run lint
-```
-
-## Limitations
-
-- Bonsai state is in-memory and resets on gateway restart.
-- Generation and evaluation depend on the configured inference provider.
-- React Flow visualization is an MVP DAG view, not a full experiment analytics dashboard.
-- Flavor text is manually triggered from the inspector and never blocks grow/evaluation.
+For the gateway unit tests, run `poetry run python -m unittest discover -s tests` from `gateway_service/`. A benchmark dry run (`python3 scripts/run_bonsai_benchmark.py --dry-run` from the root) prints the plan and call budget without contacting the model.
 
 ## Attribution & License
 
-This project is built on top of the Nebius NPC Factory template and remains under GPLv3.
-
-- License: see [LICENSE](LICENSE)
+Project Bonsai was built on the Nebius NPC Factory template. Bonsai adds the branching engine, Cultivator workflow, policy experiments, and Worldview map. The project remains licensed under [GPLv3](LICENSE).

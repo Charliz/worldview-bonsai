@@ -23,17 +23,17 @@ export function suggestionStatus({
     return "Apply worldviews to continue";
   }
   if (isLoading) {
-    return `${policyName} is ranking the Master frontier`;
+    return `${policyName} is ranking eligible branches`;
   }
   if (!suggestion) {
     return `${policyName} suggestion unavailable`;
   }
   if (!suggestion.node_id) {
-    return `${policyName} · no unexpanded Master survivor available`;
+    return `${policyName} · no unexpanded branch kept by both`;
   }
   const branchCount = suggestion.frontier_size;
   const branchLabel = branchCount === 1 ? "branch" : "branches";
-  const summary = `${searchPolicyName(suggestion.policy)} suggestion · ${branchCount} available Master ${branchLabel}`;
+  const summary = `${searchPolicyName(suggestion.policy)} suggestion · ${branchCount} eligible ${branchLabel} kept by both`;
   const priorityScore = suggestion.priority_score;
   if (priorityScore === null) {
     return summary;

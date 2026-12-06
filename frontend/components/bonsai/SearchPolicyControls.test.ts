@@ -26,8 +26,8 @@ describe("Cultivator search policy status", () => {
       priority_score: null,
       components: null,
       ranked_candidates: [],
-      reason: "No unexpanded Master Bonsai branches are available.",
-    })).toBe("Tension First · no unexpanded Master survivor available");
+      reason: "No unexpanded branches kept by both characters are available.",
+    })).toBe("Tension First · no unexpanded branch kept by both");
   });
 
   it("names the policy, frontier size, and policy score", () => {
@@ -40,7 +40,7 @@ describe("Cultivator search policy status", () => {
       components: null,
       ranked_candidates: [],
       reason: "Highest policy score.",
-    })).toBe("Tension First suggestion · 3 available Master branches · priority 0.420");
+    })).toBe("Tension First suggestion · 3 eligible branches kept by both · priority 0.420");
   });
 
   it("explains when creation order resolves an equal top score", () => {

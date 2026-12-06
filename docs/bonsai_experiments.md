@@ -4,20 +4,22 @@ The Bonsai benchmark runs the same fixed seed theses through multiple search pol
 
 The benchmark uses the existing experiment API. It does not contain a second generator, evaluator, retrieval pipeline, or policy implementation.
 
-Benchmark output schema version 5 records the complete ranked candidate set at every growth step and the policy's next choice after budget exhaustion. This makes a policy decision auditable: the trace shows actual expansions, while `next_choice` shows where the policy would go next without growing another node.
+Benchmark version 6 uses the shared six-candidate growth pipeline. The trace records the ranked eligible parents at every step; `next_choice` shows where the policy would go after budget exhaustion without growing another node. Start a new benchmark rather than resuming an older run.
 
 ## Current Policies
 
+`master_survivor` means both characters kept the node. Each may support it or remain undecided. After the seed, only unexpanded branches kept by both are eligible for automatic growth.
+
 | Policy | Selection behavior | What remains eligible |
 | --- | --- | --- |
-| `breadth_first` | Selects the shallowest unexpanded Master survivor. | Other survivors at that depth, followed by deeper survivors. |
-| `tension_first` | Re-ranks the complete Master frontier after every expansion using tension, Branch Novelty, and corpus resonance. | Every lower-ranked unexpanded Master survivor. |
-| `consensus_first` | Re-ranks the complete Master frontier using balanced support, Branch Novelty, and corpus resonance. | Every lower-ranked unexpanded Master survivor. |
-| `greedy_tension` | Selects the highest-priority Master child of the branch chosen in the previous step. | Only surviving children in that one lineage. |
+| `breadth_first` | Selects the shallowest unexpanded branch kept by both. | Other survivors at that depth, followed by deeper survivors. |
+| `tension_first` | Re-ranks the full set of eligible branches after every expansion using the alignment gap, branch novelty, and corpus resonance. | Every lower-ranked unexpanded branch kept by both. |
+| `consensus_first` | Re-ranks the full set of eligible branches using the lower of the two alignment scores, branch novelty, and corpus resonance. | Every lower-ranked unexpanded branch kept by both. |
+| `greedy_tension` | Uses the same ranking as Tension First, but considers only children of the branch it just grew. | Only children kept by both characters. If none are eligible, it stops, even if other branches elsewhere in the tree could still grow. |
 
 Tension First and Consensus First are **best-first frontier searches**. They select one node per growth step, but do not discard its siblings. A lower-ranked sibling may be expanded later if it becomes the highest-ranked available candidate while budget remains.
 
-Greedy Tension is a **single-lineage search**. It uses the same priority formula as Tension First, but after choosing a node it considers only that node's Master-surviving children. It never returns to siblings. If the chosen lineage dies, the experiment stops with `lineage_exhausted`, even when other Master branches remain elsewhere in the tree.
+Greedy Tension is a **single-lineage search**. It uses the same priority formula as Tension First, but after choosing a node it considers only that node's children kept by both characters. It never returns to siblings. If the chosen lineage dies, the experiment stops with `lineage_exhausted`, even when other eligible branches remain elsewhere in the tree.
 
 Greedy Tension remains outside the original three-policy baseline so that baseline stays reproducible. Include it explicitly when recording a new comparison.
 
@@ -53,7 +55,7 @@ From `gateway_service/`:
 poetry run python ../scripts/run_evaluator_calibration.py --output ../benchmarks/results/worldview-calibration.json
 ```
 
-This makes 19 model calls and saves judgments for manual review. Use a new output
+This makes one evaluator request per case and saves judgments for manual review. Use a new output
 filename for each comparison. Inspect reasons and quoted bases as well as verdicts.
 Support is +1, undecided 0, opposition -1. Only opposition prunes; undecided is
 eligible, not endorsed. A missing or mismatched definite quote is corrected to
@@ -92,10 +94,11 @@ docker compose --env-file .env -f docker-compose.minimal.yaml up -d --build --no
 Restart the frontend after frontend changes. When changing the API contract, create
 a new tree and benchmark run; this pre-release MVP does not migrate older contracts.
 
-One expansion still uses one Generator call and up to six parallel evaluation
-calls. All agents opposing all children ends the direction naturally. Descendants
-remain pruned for that NPC, preserving connected trees; automated policies still
-consider only shared survivors. There is no pruning quota.
+In both modes an expansion generates six candidates in one call, evaluates them
+with one batch request per active NPC, and publishes three children. Only the
+published children count toward the node budget. An NPC that
+pruned a branch skips its descendants; automated policies consider only branches
+kept by both. There is no pruning quota.
 
 ## Bounded MVP Acceptance
 
@@ -114,9 +117,7 @@ Check zoom, selection, Apply Worldviews, and the expanded viewer without state l
 Record pruning, disagreement, shared survival, depth, stop reasons, and latency/call
 counts as observations, not quotas. A debatable interpretation alone is not a launch
 blocker; broken contracts, state loss, or repeated invented claims need attention.
-If this bounded review is satisfactory, seek feedback from a few external users
-before another model or prompt experiment. Live checks incur model calls and are
-separate from local tests.
+Live checks incur model calls and are separate from local tests.
 
 ## Fixed Inputs
 
@@ -147,9 +148,9 @@ The runner reads `ADMIN_KEY` and `MODEL_NAME` from the environment or the repo-r
 python3 scripts/run_bonsai_benchmark.py --dry-run
 ```
 
-Dry-run mode makes no HTTP or LLM calls. It prints the number of experiments and the maximum generator, evaluator, and total LLM calls. Runs can finish early when no eligible frontier remains. Master-only experiments grow parents both agents kept, so upstream-skipped calls are normally zero; that optimization applies to single-worldview cultivation.
+Dry-run mode makes no HTTP or LLM calls. It prints the number of experiments and the maximum generator, evaluator, and total LLM calls. Runs can finish early when no eligible frontier remains. Experiments grow parents both characters kept, so upstream-skipped calls are normally zero; that optimization applies to single-worldview cultivation.
 
-The documented full baseline with ten seeds, three policies, three repetitions, and budget 12 contains 90 experiments and can make up to 2,520 LLM calls. Check the dry-run output before approving it.
+The documented full baseline with ten seeds, three policies, three repetitions, and budget 12 contains 90 experiments and can make up to 1,080 LLM calls. Use the dry run to check the call budget before starting.
 
 ## One-Seed Smoke Run
 
@@ -245,7 +246,7 @@ python3 scripts/run_bonsai_benchmark.py \
 
 Completed experiments are skipped. An in-flight experiment is polled if the gateway still holds it; if an in-memory session was lost after a gateway restart, the unfinished case is recreated. Terminal failures remain recorded unless `--retry-failed` is supplied. Retried cases retain a compact attempt history, including the failed attempt's duration and known LLM calls. Resume is rejected when the seed selection, policies, budget, model runtime, or content fingerprints differ.
 
-In addition to tree metrics, schema version 5 reports:
+In addition to tree metrics, the benchmark reports:
 
 - duration and actual generator/evaluator call counts per experiment;
 - average selected tension and priority;
@@ -287,4 +288,4 @@ python3 scripts/run_bonsai_benchmark.py \
   --yes
 ```
 
-The raw traces show whether best-first Tension spreads expansions across siblings while Greedy Tension concentrates growth along one lineage. Maximum Master depth, tension metrics, survivor counts, stop reasons, budget utilization, and LLM calls provide the first quantitative comparison without inventing a single opaque “richness” score.
+The raw traces show whether best-first Tension spreads expansions across siblings while Greedy Tension concentrates growth along one lineage. Maximum depth reached by a branch kept by both, tension metrics, survivor counts, stop reasons, budget utilization, and LLM calls provide the first quantitative comparison without inventing a single opaque “richness” score.

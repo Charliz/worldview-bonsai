@@ -4,6 +4,9 @@ import unittest
 from unittest.mock import patch
 
 from app.worldview.bonsai_engine import BonsaiEngine
+from app.schemas.bonsai_experiment import BonsaiExperimentCreateRequest
+from app.worldview.bonsai_experiment import BonsaiExperimentRunner
+from app.worldview.bonsai_experiment_state import BonsaiExperimentStateStore
 from app.worldview.bonsai_state import BonsaiStateStore
 from app.worldview.bonsai_metrics import analyze_bonsai_tree
 from app.worldview.cultivator_pool import PROFILES
@@ -55,8 +58,28 @@ class TestCultivatorPool(unittest.IsolatedAsyncioTestCase):
             "principle_annotation": annotation(item)} for item in json.loads(user)["candidates"]]})
 
     async def grow(self, node=None):
-        return await self.engine.grow_cultivator(session_id="s", tree_id=self.tree.tree_id,
-                                                  node_id=node or self.tree.root_node_id)
+        return await self.engine.grow_pool(session_id="s", tree_id=self.tree.tree_id,
+                                           node_id=node or self.tree.root_node_id)
+
+    async def test_experiment_budget_counts_published_children_only(self):
+        runner = BonsaiExperimentRunner(experiment_store=BonsaiExperimentStateStore(),
+                                        tree_store=self.store, engine=self.engine)
+        experiment = runner.create_experiment(session_id="s", request=BonsaiExperimentCreateRequest(
+            seed_thesis="Free study matters.", policy="tension_first", node_budget=12))
+        key = dict(session_id="s", experiment_id=experiment.experiment_id)
+        await runner.run_experiment(**key)
+        result = runner.get_experiment(**key)
+        tree = self.store.get_tree(session_id="s", tree_id=experiment.tree_id)
+        self.assertEqual(result.status, "complete", result)
+        self.assertEqual(result.generated_node_count, 12)
+        self.assertEqual(len(self.calls), 12)
+        self.assertEqual(len(tree.candidate_pool_runs), 4)
+        self.assertEqual(len(result.trace), 4)
+        for step, pool in zip(result.trace, tree.candidate_pool_runs):
+            self.assertEqual(len(pool["candidates"]), 6)
+            self.assertEqual(len(step.created_node_ids), 3)
+            self.assertEqual(step.created_node_ids, pool["selected_node_ids"])
+        self.assertEqual(result.trace[-1].tree_metrics.total_llm_calls, 12)
 
     def current(self):
         return self.store.get_tree(session_id="s", tree_id=self.tree.tree_id)

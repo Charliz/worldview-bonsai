@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from app.schemas.bonsai import BonsaiEvaluationStatus, BonsaiTree
+from app.schemas.bonsai import BonsaiTree
 from app.schemas.bonsai_analysis import BonsaiSearchPolicy
 from app.schemas.bonsai_experiment import (
     BonsaiExperiment,
@@ -127,11 +127,19 @@ class BonsaiExperimentRunner:
                     status=BonsaiExperimentStatus.sprouting,
                     selection=selection,
                 )
-                grow_result = await self.engine.grow(
+                def evaluating() -> None:
+                    self.experiment_store.set_phase(
+                        session_id=session_id,
+                        experiment_id=experiment_id,
+                        status=BonsaiExperimentStatus.evaluating,
+                        selection=selection,
+                    )
+
+                grow_result = await self.engine.grow_pool(
                     session_id=session_id,
                     tree_id=experiment.tree_id,
                     node_id=selection.node_id,
-                    schedule_evaluation=False,
+                    on_evaluating=evaluating,
                 )
                 if len(grow_result.created_node_ids) != 3:
                     raise ValueError(
@@ -144,29 +152,7 @@ class BonsaiExperimentRunner:
                 if generated_node_count > experiment.node_budget:
                     raise ValueError("Experiment growth exceeded its node budget")
 
-                self.experiment_store.set_phase(
-                    session_id=session_id,
-                    experiment_id=experiment_id,
-                    status=BonsaiExperimentStatus.evaluating,
-                    selection=selection,
-                    generated_node_count=generated_node_count,
-                )
-                await self.engine.evaluate_nodes(
-                    session_id=session_id,
-                    tree_id=experiment.tree_id,
-                    node_ids=grow_result.created_node_ids,
-                )
-
                 evaluated_tree = self._require_tree(experiment)
-                if evaluated_tree.evaluation_status == BonsaiEvaluationStatus.failed:
-                    detail = (
-                        evaluated_tree.evaluation_errors[-1]
-                        if evaluated_tree.evaluation_errors
-                        else "Unknown error"
-                    )
-                    raise ValueError(f"Agent evaluation failed: {detail}")
-                if evaluated_tree.evaluation_status != BonsaiEvaluationStatus.complete:
-                    raise ValueError("Agent evaluation did not reach a complete state")
 
                 analysis = analyze_bonsai_tree(evaluated_tree)
                 nodes_by_id = {node.node_id: node for node in evaluated_tree.nodes}

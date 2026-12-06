@@ -45,7 +45,7 @@ export function TreeViewToolbar({
         </span>
         <Tooltip align="start" label={mode === "experiment"
           ? "Choose which tree to view. The policy always grows branches kept by both NPCs."
-          : "All and Master let you grow leaves kept by both NPCs. Choose a single NPC to grow leaves that NPC kept."}>
+          : "The All and Kept by both lenses let you grow leaves kept by both NPCs. Choose a single NPC to grow leaves that NPC kept."}>
           <button
             type="button"
             aria-label="Explain worldview lenses"

@@ -152,8 +152,8 @@ class TestBonsaiBenchmark(unittest.TestCase):
 
         self.assertEqual(estimate["experiment_count"], 2)
         self.assertEqual(estimate["maximum_generator_calls"], 6)
-        self.assertEqual(estimate["maximum_evaluator_calls"], 36)
-        self.assertEqual(estimate["maximum_total_llm_calls"], 42)
+        self.assertEqual(estimate["maximum_evaluator_calls"], 12)
+        self.assertEqual(estimate["maximum_total_llm_calls"], 18)
 
     def test_execution_records_complete_and_failed_runs(self) -> None:
         api = FakeBenchmarkApi()

@@ -26,7 +26,7 @@ def suggest_next_node(
     *,
     lineage_parent_id: str | None = None,
 ) -> BonsaiSearchSuggestion:
-    """Select one unexpanded Master node; Greedy requires its active parent."""
+    """Select one unexpanded node kept by both characters; Greedy requires its active parent."""
 
     root = next(
         (node for node in tree.nodes if node.node_id == tree.root_node_id), None
@@ -67,7 +67,7 @@ def suggest_next_node(
                 policy=policy,
                 node_id=None,
                 frontier_size=0,
-                reason="The active Greedy Tension lineage has no unexpanded Master-surviving child.",
+                reason="The active Greedy Tension lineage has no unexpanded child kept by both characters.",
             )
 
         ranked = _rank_by_tension(lineage_frontier)
@@ -83,7 +83,7 @@ def suggest_next_node(
                 for candidate_priority, candidate in ranked
             ],
             reason=(
-                "Selected the highest-priority Master child within the active "
+                "Selected the highest-priority child kept by both characters within the active "
                 "Greedy Tension lineage."
             ),
         )
@@ -104,7 +104,7 @@ def suggest_next_node(
             policy=policy,
             node_id=None,
             frontier_size=0,
-            reason="No unexpanded Master Bonsai branches are available.",
+            reason="No unexpanded branches kept by both characters are available.",
         )
 
     if policy == BonsaiSearchPolicy.breadth_first:
@@ -119,7 +119,7 @@ def suggest_next_node(
             ranked_candidates=[
                 _candidate_score(candidate, None) for candidate in ranked
             ],
-            reason="Selected the shallowest unexpanded Master Bonsai branch.",
+            reason="Selected the shallowest unexpanded branch kept by both characters.",
         )
 
     if policy == BonsaiSearchPolicy.tension_first:

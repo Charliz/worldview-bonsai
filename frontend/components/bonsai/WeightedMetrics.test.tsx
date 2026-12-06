@@ -43,7 +43,7 @@ describe("weighted metric presentation", () => {
     expect(html).not.toContain("Global tension");
     expect(html).toContain("Word differences between this thesis and its parent.");
     expect(html).toContain("Word differences between this thesis and its most similar sibling.");
-    expect(html).toContain("Retained by both NPCs. Each may support the thesis or remain undecided.");
+    expect(html).toContain("Yes if both characters kept the branch. Support and Undecided both count as keeping it.");
   });
 
   it("explains policy priorities while preserving formulas and node calculations", () => {

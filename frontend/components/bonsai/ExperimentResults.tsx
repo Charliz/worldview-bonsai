@@ -44,7 +44,7 @@ export function ExperimentResults({
               <th className="py-2 pr-3 font-semibold">Policy</th>
               <th className="px-3 py-2 font-semibold">Seed thesis</th>
               <th className="px-3 py-2 font-semibold">Budget</th>
-              <th className="px-3 py-2 font-semibold">Master</th>
+              <th className="px-3 py-2 font-semibold">Kept by both</th>
               <th className="px-3 py-2 font-semibold">Depth</th>
               <th className="px-3 py-2 font-semibold">Max tension</th>
               <th className="px-3 py-2 font-semibold">LLM calls</th>

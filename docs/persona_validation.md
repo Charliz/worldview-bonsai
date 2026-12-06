@@ -34,9 +34,9 @@ historical profile copies or prompt hashes in the datasets. Those snapshots rema
 as provenance. Changing a current prompt no longer breaks offline product tests.
 
 These checks evaluate one thesis at a time with no retrieval, using the current
-shared evaluator instructions. They do not measure the full six-candidate batch
-pipeline or Grow latency. Verify those with the offline product tests and a small
-Cultivator UI smoke check. Experiment mode still uses its own existing flow.
+shared evaluator instructions. Cultivate and Experiment both use the same
+six-candidate growth pipeline. These checks do not test batch selection or
+measure Grow latency. For a full expansion, use the [local smoke test](local-smoke-test.md).
 
 ## Reference Datasets
 

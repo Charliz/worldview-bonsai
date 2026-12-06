@@ -6,7 +6,6 @@ import logging
 from dataclasses import dataclass
 from collections.abc import Awaitable, Callable
 from typing import Any
-from uuid import uuid4
 
 from app.schemas.bonsai import (
     AgentEvaluation,
@@ -69,7 +68,7 @@ class BonsaiEngine:
         self._growth_tasks: dict[tuple[str, str], asyncio.Task] = {}
 
     def start_cultivator_growth(self, *, session_id: str, tree_id: str, node_id: str) -> BonsaiTree:
-        from app.worldview.cultivator_pool import growth_context
+        from app.worldview.cultivator_pool import growth_context, new_growth_operation
 
         key = (session_id, tree_id)
         tree = self.state_store.get_tree(session_id=session_id, tree_id=tree_id)
@@ -82,15 +81,12 @@ class BonsaiEngine:
         if key in self._growth_tasks or key in self._cultivator_busy:
             raise ValueError("Growth already in progress")
         _, _, active = growth_context(self, session_id=session_id, tree_id=tree_id, node_id=node_id)
-        operation = BonsaiGrowthOperation(
-            operation_id=uuid4().hex, parent_id=node_id,
-            node_ids=[f"node_{uuid4().hex}" for _ in range(3)], total=len(active),
-        )
+        operation = new_growth_operation(node_id, len(active))
         self.state_store.set_growth_operation(session_id=session_id, tree_id=tree_id, operation=operation)
 
         async def run():
             try:
-                await self.grow_cultivator(session_id=session_id, tree_id=tree_id, node_id=node_id, operation=operation)
+                await self.grow_pool(session_id=session_id, tree_id=tree_id, node_id=node_id, operation=operation)
             except (Exception, asyncio.CancelledError) as exc:
                 operation.status = "failed"
                 operation.error = str(exc) or "Growth was interrupted. Please retry Grow."
@@ -102,15 +98,17 @@ class BonsaiEngine:
         tree.growth_operation = operation.model_copy(deep=True)
         return tree
 
-    async def grow_cultivator(self, *, session_id: str, tree_id: str, node_id: str,
-                              operation: BonsaiGrowthOperation | None = None) -> BonsaiGrowResult:
+    async def grow_pool(self, *, session_id: str, tree_id: str, node_id: str,
+                        operation: BonsaiGrowthOperation | None = None,
+                        on_evaluating: Callable[[], None] | None = None) -> BonsaiGrowResult:
         from app.worldview.cultivator_pool import grow_candidate_pool
         key = (session_id, tree_id)
         if key in self._cultivator_busy:
             raise ValueError("Growth already in progress")
         self._cultivator_busy.add(key)
         try:
-            return await grow_candidate_pool(self, session_id=session_id, tree_id=tree_id, node_id=node_id, operation=operation)
+            return await grow_candidate_pool(self, session_id=session_id, tree_id=tree_id,
+                                            node_id=node_id, operation=operation, on_evaluating=on_evaluating)
         finally:
             self._cultivator_busy.discard(key)
 

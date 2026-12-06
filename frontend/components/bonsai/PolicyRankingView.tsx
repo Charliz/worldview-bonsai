@@ -152,7 +152,7 @@ function policyAnalysisNote(context: PolicyRankingContext): string | null {
       : "Priority calculated using the current policy. This node is already expanded and cannot be suggested.";
   }
   if (context.status === "not_eligible") {
-    return "Only unexpanded Master survivors are eligible for policy suggestions.";
+    return "Only unexpanded branches kept by both characters are eligible for policy suggestions.";
   }
   if (context.status === "suggested_tie") {
     return "This branch shares the highest score and was suggested using deterministic tree order.";
