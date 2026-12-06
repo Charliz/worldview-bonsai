@@ -2,10 +2,8 @@ from contextlib import asynccontextmanager
 
 from app.api import bonsai, bonsai_experiments, flavor, metrics, worldview
 from app.core.security import require_admin_key
-from app.db.database import database
 from app.middleware.auth_middleware import AuthMiddleware
 from app.middleware.logging_middleware import LoggingMiddleware
-from app.middleware.rate_limit_middleware import RateLimitMiddleware
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -13,10 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     require_admin_key()
-    await database.connect()
     yield
-    # Shutdown logic
-    await database.disconnect()
 
 
 app = FastAPI(lifespan=lifespan)
@@ -29,7 +24,6 @@ app.include_router(bonsai_experiments.router)
 app.include_router(flavor.router)
 
 # Apply middlewares
-app.add_middleware(RateLimitMiddleware)
 app.add_middleware(AuthMiddleware)
 app.add_middleware(LoggingMiddleware)
 

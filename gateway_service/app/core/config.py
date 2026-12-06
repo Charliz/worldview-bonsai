@@ -1,9 +1,6 @@
 import os
 
-DATABASE_URL = "postgresql://user:password@postgres/dbname"
 ADMIN_TOKEN = os.getenv("ADMIN_KEY")
-RATE_LIMIT = 5  # max requests per minute
-RATE_LIMIT_KEY_PREFIX = "rate_limit"
 INFERENCE_SERVICE_URL = os.getenv("INFERENCE_SERVICE_URL")
 WORLDVIEW_MODEL = os.getenv("WORLDVIEW_MODEL", "gpt-4o-mini")
 WORLDVIEW_HTTP_TIMEOUT_SECONDS = float(os.getenv("WORLDVIEW_HTTP_TIMEOUT_SECONDS", "60"))

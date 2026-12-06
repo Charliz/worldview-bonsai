@@ -76,6 +76,8 @@ curl -fsS http://localhost:8001/health
 
 If the health check fails just after startup, wait a moment and retry. If it still fails, run `docker compose -f docker-compose.minimal.yaml logs --tail=80 gateway_service inference_service`. To confirm the active model, check `curl -fsS http://localhost:8002/metadata`.
 
+Upgrading an older Bonsai install? The gateway and inference service no longer need Redis or PostgreSQL. After saving any active trees you want to keep, add `--remove-orphans` to the startup command to remove containers left over from the old setup. No volumes need to be deleted.
+
 Start the frontend:
 
 ```sh

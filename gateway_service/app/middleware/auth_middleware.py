@@ -38,7 +38,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         token = request.headers.get("Authorization")
-        if not await check_token(token):
+        if not check_token(token):
             increment_metric(403)
             return JSONResponse(status_code=403, content={"detail": "Unauthorized"})
 

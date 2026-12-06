@@ -1,21 +1,6 @@
 name: worldview-lab
 
 services:
-  redis:
-    image: redis:alpine
-    container_name: redis
-
-  postgres:
-    image: postgres:13
-    container_name: postgres
-    environment:
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: dbname
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./postgres_init:/docker-entrypoint-initdb.d
-
   inference_service:
     build: ./inference_service
     container_name: inference_service
@@ -39,8 +24,6 @@ services:
     ports:
       - "127.0.0.1:8001:8001"
     depends_on:
-      - redis
-      - postgres
       - inference_service
     environment:
       ADMIN_KEY: ${ADMIN_KEY:?Set ADMIN_KEY in the root .env file}
@@ -54,7 +37,3 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./packs:/workspace/packs:ro
-
-volumes:
-  postgres_data:
-    driver: local
