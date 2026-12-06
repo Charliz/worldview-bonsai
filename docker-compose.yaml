@@ -5,14 +5,12 @@ services:
   redis:
     image: redis:alpine
     container_name: redis
-    ports:
-      - "6379:6379"
 
   gpt-4-mini:
     build: ./inference_service
     container_name: inference_service_gpt4mini
     ports:
-      - "8002:8000"
+      - "127.0.0.1:8002:8000"
     environment:
       OPENAI_API_KEY: ${OPENAI_API_KEY}
       MODEL_NAME: "gpt-4o-mini"
@@ -21,7 +19,7 @@ services:
     build: ./inference_service
     container_name: inference_service_gpt4o
     ports:
-      - "8003:8000"
+      - "127.0.0.1:8003:8000"
     environment:
       OPENAI_API_KEY: ${OPENAI_API_KEY}
       MODEL_NAME: "gpt-4o"
@@ -30,7 +28,7 @@ services:
     build: ./inference_service
     container_name: inference_service_llama_3_1_405b
     ports:
-      - "8004:8000"
+      - "127.0.0.1:8004:8000"
     environment:
       NEBIUS_API_KEY: ${NEBIUS_API_KEY}
       CLIENT_NAME: "nebius"
@@ -40,7 +38,7 @@ services:
     build: ./inference_service
     container_name: inference_service_llama_3_1_70b
     ports:
-      - "8005:8000"
+      - "127.0.0.1:8005:8000"
     environment:
       NEBIUS_API_KEY: ${NEBIUS_API_KEY}
       CLIENT_NAME: "nebius"
@@ -50,7 +48,7 @@ services:
     build: ./inference_service
     container_name: inference_service_llama_3_1_8b
     ports:
-      - "8006:8000"
+      - "127.0.0.1:8006:8000"
     environment:
       NEBIUS_API_KEY: ${NEBIUS_API_KEY}
       CLIENT_NAME: "nebius"
@@ -60,14 +58,14 @@ services:
     build: ./gateway_service
     container_name: gateway_service
     ports:
-      - "8001:8001"
+      - "127.0.0.1:8001:8001"
     depends_on:
       - redis
       - gpt-4-mini
       - gpt-4o
       - postgres
     environment:
-      ADMIN_KEY: ${ADMIN_KEY}
+      ADMIN_KEY: ${ADMIN_KEY:?Set ADMIN_KEY in the root .env file}
 
   postgres:
     image: postgres:13
@@ -75,8 +73,6 @@ services:
       POSTGRES_USER: user
       POSTGRES_PASSWORD: password
       POSTGRES_DB: dbname
-    ports:
-      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./postgres_init:/docker-entrypoint-initdb.d

@@ -34,7 +34,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
         if request.method == "OPTIONS":
             return await call_next(request)
 
-        if normalized_path in ["/docs", "/openapi.json", "/signup", "/health", "/packs"]:
+        if normalized_path in ["/docs", "/openapi.json", "/health", "/packs"]:
             return await call_next(request)
 
         token = request.headers.get("Authorization")

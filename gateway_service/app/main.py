@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
-from app.api import auth, bonsai, bonsai_experiments, flavor, metrics, worldview
+from app.api import bonsai, bonsai_experiments, flavor, metrics, worldview
+from app.core.security import require_admin_key
 from app.db.database import database
 from app.middleware.auth_middleware import AuthMiddleware
 from app.middleware.logging_middleware import LoggingMiddleware
@@ -11,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup logic
+    require_admin_key()
     await database.connect()
     yield
     # Shutdown logic
@@ -21,7 +22,6 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 # Include routers from different modules
-app.include_router(auth.router)
 app.include_router(metrics.router)
 app.include_router(worldview.router)
 app.include_router(bonsai.router)
@@ -38,7 +38,7 @@ app.add_middleware(LoggingMiddleware)
 # browser preflight requests before they can be rejected.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],

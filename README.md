@@ -53,7 +53,7 @@ cp .env.example .env
 cp frontend/.env.example frontend/.env.local
 ```
 
-1. In `.env`, replace `ADMIN_KEY` with a local key. For the default OpenAI setup, set `OPENAI_API_KEY` and keep `MODEL_NAME=gpt-4o-mini`. To use another provider, set `CLIENT_NAME` and the matching key below, plus a model ID available from that provider.
+1. Run `openssl rand -hex 32` and set `ADMIN_KEY` in `.env` to its output. For the default OpenAI setup, set `OPENAI_API_KEY` and keep `MODEL_NAME=gpt-4o-mini`. To use another provider, set `CLIENT_NAME` and the matching key below, plus a model ID available from that provider.
 2. In `frontend/.env.local`, set `NEXT_PUBLIC_ADMIN_KEY` to the same local `ADMIN_KEY`. Leave `NEXT_PUBLIC_GATEWAY_URL` as `http://localhost:8001`.
 
 | Provider | `CLIENT_NAME` | API key variable |
@@ -64,6 +64,8 @@ cp frontend/.env.example frontend/.env.local
 | OpenRouter | `openrouter` | `OPENROUTER_API_KEY` |
 
 Keep both env files out of git. The frontend admin key is visible to the browser: use this setup locally and keep model provider keys in the root `.env` only.
+
+For a remote development machine, keep the services on loopback and forward the UI and gateway over SSH: `ssh -N -L 3000:127.0.0.1:3000 -L 8001:127.0.0.1:8001 user@host`. Open `http://localhost:3000` on your own computer. For a public demo, publish only static recordings and a viewer without keys or a live gateway connection.
 
 Start the backend and confirm the gateway responds:
 
