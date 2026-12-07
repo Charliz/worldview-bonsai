@@ -133,3 +133,7 @@ body.bonsai-mobile-inspector-open {
 [data-replay-paused="true"] .react-flow__edge.animated path {
   animation-play-state: paused;
 }
+.bonsai-wordmark {
+  aspect-ratio: 208 / 88;
+  background: url("./wordmark-strokes.png") center / contain no-repeat;
+}

@@ -597,9 +597,11 @@ function BonsaiWorkspace({ replay }: { replay?: Replay }) {
       <main className="min-h-screen bg-app text-ink lg:h-dvh lg:overflow-hidden">
       <div className="mx-auto flex min-h-screen w-full min-w-0 max-w-[1560px] flex-col px-4 py-3 md:px-6 lg:h-full lg:min-h-0">
         <header className="mb-3 flex min-w-0 flex-col gap-2 md:flex-row md:items-center md:justify-between">
-          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-clay sm:text-xs">Project Bonsai</p>
-            <h1 className="font-display text-2xl leading-tight text-ink sm:text-3xl">
+          <div className="flex min-w-0 flex-col gap-x-5 gap-y-1 sm:flex-row sm:flex-wrap sm:items-center">
+            <p className="bonsai-wordmark grid w-fit place-items-center px-3 text-sm font-medium text-ink">
+              Project Bonsai
+            </p>
+            <h1 className="font-display text-[26px] leading-tight text-ink sm:text-[28px]">
               {mode === "cultivate" ? "Cultivator Loop" : "Policy Experiment"}
             </h1>
           </div>
