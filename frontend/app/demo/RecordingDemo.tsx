@@ -9,13 +9,14 @@ import { frameAt, type Recording } from "./recording";
 
 const featuredId = "node_235acab0682c40bbb3e7c94bf68ce6ce";
 
-export function RecordingDemo({ recordings }: { recordings: Recording[] }) {
+export function RecordingDemo({ recordings, setupUrl }: { recordings: Recording[]; setupUrl?: string }) {
   const [index, setIndex] = useState(0);
-  return <Player key={index} {...{ recordings, index, setIndex }} />;
+  return <Player key={index} {...{ recordings, index, setIndex, setupUrl }} />;
 }
 
-function Player({ recordings, index, setIndex }: {
+function Player({ recordings, index, setIndex, setupUrl }: {
   recordings: Recording[]; index: number; setIndex: (index: number) => void;
+  setupUrl?: string;
 }) {
   const recording = recordings[index];
   const end = recording.experiment.trace.length;
@@ -42,6 +43,7 @@ function Player({ recordings, index, setIndex }: {
       </option>)}
     </select>
     <p className="min-w-48 flex-1">{recording.experiment.seed_thesis}</p>
+    {setupUrl && <a className="text-muted underline underline-offset-2 hover:text-ink" href={setupUrl}>Run Bonsai locally</a>}
     <button type="button" className="flex items-center gap-2 rounded border px-3 py-2" onClick={() => {
       if (step === end) { setRestart(n => n + 1); setStep(0); }
       setPlaying(!playing);

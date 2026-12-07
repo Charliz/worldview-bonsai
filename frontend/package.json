@@ -6,6 +6,7 @@
     "dev": "next dev --hostname 127.0.0.1",
     "demo": "NEXT_PUBLIC_ADMIN_KEY='' BONSAI_DEMO=1 next dev --hostname 127.0.0.1 --port 3001",
     "build": "next build",
+    "build:pages": "BONSAI_PAGES=1 NEXT_PUBLIC_ADMIN_KEY='' NEXT_PUBLIC_GATEWAY_URL='' next build",
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint .",
     "test": "vitest run",
