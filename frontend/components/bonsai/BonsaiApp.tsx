@@ -1,6 +1,6 @@
 "use client";
 
-import type { Dispatch, FormEvent, SetStateAction } from "react";
+import type { Dispatch, FormEvent, ReactNode, SetStateAction } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError, createSession } from "@/lib/api";
@@ -55,13 +55,22 @@ const initialLenses: LensState = {
   intersection: false,
 };
 
-export function BonsaiApp() {
+type Replay = {
+  experiment: BonsaiExperiment;
+  tree: BonsaiTree;
+  analysis: BonsaiAnalysis | null;
+  initialNodeId: string;
+  controls: ReactNode;
+  playbackLabel?: string;
+};
+
+export function BonsaiApp({ replay }: { replay?: Replay }) {
   const [client] = useState(() => new QueryClient());
-  return <QueryClientProvider client={client}><BonsaiWorkspace /></QueryClientProvider>;
+  return <QueryClientProvider client={client}><BonsaiWorkspace replay={replay} /></QueryClientProvider>;
 }
 
-function BonsaiWorkspace() {
-  const [mode, setMode] = useState<BonsaiMode>("cultivate");
+function BonsaiWorkspace({ replay }: { replay?: Replay }) {
+  const [mode, setMode] = useState<BonsaiMode>(replay ? "experiment" : "cultivate");
   const [isGraphExpanded, setIsGraphExpanded] = useState(false);
   const [mappedTreeId, setMappedTreeId] = useState<string | null>(null);
   const [isMobileInspectorOpen, setIsMobileInspectorOpen] = useState(false);
@@ -94,10 +103,13 @@ function BonsaiWorkspace() {
   const [experimentSeed, setExperimentSeed] = useState("");
   const [experimentPolicy, setExperimentPolicy] = useState<BonsaiSearchPolicy>("tension_first");
   const [experimentBudget, setExperimentBudget] = useState(12);
-  const [experiment, setExperiment] = useState<BonsaiExperiment | null>(null);
-  const [experimentTree, setExperimentTree] = useState<BonsaiTree | null>(null);
-  const [experimentAnalysis, setExperimentAnalysis] = useState<BonsaiAnalysis | null>(null);
-  const [experimentSelectedNodeId, setExperimentSelectedNodeId] = useState<string | null>(null);
+  const [liveExperiment, setExperiment] = useState<BonsaiExperiment | null>(null);
+  const [liveTree, setExperimentTree] = useState<BonsaiTree | null>(null);
+  const [liveAnalysis, setExperimentAnalysis] = useState<BonsaiAnalysis | null>(null);
+  const experiment = replay ? replay.experiment : liveExperiment;
+  const experimentTree = replay ? replay.tree : liveTree;
+  const experimentAnalysis = replay ? replay.analysis : liveAnalysis;
+  const [experimentSelectedNodeId, setExperimentSelectedNodeId] = useState<string | null>(replay?.initialNodeId ?? null);
   const [followGrowth, setFollowGrowth] = useState(true);
   const [experimentFocusNodeId, setExperimentFocusNodeId] = useState<string | null>(null);
   const [experimentFocusRequestKey, setExperimentFocusRequestKey] = useState(0);
@@ -591,7 +603,7 @@ function BonsaiWorkspace() {
               {mode === "cultivate" ? "Cultivator Loop" : "Policy Experiment"}
             </h1>
           </div>
-          <BonsaiModeControl
+          {replay ? <span className="text-sm text-ink/65">Recorded experiment</span> : <BonsaiModeControl
             mode={mode}
             onChange={(nextMode) => {
               setMode(nextMode);
@@ -599,7 +611,7 @@ function BonsaiWorkspace() {
               setError(null);
               setExperimentError(null);
             }}
-          />
+          />}
         </header>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-separator/80 bg-white shadow-sm shadow-black/5">
@@ -634,7 +646,7 @@ function BonsaiWorkspace() {
               onUseSuggestion={handleUseSuggestion}
               onResetTree={handleResetCultivatorTree}
             />
-          ) : (
+          ) : replay ? replay.controls : (
             <ExperimentControls
               seedThesis={experimentSeed}
               policy={experimentPolicy}
@@ -660,7 +672,7 @@ function BonsaiWorkspace() {
             </div>
           ) : null}
 
-          {mode === "experiment" ? (
+          {mode === "experiment" && !replay ? (
             <ExperimentViewTabs
               view={experimentView}
               completedCount={completedExperiments.length}
@@ -685,13 +697,14 @@ function BonsaiWorkspace() {
           ) : (
             <section
               id={mode === "experiment" ? "experiment-current-panel" : undefined}
-              role={mode === "experiment" ? "tabpanel" : undefined}
-              aria-labelledby={mode === "experiment" ? "experiment-current-tab" : undefined}
+              role={mode === "experiment" && !replay ? "tabpanel" : undefined}
+              aria-labelledby={mode === "experiment" && !replay ? "experiment-current-tab" : undefined}
               className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px]"
             >
               <div className="bonsai-scroll-region flex min-h-[520px] min-w-0 flex-col gap-3 p-4 lg:min-h-0 lg:overflow-y-auto">
                 {mode === "experiment" ? (
                   <ExperimentProgress
+                    playbackLabel={replay?.playbackLabel}
                     experiment={isStartingExperiment ? null : experiment}
                     startingBudget={isStartingExperiment ? experimentBudget : undefined}
                     tree={experimentTree}

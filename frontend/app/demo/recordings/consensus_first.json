@@ -1,0 +1,1843 @@
+{
+  "experiment": {
+    "experiment_id": "experiment_09f396d71c89481e9858d681e7c5764d",
+    "tree_id": "tree_b4d979d158314b75a1c6a7aca9410c4e",
+    "seed_thesis": "A culture that treats constant work as a moral virtue turns ambition into social discipline.",
+    "policy": "consensus_first",
+    "node_budget": 15,
+    "status": "complete",
+    "generated_node_count": 15,
+    "active_selection": null,
+    "trace": [
+      {
+        "step_index": 1,
+        "selection": {
+          "tree_id": "tree_b4d979d158314b75a1c6a7aca9410c4e",
+          "policy": "consensus_first",
+          "node_id": "node_f9e13f569697430b89e2f13fb098d81b",
+          "frontier_size": 1,
+          "priority_score": null,
+          "components": null,
+          "ranked_candidates": [
+            {
+              "node_id": "node_f9e13f569697430b89e2f13fb098d81b",
+              "depth": 0,
+              "priority_score": null,
+              "components": null
+            }
+          ],
+          "reason": "The root is the only branch available for initial growth."
+        },
+        "created_node_ids": [
+          "node_d5c19638dc8c4d1ab5c40c16bc83be14",
+          "node_dad9487d3561481ba20aa7bbe9126c06",
+          "node_5ceb3a03d35748a3b0975eea25b8e095"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 3,
+          "evaluated_node_count": 3,
+          "master_survivor_count": 2,
+          "cambridge_only_survivor_count": 0,
+          "heidelberg_only_survivor_count": 0,
+          "rejected_by_both_count": 1,
+          "maximum_master_depth": 1,
+          "generator_calls_made": 1,
+          "evaluator_calls_made": 6,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 7,
+          "cambridge_prune_rate": 0.333333,
+          "heidelberg_prune_rate": 0.333333,
+          "agent_disagreement_rate": 0,
+          "average_worldview_tension": 0.185519,
+          "maximum_worldview_tension": 0.222192,
+          "tension_per_llm_call": 0.079508,
+          "average_parent_child_divergence": 0.888586,
+          "minimum_parent_child_divergence": 0.84
+        }
+      },
+      {
+        "step_index": 2,
+        "selection": {
+          "tree_id": "tree_b4d979d158314b75a1c6a7aca9410c4e",
+          "policy": "consensus_first",
+          "node_id": "node_dad9487d3561481ba20aa7bbe9126c06",
+          "frontier_size": 2,
+          "priority_score": 0.663299,
+          "components": {
+            "alignment_gap": 0.144657,
+            "shared_alignment": 0.67377,
+            "novelty": 0.869483,
+            "corpus_resonance": 0.277778
+          },
+          "ranked_candidates": [
+            {
+              "node_id": "node_dad9487d3561481ba20aa7bbe9126c06",
+              "depth": 1,
+              "priority_score": 0.663299,
+              "components": {
+                "alignment_gap": 0.144657,
+                "shared_alignment": 0.67377,
+                "novelty": 0.869483,
+                "corpus_resonance": 0.277778
+              }
+            },
+            {
+              "node_id": "node_5ceb3a03d35748a3b0975eea25b8e095",
+              "depth": 1,
+              "priority_score": 0.645663,
+              "components": {
+                "alignment_gap": 0.222192,
+                "shared_alignment": 0.636133,
+                "novelty": 0.9226,
+                "corpus_resonance": 0.222222
+              }
+            }
+          ],
+          "reason": "Selected the branch with the strongest shared alignment, novelty, and corpus resonance."
+        },
+        "created_node_ids": [
+          "node_4a4f657dae8441f9826ecf8dbd2e9316",
+          "node_2684cad12f8f4f3db305cb8b13f47b6f",
+          "node_1b522d877bc84117804c15baad16304c"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 6,
+          "evaluated_node_count": 6,
+          "master_survivor_count": 4,
+          "cambridge_only_survivor_count": 1,
+          "heidelberg_only_survivor_count": 0,
+          "rejected_by_both_count": 1,
+          "maximum_master_depth": 2,
+          "generator_calls_made": 2,
+          "evaluator_calls_made": 12,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 14,
+          "cambridge_prune_rate": 0.166667,
+          "heidelberg_prune_rate": 0.333333,
+          "agent_disagreement_rate": 0.166667,
+          "average_worldview_tension": 0.133241,
+          "maximum_worldview_tension": 0.222192,
+          "tension_per_llm_call": 0.047586,
+          "average_parent_child_divergence": 0.87444,
+          "minimum_parent_child_divergence": 0.823529
+        }
+      },
+      {
+        "step_index": 3,
+        "selection": {
+          "tree_id": "tree_b4d979d158314b75a1c6a7aca9410c4e",
+          "policy": "consensus_first",
+          "node_id": "node_1b522d877bc84117804c15baad16304c",
+          "frontier_size": 3,
+          "priority_score": 0.73364,
+          "components": {
+            "alignment_gap": 0.01392,
+            "shared_alignment": 0.849557,
+            "novelty": 0.895622,
+            "corpus_resonance": 0
+          },
+          "ranked_candidates": [
+            {
+              "node_id": "node_1b522d877bc84117804c15baad16304c",
+              "depth": 2,
+              "priority_score": 0.73364,
+              "components": {
+                "alignment_gap": 0.01392,
+                "shared_alignment": 0.849557,
+                "novelty": 0.895622,
+                "corpus_resonance": 0
+              }
+            },
+            {
+              "node_id": "node_5ceb3a03d35748a3b0975eea25b8e095",
+              "depth": 1,
+              "priority_score": 0.645663,
+              "components": {
+                "alignment_gap": 0.222192,
+                "shared_alignment": 0.636133,
+                "novelty": 0.9226,
+                "corpus_resonance": 0.222222
+              }
+            },
+            {
+              "node_id": "node_4a4f657dae8441f9826ecf8dbd2e9316",
+              "depth": 2,
+              "priority_score": 0.621192,
+              "components": {
+                "alignment_gap": 0.095731,
+                "shared_alignment": 0.67377,
+                "novelty": 0.867722,
+                "corpus_resonance": 0
+              }
+            }
+          ],
+          "reason": "Selected the branch with the strongest shared alignment, novelty, and corpus resonance."
+        },
+        "created_node_ids": [
+          "node_93f9392521dd4b4389ec54fea6873878",
+          "node_36b803ba0d1148a7a43fc49984180cd0",
+          "node_6ff2ba4ef39b4c3c8801b4bd34c2d0ce"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 9,
+          "evaluated_node_count": 9,
+          "master_survivor_count": 5,
+          "cambridge_only_survivor_count": 2,
+          "heidelberg_only_survivor_count": 0,
+          "rejected_by_both_count": 2,
+          "maximum_master_depth": 3,
+          "generator_calls_made": 3,
+          "evaluator_calls_made": 18,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 21,
+          "cambridge_prune_rate": 0.222222,
+          "heidelberg_prune_rate": 0.444444,
+          "agent_disagreement_rate": 0.222222,
+          "average_worldview_tension": 0.13451,
+          "maximum_worldview_tension": 0.24101,
+          "tension_per_llm_call": 0.044837,
+          "average_parent_child_divergence": 0.871387,
+          "minimum_parent_child_divergence": 0.774194
+        }
+      },
+      {
+        "step_index": 4,
+        "selection": {
+          "tree_id": "tree_b4d979d158314b75a1c6a7aca9410c4e",
+          "policy": "consensus_first",
+          "node_id": "node_5ceb3a03d35748a3b0975eea25b8e095",
+          "frontier_size": 3,
+          "priority_score": 0.645663,
+          "components": {
+            "alignment_gap": 0.222192,
+            "shared_alignment": 0.636133,
+            "novelty": 0.9226,
+            "corpus_resonance": 0.222222
+          },
+          "ranked_candidates": [
+            {
+              "node_id": "node_5ceb3a03d35748a3b0975eea25b8e095",
+              "depth": 1,
+              "priority_score": 0.645663,
+              "components": {
+                "alignment_gap": 0.222192,
+                "shared_alignment": 0.636133,
+                "novelty": 0.9226,
+                "corpus_resonance": 0.222222
+              }
+            },
+            {
+              "node_id": "node_4a4f657dae8441f9826ecf8dbd2e9316",
+              "depth": 2,
+              "priority_score": 0.621192,
+              "components": {
+                "alignment_gap": 0.095731,
+                "shared_alignment": 0.67377,
+                "novelty": 0.867722,
+                "corpus_resonance": 0
+              }
+            },
+            {
+              "node_id": "node_6ff2ba4ef39b4c3c8801b4bd34c2d0ce",
+              "depth": 3,
+              "priority_score": null,
+              "components": null
+            }
+          ],
+          "reason": "Selected the branch with the strongest shared alignment, novelty, and corpus resonance."
+        },
+        "created_node_ids": [
+          "node_327062449a7f41b599261c77c5de3dee",
+          "node_2c36ded5883c4433816650a2b6164b5e",
+          "node_9faa63ace9304492a0a51a2858124017"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 12,
+          "evaluated_node_count": 12,
+          "master_survivor_count": 8,
+          "cambridge_only_survivor_count": 2,
+          "heidelberg_only_survivor_count": 0,
+          "rejected_by_both_count": 2,
+          "maximum_master_depth": 3,
+          "generator_calls_made": 4,
+          "evaluator_calls_made": 24,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 28,
+          "cambridge_prune_rate": 0.166667,
+          "heidelberg_prune_rate": 0.333333,
+          "agent_disagreement_rate": 0.166667,
+          "average_worldview_tension": 0.130859,
+          "maximum_worldview_tension": 0.24101,
+          "tension_per_llm_call": 0.046735,
+          "average_parent_child_divergence": 0.891207,
+          "minimum_parent_child_divergence": 0.774194
+        }
+      },
+      {
+        "step_index": 5,
+        "selection": {
+          "tree_id": "tree_b4d979d158314b75a1c6a7aca9410c4e",
+          "policy": "consensus_first",
+          "node_id": "node_327062449a7f41b599261c77c5de3dee",
+          "frontier_size": 5,
+          "priority_score": 0.76094,
+          "components": {
+            "alignment_gap": 0.0807,
+            "shared_alignment": 0.816168,
+            "novelty": 0.956385,
+            "corpus_resonance": 0.214286
+          },
+          "ranked_candidates": [
+            {
+              "node_id": "node_327062449a7f41b599261c77c5de3dee",
+              "depth": 2,
+              "priority_score": 0.76094,
+              "components": {
+                "alignment_gap": 0.0807,
+                "shared_alignment": 0.816168,
+                "novelty": 0.956385,
+                "corpus_resonance": 0.214286
+              }
+            },
+            {
+              "node_id": "node_2c36ded5883c4433816650a2b6164b5e",
+              "depth": 2,
+              "priority_score": 0.753595,
+              "components": {
+                "alignment_gap": 0.06413,
+                "shared_alignment": 0.809399,
+                "novelty": 0.959323,
+                "corpus_resonance": 0.1875
+              }
+            },
+            {
+              "node_id": "node_9faa63ace9304492a0a51a2858124017",
+              "depth": 2,
+              "priority_score": 0.636497,
+              "components": {
+                "alignment_gap": 0.222192,
+                "shared_alignment": 0.636133,
+                "novelty": 0.944267,
+                "corpus_resonance": 0.125
+              }
+            },
+            {
+              "node_id": "node_4a4f657dae8441f9826ecf8dbd2e9316",
+              "depth": 2,
+              "priority_score": 0.621192,
+              "components": {
+                "alignment_gap": 0.095731,
+                "shared_alignment": 0.67377,
+                "novelty": 0.867722,
+                "corpus_resonance": 0
+              }
+            },
+            {
+              "node_id": "node_6ff2ba4ef39b4c3c8801b4bd34c2d0ce",
+              "depth": 3,
+              "priority_score": null,
+              "components": null
+            }
+          ],
+          "reason": "Selected the branch with the strongest shared alignment, novelty, and corpus resonance."
+        },
+        "created_node_ids": [
+          "node_c56df7180bc7482196d73ef679a3770b",
+          "node_97fdd7d82134460da048256bb9cbc01a",
+          "node_235acab0682c40bbb3e7c94bf68ce6ce"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 15,
+          "evaluated_node_count": 15,
+          "master_survivor_count": 9,
+          "cambridge_only_survivor_count": 3,
+          "heidelberg_only_survivor_count": 0,
+          "rejected_by_both_count": 3,
+          "maximum_master_depth": 3,
+          "generator_calls_made": 5,
+          "evaluator_calls_made": 30,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 35,
+          "cambridge_prune_rate": 0.2,
+          "heidelberg_prune_rate": 0.4,
+          "agent_disagreement_rate": 0.2,
+          "average_worldview_tension": 0.130541,
+          "maximum_worldview_tension": 0.24101,
+          "tension_per_llm_call": 0.044757,
+          "average_parent_child_divergence": 0.894012,
+          "minimum_parent_child_divergence": 0.774194
+        }
+      }
+    ],
+    "next_choice": {
+      "tree_id": "tree_b4d979d158314b75a1c6a7aca9410c4e",
+      "policy": "consensus_first",
+      "node_id": "node_2c36ded5883c4433816650a2b6164b5e",
+      "frontier_size": 5,
+      "priority_score": 0.753595,
+      "components": {
+        "alignment_gap": 0.06413,
+        "shared_alignment": 0.809399,
+        "novelty": 0.959323,
+        "corpus_resonance": 0.1875
+      },
+      "ranked_candidates": [
+        {
+          "node_id": "node_2c36ded5883c4433816650a2b6164b5e",
+          "depth": 2,
+          "priority_score": 0.753595,
+          "components": {
+            "alignment_gap": 0.06413,
+            "shared_alignment": 0.809399,
+            "novelty": 0.959323,
+            "corpus_resonance": 0.1875
+          }
+        },
+        {
+          "node_id": "node_97fdd7d82134460da048256bb9cbc01a",
+          "depth": 3,
+          "priority_score": 0.686189,
+          "components": {
+            "alignment_gap": 0.167723,
+            "shared_alignment": 0.690601,
+            "novelty": 0.937312,
+            "corpus_resonance": 0.25
+          }
+        },
+        {
+          "node_id": "node_9faa63ace9304492a0a51a2858124017",
+          "depth": 2,
+          "priority_score": 0.636497,
+          "components": {
+            "alignment_gap": 0.222192,
+            "shared_alignment": 0.636133,
+            "novelty": 0.944267,
+            "corpus_resonance": 0.125
+          }
+        },
+        {
+          "node_id": "node_4a4f657dae8441f9826ecf8dbd2e9316",
+          "depth": 2,
+          "priority_score": 0.621192,
+          "components": {
+            "alignment_gap": 0.095731,
+            "shared_alignment": 0.67377,
+            "novelty": 0.867722,
+            "corpus_resonance": 0
+          }
+        },
+        {
+          "node_id": "node_6ff2ba4ef39b4c3c8801b4bd34c2d0ce",
+          "depth": 3,
+          "priority_score": null,
+          "components": null
+        }
+      ],
+      "reason": "Selected the branch with the strongest shared alignment, novelty, and corpus resonance."
+    },
+    "final_analysis": {
+      "tree_id": "tree_b4d979d158314b75a1c6a7aca9410c4e",
+      "node_metrics": [
+        {
+          "node_id": "node_f9e13f569697430b89e2f13fb098d81b",
+          "cambridge_alignment": null,
+          "heidelberg_alignment": null,
+          "alignment_gap": null,
+          "parent_divergence": 1,
+          "sibling_divergence": 1,
+          "novelty": 1,
+          "corpus_resonance": null,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_d5c19638dc8c4d1ab5c40c16bc83be14",
+          "cambridge_alignment": 0.45107420268241977,
+          "heidelberg_alignment": 0.6407812297581625,
+          "alignment_gap": 0.189707,
+          "parent_divergence": 0.909091,
+          "sibling_divergence": 0.9,
+          "novelty": 0.904534,
+          "corpus_resonance": 0.0625,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_dad9487d3561481ba20aa7bbe9126c06",
+          "cambridge_alignment": 0.6737703402062123,
+          "heidelberg_alignment": 0.8184273629557712,
+          "alignment_gap": 0.144657,
+          "parent_divergence": 0.84,
+          "sibling_divergence": 0.9,
+          "novelty": 0.869483,
+          "corpus_resonance": 0.277778,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_5ceb3a03d35748a3b0975eea25b8e095",
+          "cambridge_alignment": 0.6361329187717069,
+          "heidelberg_alignment": 0.8583246322369953,
+          "alignment_gap": 0.222192,
+          "parent_divergence": 0.916667,
+          "sibling_divergence": 0.928571,
+          "novelty": 0.9226,
+          "corpus_resonance": 0.222222,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_4a4f657dae8441f9826ecf8dbd2e9316",
+          "cambridge_alignment": 0.6737703402062123,
+          "heidelberg_alignment": 0.769501565638191,
+          "alignment_gap": 0.095731,
+          "parent_divergence": 0.823529,
+          "sibling_divergence": 0.914286,
+          "novelty": 0.867722,
+          "corpus_resonance": 0,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_2684cad12f8f4f3db305cb8b13f47b6f",
+          "cambridge_alignment": null,
+          "heidelberg_alignment": 0.5143098783743341,
+          "alignment_gap": null,
+          "parent_divergence": 0.875,
+          "sibling_divergence": 0.909091,
+          "novelty": 0.891883,
+          "corpus_resonance": 0,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_1b522d877bc84117804c15baad16304c",
+          "cambridge_alignment": 0.849557202853959,
+          "heidelberg_alignment": 0.8634773672819551,
+          "alignment_gap": 0.01392,
+          "parent_divergence": 0.882353,
+          "sibling_divergence": 0.909091,
+          "novelty": 0.895622,
+          "corpus_resonance": 0,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_93f9392521dd4b4389ec54fea6873878",
+          "cambridge_alignment": 0.7062658899462768,
+          "heidelberg_alignment": 0.46525546576373566,
+          "alignment_gap": 0.24101,
+          "parent_divergence": 0.774194,
+          "sibling_divergence": 0.911765,
+          "novelty": 0.840168,
+          "corpus_resonance": 0.214286,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_36b803ba0d1148a7a43fc49984180cd0",
+          "cambridge_alignment": 0.6612158856200929,
+          "heidelberg_alignment": 0.6955707059100192,
+          "alignment_gap": 0.034355,
+          "parent_divergence": 0.878788,
+          "sibling_divergence": 0.911765,
+          "novelty": 0.895125,
+          "corpus_resonance": 0.1,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_6ff2ba4ef39b4c3c8801b4bd34c2d0ce",
+          "cambridge_alignment": null,
+          "heidelberg_alignment": 0.7386328243933231,
+          "alignment_gap": null,
+          "parent_divergence": 0.942857,
+          "sibling_divergence": 0.942857,
+          "novelty": 0.942857,
+          "corpus_resonance": 0.142857,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_327062449a7f41b599261c77c5de3dee",
+          "cambridge_alignment": 0.8968670550268616,
+          "heidelberg_alignment": 0.8161675151090524,
+          "alignment_gap": 0.0807,
+          "parent_divergence": 0.939394,
+          "sibling_divergence": 0.973684,
+          "novelty": 0.956385,
+          "corpus_resonance": 0.214286,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_2c36ded5883c4433816650a2b6164b5e",
+          "cambridge_alignment": 0.8735286486161714,
+          "heidelberg_alignment": 0.8093988349194151,
+          "alignment_gap": 0.06413,
+          "parent_divergence": 0.971429,
+          "sibling_divergence": 0.947368,
+          "novelty": 0.959323,
+          "corpus_resonance": 0.1875,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_9faa63ace9304492a0a51a2858124017",
+          "cambridge_alignment": 0.6361329187717069,
+          "heidelberg_alignment": 0.8583246322369953,
+          "alignment_gap": 0.222192,
+          "parent_divergence": 0.941176,
+          "sibling_divergence": 0.947368,
+          "novelty": 0.944267,
+          "corpus_resonance": 0.125,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_c56df7180bc7482196d73ef679a3770b",
+          "cambridge_alignment": 0.6416753677630047,
+          "heidelberg_alignment": 0.7318532808531667,
+          "alignment_gap": 0.090178,
+          "parent_divergence": 0.860465,
+          "sibling_divergence": 0.897959,
+          "novelty": 0.879012,
+          "corpus_resonance": 0.25,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_97fdd7d82134460da048256bb9cbc01a",
+          "cambridge_alignment": 0.6906011650805849,
+          "heidelberg_alignment": 0.8583246322369953,
+          "alignment_gap": 0.167723,
+          "parent_divergence": 0.930233,
+          "sibling_divergence": 0.944444,
+          "novelty": 0.937312,
+          "corpus_resonance": 0.25,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_235acab0682c40bbb3e7c94bf68ce6ce",
+          "cambridge_alignment": null,
+          "heidelberg_alignment": 0.7740103979811095,
+          "alignment_gap": null,
+          "parent_divergence": 0.925,
+          "sibling_divergence": 0.897959,
+          "novelty": 0.911379,
+          "corpus_resonance": 0.142857,
+          "master_survivor": false
+        }
+      ],
+      "tree_metrics": {
+        "generated_node_count": 15,
+        "evaluated_node_count": 15,
+        "master_survivor_count": 9,
+        "cambridge_only_survivor_count": 3,
+        "heidelberg_only_survivor_count": 0,
+        "rejected_by_both_count": 3,
+        "maximum_master_depth": 3,
+        "generator_calls_made": 5,
+        "evaluator_calls_made": 30,
+        "evaluator_calls_skipped": 0,
+        "total_llm_calls": 35,
+        "cambridge_prune_rate": 0.2,
+        "heidelberg_prune_rate": 0.4,
+        "agent_disagreement_rate": 0.2,
+        "average_worldview_tension": 0.130541,
+        "maximum_worldview_tension": 0.24101,
+        "tension_per_llm_call": 0.044757,
+        "average_parent_child_divergence": 0.894012,
+        "minimum_parent_child_divergence": 0.774194
+      }
+    },
+    "stop_reason": "budget_exhausted",
+    "error": null
+  },
+  "tree": {
+    "tree_id": "tree_b4d979d158314b75a1c6a7aca9410c4e",
+    "root_node_id": "node_f9e13f569697430b89e2f13fb098d81b",
+    "nodes": [
+      {
+        "node_id": "node_f9e13f569697430b89e2f13fb098d81b",
+        "parent_id": null,
+        "thesis": "A culture that treats constant work as a moral virtue turns ambition into social discipline.",
+        "debate_position": null,
+        "new_contribution": null,
+        "bm25_keywords": [],
+        "depth": 0,
+        "children_ids": [
+          "node_d5c19638dc8c4d1ab5c40c16bc83be14",
+          "node_dad9487d3561481ba20aa7bbe9126c06",
+          "node_5ceb3a03d35748a3b0975eea25b8e095"
+        ],
+        "evaluations": {
+          "cambridge": null,
+          "heidelberg": null
+        }
+      },
+      {
+        "node_id": "node_d5c19638dc8c4d1ab5c40c16bc83be14",
+        "parent_id": "node_f9e13f569697430b89e2f13fb098d81b",
+        "thesis": "If idleness is morally suspect, individuals internalize the drive to work, policing their own ambitions as a form of duty rather than external coercion.",
+        "debate_position": "supports",
+        "new_contribution": "When rest is seen as laziness, ambition serves as self-policing labor discipline.",
+        "bm25_keywords": [
+          "moral labor",
+          "self discipline",
+          "work ethic",
+          "internalization",
+          "diligence"
+        ],
+        "depth": 1,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "individuals internalize the drive to work, policing their own ambitions as a form of duty rather than external coercion",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": -1,
+                "P06": 0,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.45107420268241977,
+            "principle_coverage": 0.09785159463516042,
+            "corpus_resonance": 0,
+            "reason": "The claim endorses self-policing of ambition as duty, which replaces reasoned self-direction with internalized coercion."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "individuals internalize the drive to work, policing their own ambitions as a form of duty rather than external coercion",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 0,
+                "P11": 1,
+                "P12": 0,
+                "P05": -1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6407812297581625,
+            "principle_coverage": 0.47726564878664607,
+            "corpus_resonance": 0.125,
+            "reason": "This treats self-direction as mere internalized control, denying that ambition can reflect genuine personal judgment."
+          }
+        }
+      },
+      {
+        "node_id": "node_dad9487d3561481ba20aa7bbe9126c06",
+        "parent_id": "node_f9e13f569697430b89e2f13fb098d81b",
+        "thesis": "In cultures that prize individual distinction or noble action, ambition fuels personal striving that can defy routine labor, showing that work is not the sole moral framework for purpose.",
+        "debate_position": "challenges",
+        "new_contribution": "Ambition may resist discipline when tied to personal honor, not duty to work.",
+        "bm25_keywords": [
+          "personal honor",
+          "noble ambition",
+          "individual striving",
+          "moral purpose",
+          "resistance"
+        ],
+        "depth": 1,
+        "children_ids": [
+          "node_4a4f657dae8441f9826ecf8dbd2e9316",
+          "node_2684cad12f8f4f3db305cb8b13f47b6f",
+          "node_1b522d877bc84117804c15baad16304c"
+        ],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "ambition fuels personal striving that can defy routine labor",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 1,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6737703402062123,
+            "principle_coverage": 0.3475406804124245,
+            "corpus_resonance": 0.333333,
+            "reason": "Ambition as personal striving resists reduction to mere labor, affirming purpose beyond work discipline."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "ambition fuels personal striving that can defy routine labor",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8184273629557712,
+            "principle_coverage": 0.6368547259115425,
+            "corpus_resonance": 0.222222,
+            "reason": "Ambition that defies routine labor supports independent judgment and resists conformity to externally imposed work norms."
+          }
+        }
+      },
+      {
+        "node_id": "node_5ceb3a03d35748a3b0975eea25b8e095",
+        "parent_id": "node_f9e13f569697430b89e2f13fb098d81b",
+        "thesis": "The moralization of work guides ambition only when other paths—contemplation, kinship, art—are not recognized as equally meaningful ways to live a good life.",
+        "debate_position": "qualifies",
+        "new_contribution": "Work as virtue only shapes ambition when alternatives are culturally invisible.",
+        "bm25_keywords": [
+          "cultural alternatives",
+          "moral hierarchy",
+          "contemplative life",
+          "social values",
+          "meaning"
+        ],
+        "depth": 1,
+        "children_ids": [
+          "node_327062449a7f41b599261c77c5de3dee",
+          "node_2c36ded5883c4433816650a2b6164b5e",
+          "node_9faa63ace9304492a0a51a2858124017"
+        ],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "The moralization of work guides ambition only when other paths—contemplation, kinship, art—are not recognized as equally meaningful ways to live a good life.",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6361329187717069,
+            "principle_coverage": 0.2722658375434138,
+            "corpus_resonance": 0.222222,
+            "reason": "When society fails to recognize non-work paths as valid, it imposes a narrow standard that distorts ambition through unexamined moral pressure."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "other paths—contemplation, kinship, art—are not recognized as equally meaningful ways to live a good life",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8583246322369953,
+            "principle_coverage": 0.7166492644739907,
+            "corpus_resonance": 0.222222,
+            "reason": "When society fails to honor diverse forms of meaningful life, it undermines independent judgment and reduces human purpose to productivity."
+          }
+        }
+      },
+      {
+        "node_id": "node_4a4f657dae8441f9826ecf8dbd2e9316",
+        "parent_id": "node_dad9487d3561481ba20aa7bbe9126c06",
+        "thesis": "In societies where noble status is tied to martial prowess or public leadership, ambition aims at recognition and legacy rather than economic output, showing that work need not define moral purpose.",
+        "debate_position": "supports",
+        "new_contribution": "Ambition in warrior aristocracies often seeks glory beyond labor, making honor—not productivity—the measure of worth.",
+        "bm25_keywords": [
+          "aristocracy",
+          "honor",
+          "glory",
+          "nobility",
+          "warrior"
+        ],
+        "depth": 2,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "ambition aims at recognition and legacy rather than economic output, showing that work need not define moral purpose",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 1,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6737703402062123,
+            "principle_coverage": 0.3475406804124245,
+            "corpus_resonance": 0,
+            "reason": "Ambition directed at recognition and legacy affirms purpose beyond material output, aligning with my value of meaning that resists reduction to economic or measurable work."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "ambition aims at recognition and legacy rather than economic output, showing that work need not define moral purpose",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 0,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.769501565638191,
+            "principle_coverage": 0.5390031312763821,
+            "corpus_resonance": 0,
+            "reason": "Valuing recognition and legacy over economic output affirms moral purpose beyond material productivity, which aligns with cultivating whole persons through independent judgment."
+          }
+        }
+      },
+      {
+        "node_id": "node_2684cad12f8f4f3db305cb8b13f47b6f",
+        "parent_id": "node_dad9487d3561481ba20aa7bbe9126c06",
+        "thesis": "In some religious communities, constant work is not mere toil but a form of devotion, where ambition is transformed into obedience and simplicity, making labor itself a moral and spiritual end.",
+        "debate_position": "challenges",
+        "new_contribution": "Monastic traditions show ambition can be redirected inward, making disciplined labor a path to spiritual virtue.",
+        "bm25_keywords": [
+          "monasticism",
+          "devotion",
+          "obedience",
+          "asceticism",
+          "spirituality"
+        ],
+        "depth": 2,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "undecided",
+            "candidate_basis": "",
+            "grounding_corrected": false,
+            "alignment_score": 0,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 0,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": null,
+            "principle_coverage": 0,
+            "corpus_resonance": 0,
+            "reason": "The thesis describes a view of labor as devotion but does not challenge or defend intellectual standards, reasoned inquiry, or authority."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "ambition is transformed into obedience and simplicity",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 0,
+                "P10": 0,
+                "P11": 1,
+                "P12": 0,
+                "P05": -1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.5143098783743341,
+            "principle_coverage": 0.224322946018989,
+            "corpus_resonance": 0,
+            "reason": "Valuing obedience over independent judgment reduces human purpose to conformity."
+          }
+        }
+      },
+      {
+        "node_id": "node_1b522d877bc84117804c15baad16304c",
+        "parent_id": "node_dad9487d3561481ba20aa7bbe9126c06",
+        "thesis": "In contexts where status must be earned, ambition may still require visible labor not as an end in itself but as evidence of discipline and fitness for higher standing, blending personal striving with societal expectation.",
+        "debate_position": "qualifies",
+        "new_contribution": "When social mobility depends on demonstrated effort, even non-material ambitions may rely on work as a necessary proof of worth.",
+        "bm25_keywords": [
+          "social mobility",
+          "merit",
+          "discipline",
+          "status",
+          "effort"
+        ],
+        "depth": 2,
+        "children_ids": [
+          "node_93f9392521dd4b4389ec54fea6873878",
+          "node_36b803ba0d1148a7a43fc49984180cd0",
+          "node_6ff2ba4ef39b4c3c8801b4bd34c2d0ce"
+        ],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "ambition may still require visible labor not as an end in itself but as evidence of discipline and fitness for higher standing",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 1,
+                "P03": 0,
+                "P04": 1,
+                "P05": 1,
+                "P06": 0,
+                "P07": 0,
+                "P08": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.849557202853959,
+            "principle_coverage": 0.6991144057079179,
+            "corpus_resonance": 0,
+            "reason": "The claim values disciplined effort as demonstrable evidence for earned status, which aligns with my commitment to merit based on demonstrated ability."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "ambition may still require visible labor not as an end in itself but as evidence of discipline and fitness for higher standing",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 1,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8634773672819551,
+            "principle_coverage": 0.7269547345639101,
+            "corpus_resonance": 0,
+            "reason": "Ambition that values labor as proof of judgment and character supports cultivating the whole person through meaningful effort."
+          }
+        }
+      },
+      {
+        "node_id": "node_93f9392521dd4b4389ec54fea6873878",
+        "parent_id": "node_1b522d877bc84117804c15baad16304c",
+        "thesis": "When status depends on earned merit, sustained labor serves as a visible proof of character, aligning personal ambition with social values that equate effort with fitness for rank.",
+        "debate_position": "supports",
+        "new_contribution": "Visible labor becomes a public test, where effort signals moral worth and justifies hierarchy through demonstrated discipline.",
+        "bm25_keywords": [
+          "meritocracy",
+          "moral labor",
+          "social hierarchy",
+          "discipline",
+          "status"
+        ],
+        "depth": 3,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "sustained labor serves as a visible proof of character, aligning personal ambition with social values that equate effort with fitness for rank.",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 1,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 0,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7062658899462768,
+            "principle_coverage": 0.4125317798925535,
+            "corpus_resonance": 0.142857,
+            "reason": "The claim supports earned distinction through disciplined effort, linking personal striving to socially recognized standards of fitness."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "sustained labor serves as a visible proof of character, aligning personal ambition with social values that equate effort with fitness for rank",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 0,
+                "P10": -1,
+                "P11": 0,
+                "P12": 0,
+                "P05": 0,
+                "P13": 1,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.46525546576373566,
+            "principle_coverage": 0.24968908577726406,
+            "corpus_resonance": 0.285714,
+            "reason": "This claim treats people as instruments of social validation by making effort a performance to prove fitness for rank."
+          }
+        }
+      },
+      {
+        "node_id": "node_36b803ba0d1148a7a43fc49984180cd0",
+        "parent_id": "node_1b522d877bc84117804c15baad16304c",
+        "thesis": "In societies where position flows from connection or birth, ambition expresses itself through loyalty and alliance rather than visible toil, making labor a secondary concern to belonging.",
+        "debate_position": "challenges",
+        "new_contribution": "Ambition may instead seek influence through patronage or lineage, where action is less about labor than strategic alignment.",
+        "bm25_keywords": [
+          "patronage",
+          "lineage",
+          "nobility",
+          "influence",
+          "favor"
+        ],
+        "depth": 3,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "ambition expresses itself through loyalty and alliance rather than visible toil",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 1,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": -1,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6612158856200929,
+            "principle_coverage": 0.5026317885449212,
+            "corpus_resonance": 0,
+            "reason": "Valuing loyalty and birth over disciplined inquiry and demonstrated ability elevates inherited status above earned merit."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "ambition expresses itself through loyalty and alliance rather than visible toil, making labor a secondary concern to belonging",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 0,
+                "P12": -1,
+                "P05": 1,
+                "P13": -1,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6955707059100192,
+            "principle_coverage": 0.7892144143602857,
+            "corpus_resonance": 0.2,
+            "reason": "Valuing belonging over labor risks making people instruments of social ties rather than independent judges of their own purpose."
+          }
+        }
+      },
+      {
+        "node_id": "node_6ff2ba4ef39b4c3c8801b4bd34c2d0ce",
+        "parent_id": "node_1b522d877bc84117804c15baad16304c",
+        "thesis": "The meaning of hard work depends on perception: in some conditions, relentless labor signals virtue, but in others, it may imply compulsion or low standing, weakening its moral weight.",
+        "debate_position": "qualifies",
+        "new_contribution": "Visible labor only reinforces status when observers value effort; otherwise, it risks being seen as necessity, not virtue.",
+        "bm25_keywords": [
+          "labor perception",
+          "social value",
+          "virtue",
+          "necessity",
+          "class"
+        ],
+        "depth": 3,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "undecided",
+            "candidate_basis": "",
+            "grounding_corrected": false,
+            "alignment_score": 0,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 0,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": null,
+            "principle_coverage": 0,
+            "corpus_resonance": 0.142857,
+            "reason": "The claim describes how perceptions of labor vary without taking a position on whether these perceptions should be challenged or upheld through reasoned inquiry."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "the meaning of hard work depends on perception",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 0,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7386328243933231,
+            "principle_coverage": 0.4772656487866461,
+            "corpus_resonance": 0.142857,
+            "reason": "Recognizing that hard work's meaning depends on context affirms human judgment and cultural interpretation over mechanical output."
+          }
+        }
+      },
+      {
+        "node_id": "node_327062449a7f41b599261c77c5de3dee",
+        "parent_id": "node_5ceb3a03d35748a3b0975eea25b8e095",
+        "thesis": "If a culture sees work as the primary path to virtue, then ambitious individuals will pursue visible output over quieter forms of contribution, such as caregiving or philosophical reflection, which go unrewarded and unseen.",
+        "debate_position": "supports",
+        "new_contribution": "When society equates moral worth with labor, ambition aligns with productivity, not personal or communal flourishing.",
+        "bm25_keywords": [
+          "moral labor",
+          "ambition",
+          "virtue",
+          "productivity",
+          "social discipline"
+        ],
+        "depth": 2,
+        "children_ids": [
+          "node_c56df7180bc7482196d73ef679a3770b",
+          "node_97fdd7d82134460da048256bb9cbc01a",
+          "node_235acab0682c40bbb3e7c94bf68ce6ce"
+        ],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "ambitious individuals will pursue visible output over quieter forms of contribution, such as caregiving or philosophical reflection",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 1,
+                "P03": 0,
+                "P04": 1,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8968670550268616,
+            "principle_coverage": 0.7937341100537232,
+            "corpus_resonance": 0.285714,
+            "reason": "Valuing only visible achievement undermines quieter but meaningful contributions that deserve recognition."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "ambitious individuals will pursue visible output over quieter forms of contribution, such as caregiving or philosophical reflection",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": -1,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8161675151090524,
+            "principle_coverage": 0.8009634987298764,
+            "corpus_resonance": 0.142857,
+            "reason": "Valuing only visible output undermines quieter, meaningful forms of human contribution that require independent judgment."
+          }
+        }
+      },
+      {
+        "node_id": "node_2c36ded5883c4433816650a2b6164b5e",
+        "parent_id": "node_5ceb3a03d35748a3b0975eea25b8e095",
+        "thesis": "In many traditions, individuals have sought distinction through acts of courage, religious devotion, or mastery of craft for its own sake, showing that ambition can thrive outside the moral framework of industriousness.",
+        "debate_position": "challenges",
+        "new_contribution": "Ambition may stem from personal honor or spiritual calling, not just social approval tied to work.",
+        "bm25_keywords": [
+          "honor",
+          "spiritual calling",
+          "craftsmanship",
+          "personal ambition",
+          "moral independence"
+        ],
+        "depth": 2,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "ambition can thrive outside the moral framework of industriousness",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 1,
+                "P03": 1,
+                "P04": 1,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8735286486161714,
+            "principle_coverage": 0.7470572972323428,
+            "corpus_resonance": 0.125,
+            "reason": "Ambition rooted in non-industrial values aligns with disciplined inquiry when it pursues understanding through craft, courage, or devotion."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "ambition can thrive outside the moral framework of industriousness",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 0,
+                "P13": 0,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8093988349194151,
+            "principle_coverage": 0.6187976698388302,
+            "corpus_resonance": 0.25,
+            "reason": "Ambition rooted in craft, courage, or devotion affirms meaningful pursuits beyond productive labor, aligning with my value for self-directed and culturally rich lives."
+          }
+        }
+      },
+      {
+        "node_id": "node_9faa63ace9304492a0a51a2858124017",
+        "parent_id": "node_5ceb3a03d35748a3b0975eea25b8e095",
+        "thesis": "In conditions of scarcity, work becomes a necessity and thus a moral imperative; but when subsistence is secure, people may redirect ambition toward exploration, learning, or service without economic reward.",
+        "debate_position": "qualifies",
+        "new_contribution": "The moralization of work shapes ambition only when economic survival depends on it, not when basic needs are met.",
+        "bm25_keywords": [
+          "economic necessity",
+          "subsistence",
+          "moral imperative",
+          "scarcity",
+          "ambition redirection"
+        ],
+        "depth": 2,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "when subsistence is secure, people may redirect ambition toward exploration, learning, or service without economic reward",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6361329187717069,
+            "principle_coverage": 0.2722658375434138,
+            "corpus_resonance": 0.125,
+            "reason": "Secure conditions allow ambition to pursue non-economic goods like learning, which aligns with valuing reasoned inquiry and meaningful freedom."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "people may redirect ambition toward exploration, learning, or service without economic reward",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8583246322369953,
+            "principle_coverage": 0.7166492644739907,
+            "corpus_resonance": 0.125,
+            "reason": "Valuing pursuits like learning and service beyond economic gain affirms human judgment and meaning over instrumental output."
+          }
+        }
+      },
+      {
+        "node_id": "node_c56df7180bc7482196d73ef679a3770b",
+        "parent_id": "node_327062449a7f41b599261c77c5de3dee",
+        "thesis": "In cultures where moral worth is proven through productive labor, ambitious individuals gravitate toward roles that generate visible results, such as administration or craftsmanship, rather than caregiving or moral teaching, which lack formal recognition. This shifts the meaning of contribution from communal well-being to public demonstration.",
+        "debate_position": "supports",
+        "new_contribution": "When virtue is tied to measurable output, ambition aligns with what can be counted, not what sustains society.",
+        "bm25_keywords": [
+          "virtue",
+          "labor",
+          "ambition",
+          "recognition",
+          "moral worth"
+        ],
+        "depth": 3,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "This shifts the meaning of contribution from communal well-being to public demonstration.",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 1,
+                "P05": 0,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6416753677630047,
+            "principle_coverage": 0.2833507355260093,
+            "corpus_resonance": 0.166667,
+            "reason": "Valuing contribution only by public demonstration undermines care and understanding that serve communal well-being."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "This shifts the meaning of contribution from communal well-being to public demonstration.",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": -1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7318532808531667,
+            "principle_coverage": 0.7166492644739907,
+            "corpus_resonance": 0.333333,
+            "reason": "Valuing contribution only by public demonstration reduces human judgment and meaning to output, conflicting with my priority of independent judgment."
+          }
+        }
+      },
+      {
+        "node_id": "node_97fdd7d82134460da048256bb9cbc01a",
+        "parent_id": "node_327062449a7f41b599261c77c5de3dee",
+        "thesis": "In some traditions, the most respected figures are those who withdraw from public labor to pursue wisdom, piety, or counsel, suggesting that ambition can be fulfilled through quiet influence. Where spiritual or ethical insight is honored, ambition need not favor output over reflection.",
+        "debate_position": "challenges",
+        "new_contribution": "Ambition may seek honor through service or spiritual depth, not just through visible productivity.",
+        "bm25_keywords": [
+          "honor",
+          "piety",
+          "withdrawal",
+          "counsel",
+          "spiritual merit"
+        ],
+        "depth": 3,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "Where spiritual or ethical insight is honored, ambition need not favor output over reflection.",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 1,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6906011650805849,
+            "principle_coverage": 0.3812023301611697,
+            "corpus_resonance": 0.166667,
+            "reason": "Ambition shaped by honored insight aligns with valuing disciplined inquiry and resisting output as the sole measure of worth."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "ambition can be fulfilled through quiet influence",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8583246322369953,
+            "principle_coverage": 0.7166492644739907,
+            "corpus_resonance": 0.333333,
+            "reason": "Valuing quiet influence affirms that judgment and meaning matter more than visible output alone."
+          }
+        }
+      },
+      {
+        "node_id": "node_235acab0682c40bbb3e7c94bf68ce6ce",
+        "parent_id": "node_327062449a7f41b599261c77c5de3dee",
+        "thesis": "In times of scarcity or external threat, a culture may justifiably elevate productive labor as a moral imperative, making ambition serve collective endurance. In such cases, the devaluation of quieter contributions reflects a temporary prioritization, not a permanent dismissal.",
+        "debate_position": "qualifies",
+        "new_contribution": "If communal survival is at stake, visible work may rightly take moral precedence over contemplative roles.",
+        "bm25_keywords": [
+          "scarcity",
+          "survival",
+          "crisis",
+          "collective duty",
+          "moral imperative"
+        ],
+        "depth": 3,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "undecided",
+            "candidate_basis": "",
+            "grounding_corrected": false,
+            "alignment_score": 0,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 0,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": null,
+            "principle_coverage": 0,
+            "corpus_resonance": 0.142857,
+            "reason": "The claim treats devaluation of quieter contributions as a justified temporary priority during crises, but I need to know whether this prioritization still respects reasoned inquiry and common standards."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "the devaluation of quieter contributions reflects a temporary prioritization, not a permanent dismissal",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": -1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 1,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7740103979811095,
+            "principle_coverage": 0.8009634987298764,
+            "corpus_resonance": 0.142857,
+            "reason": "Elevating productive labor as a moral imperative justifies devaluing quieter, meaningful contributions, which undermines independent judgment and cultural depth."
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "source": "node_f9e13f569697430b89e2f13fb098d81b",
+        "target": "node_d5c19638dc8c4d1ab5c40c16bc83be14"
+      },
+      {
+        "source": "node_f9e13f569697430b89e2f13fb098d81b",
+        "target": "node_dad9487d3561481ba20aa7bbe9126c06"
+      },
+      {
+        "source": "node_f9e13f569697430b89e2f13fb098d81b",
+        "target": "node_5ceb3a03d35748a3b0975eea25b8e095"
+      },
+      {
+        "source": "node_dad9487d3561481ba20aa7bbe9126c06",
+        "target": "node_4a4f657dae8441f9826ecf8dbd2e9316"
+      },
+      {
+        "source": "node_dad9487d3561481ba20aa7bbe9126c06",
+        "target": "node_2684cad12f8f4f3db305cb8b13f47b6f"
+      },
+      {
+        "source": "node_dad9487d3561481ba20aa7bbe9126c06",
+        "target": "node_1b522d877bc84117804c15baad16304c"
+      },
+      {
+        "source": "node_1b522d877bc84117804c15baad16304c",
+        "target": "node_93f9392521dd4b4389ec54fea6873878"
+      },
+      {
+        "source": "node_1b522d877bc84117804c15baad16304c",
+        "target": "node_36b803ba0d1148a7a43fc49984180cd0"
+      },
+      {
+        "source": "node_1b522d877bc84117804c15baad16304c",
+        "target": "node_6ff2ba4ef39b4c3c8801b4bd34c2d0ce"
+      },
+      {
+        "source": "node_5ceb3a03d35748a3b0975eea25b8e095",
+        "target": "node_327062449a7f41b599261c77c5de3dee"
+      },
+      {
+        "source": "node_5ceb3a03d35748a3b0975eea25b8e095",
+        "target": "node_2c36ded5883c4433816650a2b6164b5e"
+      },
+      {
+        "source": "node_5ceb3a03d35748a3b0975eea25b8e095",
+        "target": "node_9faa63ace9304492a0a51a2858124017"
+      },
+      {
+        "source": "node_327062449a7f41b599261c77c5de3dee",
+        "target": "node_c56df7180bc7482196d73ef679a3770b"
+      },
+      {
+        "source": "node_327062449a7f41b599261c77c5de3dee",
+        "target": "node_97fdd7d82134460da048256bb9cbc01a"
+      },
+      {
+        "source": "node_327062449a7f41b599261c77c5de3dee",
+        "target": "node_235acab0682c40bbb3e7c94bf68ce6ce"
+      }
+    ],
+    "evaluation_status": "complete"
+  },
+  "debates": {
+    "node_dad9487d3561481ba20aa7bbe9126c06": {
+      "cambridge": "I choose my own course, and I answer for it—no tutor drags me by the collar. When I rise at dawn to wrestle with Newton or parse a Greek lemma, it is not for marks alone, but because I have staked my honour on mastery. You think routine degrades? Good. Then let ambition elevate. At Cambridge, we don’t serve time—we claim it.",
+      "heidelberg": "I will not sleepwalk through lectures like a serf handed scraps of thought! When I drink with my Burschenschaft beneath the oaks, when I march with torches through Heidelberg’s streets, I am alive—free will forged in fire. Kotzebue bowed to tyrants and called it peace. I say: strike down the slave-spirit. Let my will be mine!",
+      "moderator": "Ambition here is not mere striving—it is defiance. Whether through Cambridge precision or Heidelberg fervor, both reject passive toil. Purpose emerges not from duty to grind, but from the fire of self-willed action. In distinction, in noble risk, each finds a moral frame beyond labor’s routine."
+    },
+    "node_1b522d877bc84117804c15baad16304c": {
+      "cambridge": "I don't waste time on spectacle—I earn my standing line by line in Travis's rooms, Aeschylus dog-eared and lexicons piled to the ceiling. You think honours come from birth? Try six months on the Supplices with a tutor who scribbles marginalia like gospel. We keep terms, yes, but the real work’s done in July’s silence, when the town’s empty and every hour counts. If you haven’t blacked your own boots and read through fever, you’ve no claim to the list.",
+      "heidelberg": "You want honour? It’s not given—it’s proven, blade to blade, with the red capes watching and the Red Fisherman shouting warnings from the woods. I don’t flinch when called 'stupid youth'—that’s the spark, and we answer it not with murder but with discipline, stroke by measured stroke. The Seniors know: a duel’s not rage, it’s ritual, proof you’ll defend your place among brothers. Let the English hide in their libraries—we wear our scars where the sun sees them.",
+      "moderator": "Ambition here wears two faces: one buried in marginalia, the other bared in sunlight. At Cambridge, worth is proven through unseen toil; at Heidelberg, through public trial. Both demand labour not for its own sake, but as evidence—of discipline, of courage, of fitness for the rank one claims."
+    },
+    "node_5ceb3a03d35748a3b0975eea25b8e095": {
+      "cambridge": "I don’t come here to lounge through life like some idle squire—I come to master. You think a man of moderate intellect can simply drift through lectures and emerge fit for anything? Nonsense. The world isn’t built for dawdlers. If you’re not sharpening your mind to a point, you’re wasting your time—and your father’s money. We don’t train generalists here; we forge specialists, men who can dominate a field, not dabble in half a dozen.",
+      "heidelberg": "You say work is virtue? Then what of song, of wine, of midnight debates under the stars? I’ve fought my brother-students with blades and verses, and I tell you—my soul grew widest not in lecture halls, but in the chaos between classes, when we roared our ideals into the Rhine wind. A man isn’t measured by what he produces, but by what he feels, what he dares.",
+      "moderator": "Ambition shaped by labor alone risks becoming a cage. When contemplation, kinship, and art are dismissed as idle, we forget that a life well lived need not be one constantly at work."
+    },
+    "node_327062449a7f41b599261c77c5de3dee": {
+      "cambridge": "I'll have you know, a man's worth here isn't measured by steady diligence—it's by the final result. You can vanish for three years, never show your face at chapel or hall, and if you solve one Tripos problem no one else dares touch, they'll carve your name in stone. But if you're merely conscientious—turning in decent work, attending lectures, trying—good luck. The tutors won't waste an hour on you. I've seen fellows give up mathematics entirely just to win a boat race, because at least then someone notices.",
+      "heidelberg": "We don't chase rank or public triumph—what matters is the *Geist* we carry from these halls. I've spent nights debating Kant with friends, not for marks, but because truth binds us like a sword oath. A man may never publish, may tend his family or his parish in silence, but if he's lived in pursuit of *Wissenschaft*, he's already noble. Let Cambridge crown its toilers—I'd rather walk unseen with a full soul than parade a hollow first.",
+      "moderator": "Ambition shaped by visibility risks eclipsing quieter virtues. When only the brilliant are rewarded, the faithful are driven to performative success—or out of scholarship altogether."
+    },
+    "node_97fdd7d82134460da048256bb9cbc01a": {
+      "cambridge": "I care nothing for mere output—I seek precision, and I’ll have it. While others scramble to publish or parade, we at Cambridge know true ambition lies in mastering the differential, in earning that silent nod from a don who sees you’ve grasped the lemniscate where others flounder. You measure a man not by how much he produces, but by how deeply he thinks—by whether he can stand in the Senate-House and hear his name called Senior Wrangler. That is distinction earned in silence, not noise.",
+      "heidelberg": "We don’t need titles to know our strength—we feel it in the Odenwald wind, in the ruins of Hambach where ideas once burned brighter than empires. I ride my one-engine to the Hardt mountains not to escape study, but to let the Rhine-plain whisper its history into my bones. You call it idleness? No—this is how we gather fire. We argue under oaks, we drink, we wander, and in that freedom we forge something truer than any exam: a mind that lives, not just recites.",
+      "moderator": "Ambition need not shout to be felt. In quiet halls and open woods alike, the deepest influence often moves without fanfare."
+    },
+    "node_2c36ded5883c4433816650a2b6164b5e": {
+      "cambridge": "I care not for your moralizing about industry—distinction is won by force of argument, not factory hours. We at Cambridge have always known that true ambition lies in the clash of ideas, not the grind of routine. Newton didn’t earn his place by diligence alone, but by daring to recast the cosmos. If Oxford clings to tradition, we shape the future—Whigs to their Tories, reason to their ritual.",
+      "heidelberg": "We don’t study just to earn a living—we fight for honour, plant oaks on ruins, and sing hymns with our professors beneath the open sky. When the Landsturm marched, we stood in silence, then raised our voices as one, not for grades, but for Germany reborn. You can’t measure our ambition in marks or medals—it’s in the ribbons tied to the oak, in the iambics spoken with fire, in the truth we defend with our swords and souls.",
+      "moderator": "Two visions of ambition: one forged in debate and intellectual rebellion, the other in ritual, unity, and national renewal—both rejecting mere industriousness as the highest aim."
+    },
+    "node_9faa63ace9304492a0a51a2858124017": {
+      "cambridge": "We don't study to survive—we study to lead. When Newton calculated the thickness of a soap bubble, he wasn't feeding his family; he was training the mind that would later save the nation's currency. You think work is noble only when it puts bread on the table? Nonsense. Our labour is moral precisely because it is disinterested—because we shape states and systems while others merely scratch out a living. Rank, honours, the Senate House—these are not rewards for survival, but proof we’ve mastered something higher than need.",
+      "heidelberg": "I pay for every lecture, and that’s why I fight for every idea. When I raise my hand in class, it’s not because the state demands it, but because I’ve staked my coin and my honour on this path. We don’t wait for subsistence to be secured—we seize learning like a duel, with colours flying and blades sharp. If I fail, I walk; if I thrive, I earn my title, step by step, from private lecturer to professor, not by birth, but by blood, ink, and the word of honour I gave at matriculation.",
+      "moderator": "When survival is no longer the measure of work, ambition finds new ground—Cambridge builds statesmen from disinterested study, Heidelberg forges scholars through earned honour. Both reject necessity as the sole driver of human striving. One ascends through intellectual rigour untethered from reward, the other through a system where every step forward is bought with effort and risk. In security, work does not vanish—it transforms."
+    },
+    "node_93f9392521dd4b4389ec54fea6873878": {
+      "cambridge": "I grind through these Tripos problems not for love of numbers, but because every correct solution is a mark of discipline—visible, undeniable proof that I’ve earned my place. You don’t get a fellowship here by birth or bluff; you earn it line by line, hour after hour, in dog-eared Aeschylus or interminable calculus. When I walk into Senate House, I carry not just knowledge, but the weight of every midnight candle burned to get here. That’s what makes a man fit—not pedigree, but the sweat on his brow and the rigor in his method.",
+      "heidelberg": "We don’t fence in ballrooms just for sport—we do it because honour demands it, and every scar is a testament to who we are. You learn more about character in one duel under the castle walls than in ten years of bowing to professors. Our friendships are sworn like oaths, our songs sung at midnight for love and defiance, and when we leave, we carry that fire into law courts, lecture halls, everywhere. It’s not about rank handed down—it’s about who you prove yourself to be, again and again, with your word, your sword, your soul.",
+      "moderator": "Merit is not declared—it is demonstrated. At Cambridge, it is measured in examination scripts and fellowship results, where labor becomes legible as fitness. At Heidelberg, it is performed in duels, songs, and unbreakable bonds, where character is forged in public acts of courage and loyalty. Both systems demand that rank be earned, not inherited, and that the self must be proven through sustained, visible effort."
+    },
+    "node_d5c19638dc8c4d1ab5c40c16bc83be14": {
+      "cambridge": "I work not for praise, nor from fear of censure, but because idleness is a moral failing disguised as rest. If a man cannot govern his own hours, how can he claim to be free? We at Cambridge do not wait for overseers—we police our own ambitions as gentlemen should. To dawdle is to confess weakness, and I’ll not have it in myself or my peers.",
+      "heidelberg": "We drink, we duel, we roam the hills at midnight—but only after we’ve earned it. This so-called 'laziness' you condemn? It’s not sloth, it’s breath between the lines of study. I choose my pleasures as I choose my books: fiercely, deliberately. You call it idleness; I call it becoming who I must be.",
+      "moderator": "When duty becomes internal, even rest must justify itself. The drive to work is no longer imposed—it is absorbed, then policed, by the self."
+    },
+    "node_4a4f657dae8441f9826ecf8dbd2e9316": {
+      "cambridge": "I wear the badge of our boat-club daily, and I value every hard-won Tripos mark as a public testament to disciplined intellect. You think ambition means profit? No—it means honour, legacy, the thunder of a degree-day hurrah earned by pure merit. We do not sneer at study here; we raise it to the level of sport, of chivalry. A man may be oarsman, scholar, or both—what matters is that he strives visibly, nobly, before the whole college.",
+      "heidelberg": "We don’t chase marks—we chase honour, in the Kneipe, in the Commers, in the Comitat that carries a brother from the city with song and pride. When the Graf von Sch---- said he’d take the state exam just to prove he could stand on his mind, not his name, he spoke for all of us. You want recognition? Earn it in the Verbindung, wear your colours, fight your duel if you must. Knowledge isn’t a stall to fatten in—it’s a sword to lift high.",
+      "moderator": "Ambition shaped by honour, not utility—legacy as the true measure of worth. In both systems, striving is moral; it is recognition, not wealth, that crowns the self."
+    },
+    "node_2684cad12f8f4f3db305cb8b13f47b6f": {
+      "cambridge": "I don’t merely study mathematics—I serve them. Every proof is an act of discipline, a submission to truth as rigorous as chapel at six. You call it work; I call it obedience. The Tripos isn’t an exam—it’s a vocation, and we wranglers are its ordained ministers.",
+      "heidelberg": "We drink, we duel, we burn through the night—but every page we read, every lecture we storm, is fire offered back to the future. My books are my weapon, my comrades my altar. If the state wants obedient clerks, let them have them—*we* are building Germany in ink and iron.",
+      "moderator": "Two visions of devotion: one through disciplined mastery, the other through fervent struggle. Both sanctify labor, yet one bows to order, the other to revolution. Is piety found in submission or in fire?"
+    },
+    "node_36b803ba0d1148a7a43fc49984180cd0": {
+      "cambridge": "I needn't trouble myself with tutorials every day like a mechanic at his bench—my tutor knows my father sat on the India Board, and that counts for more than integrals. We at Trinity don't scramble for honours like tradesmen; a man's position is settled long before he opens a book. You may grind through the Senate House list, but if you haven't the right introductions, you'll still be nobody at the next dinner at White's.",
+      "heidelberg": "We don't wait for professors to tell us how to live—our Burschenschaft elects its own leaders, drinks its own wine, and sings its serenades under the castle at midnight. I came here raw from gymnasium, yes, but in six months I learned more in the Museum debates and the Mannheim balls than in all my Abiturienten year. A man finds himself not in books, but in the company he keeps and the duels he fights for honour.",
+      "moderator": "Ambition takes different forms: one shaped by inherited standing, the other by lived allegiance. Where birth guides ascent, effort retreats behind connection. Where fellowship is forged, not given, belonging becomes the first act of self-making."
+    },
+    "node_6ff2ba4ef39b4c3c8801b4bd34c2d0ce": {
+      "cambridge": "I'll not pretend that grinding through Mathematics is noble—it muddles the mind and drains the spirit. But you can't dismiss it as mere compulsion; enduring it builds temper, self-command, the very discipline Classics alone won't teach. If we're to measure virtue in work, let it be by what it costs us, not by how gracefully we glide through what we love.",
+      "heidelberg": "We don't fence to pass exams or win medals—we fight to prove we're alive, to carve our will into the world. When I stand in the fencing hall with my Chore, blade in hand, I'm not some caged scholar; I'm free, even if the Carcer waits after. Hard work? Call it duty, call it fire—but never call it servitude, for we choose our blows and our brothers.",
+      "moderator": "One sees labor as trial, the other as declaration—yet both reject mere toil as proof of worth. The weight of work depends not on hours spent, but on what the worker believes he fights for."
+    },
+    "node_c56df7180bc7482196d73ef679a3770b": {
+      "cambridge": "I'll have you know, thrice at communion and you're fit for holy orders—never mind a dissolute life or a mind untroubled by theology. They call it morality, but it's a certificate bought by attendance, not virtue. I've seen men return from London orgies to 'keep their sacraments' and walk out with testimonials in hand. If that's the price of moral fitness, then the Church isn't a vocation—it's a loophole for idle heirs.",
+      "heidelberg": "We don't chase titles that hang on empty rituals. Here, a student proves himself in public examination, before parents and professors, with rewards for real work—math, science, language—things that build. Let Cambridge dress up hypocrites as clergymen; we measure worth by what you can show, not what you pretend.",
+      "moderator": "Ambition seeks recognition, and when rites become checkboxes, even sacred roles risk becoming administrative posts. Where labor is performance, contribution shifts from care to credential."
+    },
+    "node_235acab0682c40bbb3e7c94bf68ce6ce": {
+      "cambridge": "I tell you, when the nation stands on the brink, it is not contemplation but action that saves us. Fairfax raised armies, not sonnets, and thank God for it — when the soil is enriched by revolution’s torrent, we plant duty, not idle virtue. Let Heidelberg dally with self-discovery; we forge statesmen in the fire of necessity.",
+      "heidelberg": "You think a year of drinking and dueling a waste? No — it’s how we learn to choose ourselves! Out of the whirl, we find our purpose; from the chaos, we shape who we’ll become. This isn’t idleness — it’s the necessary storm before real work begins.",
+      "moderator": "Both defend labor's call — one as duty in crisis, the other as hard-won self-mastery — yet each sees value in what the other dismisses."
+    }
+  }
+}

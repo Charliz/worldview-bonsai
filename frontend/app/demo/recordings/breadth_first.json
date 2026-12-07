@@ -1,0 +1,1733 @@
+{
+  "experiment": {
+    "experiment_id": "experiment_79bb04bc0fcb43278aef17545cf8a22b",
+    "tree_id": "tree_ecd6e5f94a634ae9ae85c4f8e6c688c8",
+    "seed_thesis": "Unequal access to education reproduces economic and political hierarchy across generations.",
+    "policy": "breadth_first",
+    "node_budget": 15,
+    "status": "complete",
+    "generated_node_count": 15,
+    "active_selection": null,
+    "trace": [
+      {
+        "step_index": 1,
+        "selection": {
+          "tree_id": "tree_ecd6e5f94a634ae9ae85c4f8e6c688c8",
+          "policy": "breadth_first",
+          "node_id": "node_97fc3c0010ab418594fc4e54422f5fb7",
+          "frontier_size": 1,
+          "priority_score": null,
+          "components": null,
+          "ranked_candidates": [
+            {
+              "node_id": "node_97fc3c0010ab418594fc4e54422f5fb7",
+              "depth": 0,
+              "priority_score": null,
+              "components": null
+            }
+          ],
+          "reason": "The root is the only branch available for initial growth."
+        },
+        "created_node_ids": [
+          "node_d6a3ad2f9ffe4d4a8bd7b24e4531c6aa",
+          "node_b0165f02fec247778cfe8947ecbc1a40",
+          "node_b00a051df5dd47028457b9f5ae219596"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 3,
+          "evaluated_node_count": 3,
+          "master_survivor_count": 1,
+          "cambridge_only_survivor_count": 1,
+          "heidelberg_only_survivor_count": 0,
+          "rejected_by_both_count": 1,
+          "maximum_master_depth": 1,
+          "generator_calls_made": 1,
+          "evaluator_calls_made": 6,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 7,
+          "cambridge_prune_rate": 0.333333,
+          "heidelberg_prune_rate": 0.666667,
+          "agent_disagreement_rate": 0.333333,
+          "average_worldview_tension": 0.127918,
+          "maximum_worldview_tension": 0.152703,
+          "tension_per_llm_call": 0.036548,
+          "average_parent_child_divergence": 0.888586,
+          "minimum_parent_child_divergence": 0.84
+        }
+      },
+      {
+        "step_index": 2,
+        "selection": {
+          "tree_id": "tree_ecd6e5f94a634ae9ae85c4f8e6c688c8",
+          "policy": "breadth_first",
+          "node_id": "node_b00a051df5dd47028457b9f5ae219596",
+          "frontier_size": 1,
+          "priority_score": null,
+          "components": {
+            "alignment_gap": 0.103133,
+            "shared_alignment": 0.842399,
+            "novelty": 0.906554,
+            "corpus_resonance": 0.3
+          },
+          "ranked_candidates": [
+            {
+              "node_id": "node_b00a051df5dd47028457b9f5ae219596",
+              "depth": 1,
+              "priority_score": null,
+              "components": {
+                "alignment_gap": 0.103133,
+                "shared_alignment": 0.842399,
+                "novelty": 0.906554,
+                "corpus_resonance": 0.3
+              }
+            }
+          ],
+          "reason": "Selected the shallowest unexpanded Master Bonsai branch."
+        },
+        "created_node_ids": [
+          "node_a3aff6657777403e8883d47193ec78df",
+          "node_b8045d2a8c114aa2b287e29a572af6fe",
+          "node_ccc50f21d56040049fac81972482c056"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 6,
+          "evaluated_node_count": 6,
+          "master_survivor_count": 2,
+          "cambridge_only_survivor_count": 1,
+          "heidelberg_only_survivor_count": 0,
+          "rejected_by_both_count": 3,
+          "maximum_master_depth": 2,
+          "generator_calls_made": 2,
+          "evaluator_calls_made": 12,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 14,
+          "cambridge_prune_rate": 0.5,
+          "heidelberg_prune_rate": 0.666667,
+          "agent_disagreement_rate": 0.166667,
+          "average_worldview_tension": 0.138664,
+          "maximum_worldview_tension": 0.182927,
+          "tension_per_llm_call": 0.049523,
+          "average_parent_child_divergence": 0.917007,
+          "minimum_parent_child_divergence": 0.84
+        }
+      },
+      {
+        "step_index": 3,
+        "selection": {
+          "tree_id": "tree_ecd6e5f94a634ae9ae85c4f8e6c688c8",
+          "policy": "breadth_first",
+          "node_id": "node_a3aff6657777403e8883d47193ec78df",
+          "frontier_size": 1,
+          "priority_score": null,
+          "components": {
+            "alignment_gap": 0.109902,
+            "shared_alignment": 0.793473,
+            "novelty": 0.93433,
+            "corpus_resonance": 0.1875
+          },
+          "ranked_candidates": [
+            {
+              "node_id": "node_a3aff6657777403e8883d47193ec78df",
+              "depth": 2,
+              "priority_score": null,
+              "components": {
+                "alignment_gap": 0.109902,
+                "shared_alignment": 0.793473,
+                "novelty": 0.93433,
+                "corpus_resonance": 0.1875
+              }
+            }
+          ],
+          "reason": "Selected the shallowest unexpanded Master Bonsai branch."
+        },
+        "created_node_ids": [
+          "node_8e115064cfa647aca8ebe279349453a8",
+          "node_c99a23ea1d1b4394a6b10f058a5f6002",
+          "node_d24a8ece42184c51867c24029643ccd7"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 9,
+          "evaluated_node_count": 9,
+          "master_survivor_count": 3,
+          "cambridge_only_survivor_count": 1,
+          "heidelberg_only_survivor_count": 1,
+          "rejected_by_both_count": 4,
+          "maximum_master_depth": 3,
+          "generator_calls_made": 3,
+          "evaluator_calls_made": 18,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 21,
+          "cambridge_prune_rate": 0.555556,
+          "heidelberg_prune_rate": 0.555556,
+          "agent_disagreement_rate": 0.222222,
+          "average_worldview_tension": 0.132791,
+          "maximum_worldview_tension": 0.244164,
+          "tension_per_llm_call": 0.050587,
+          "average_parent_child_divergence": 0.926299,
+          "minimum_parent_child_divergence": 0.84
+        }
+      },
+      {
+        "step_index": 4,
+        "selection": {
+          "tree_id": "tree_ecd6e5f94a634ae9ae85c4f8e6c688c8",
+          "policy": "breadth_first",
+          "node_id": "node_8e115064cfa647aca8ebe279349453a8",
+          "frontier_size": 1,
+          "priority_score": null,
+          "components": {
+            "alignment_gap": 0.109902,
+            "shared_alignment": 0.793473,
+            "novelty": 0.927074,
+            "corpus_resonance": 0.15
+          },
+          "ranked_candidates": [
+            {
+              "node_id": "node_8e115064cfa647aca8ebe279349453a8",
+              "depth": 3,
+              "priority_score": null,
+              "components": {
+                "alignment_gap": 0.109902,
+                "shared_alignment": 0.793473,
+                "novelty": 0.927074,
+                "corpus_resonance": 0.15
+              }
+            }
+          ],
+          "reason": "Selected the shallowest unexpanded Master Bonsai branch."
+        },
+        "created_node_ids": [
+          "node_c58b7dd8cd5f4f8284a3b3c854ea706a",
+          "node_77d847142daa4100880426250540850d",
+          "node_796bd60865ad428c8937eff5dc9168a7"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 12,
+          "evaluated_node_count": 12,
+          "master_survivor_count": 5,
+          "cambridge_only_survivor_count": 1,
+          "heidelberg_only_survivor_count": 1,
+          "rejected_by_both_count": 5,
+          "maximum_master_depth": 4,
+          "generator_calls_made": 4,
+          "evaluator_calls_made": 24,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 28,
+          "cambridge_prune_rate": 0.5,
+          "heidelberg_prune_rate": 0.5,
+          "agent_disagreement_rate": 0.166667,
+          "average_worldview_tension": 0.127498,
+          "maximum_worldview_tension": 0.244164,
+          "tension_per_llm_call": 0.045535,
+          "average_parent_child_divergence": 0.911267,
+          "minimum_parent_child_divergence": 0.833333
+        }
+      },
+      {
+        "step_index": 5,
+        "selection": {
+          "tree_id": "tree_ecd6e5f94a634ae9ae85c4f8e6c688c8",
+          "policy": "breadth_first",
+          "node_id": "node_c58b7dd8cd5f4f8284a3b3c854ea706a",
+          "frontier_size": 2,
+          "priority_score": null,
+          "components": {
+            "alignment_gap": 0.070004,
+            "shared_alignment": 0.83337,
+            "novelty": 0.87508,
+            "corpus_resonance": 0.35
+          },
+          "ranked_candidates": [
+            {
+              "node_id": "node_c58b7dd8cd5f4f8284a3b3c854ea706a",
+              "depth": 4,
+              "priority_score": null,
+              "components": {
+                "alignment_gap": 0.070004,
+                "shared_alignment": 0.83337,
+                "novelty": 0.87508,
+                "corpus_resonance": 0.35
+              }
+            },
+            {
+              "node_id": "node_796bd60865ad428c8937eff5dc9168a7",
+              "depth": 4,
+              "priority_score": null,
+              "components": null
+            }
+          ],
+          "reason": "Selected the shallowest unexpanded Master Bonsai branch."
+        },
+        "created_node_ids": [
+          "node_d2a77bf3b4e54769b7da850c3122f990",
+          "node_794b721e63fa49fc88a0cee9ec23e5f8",
+          "node_944f189092f341d48a4d5c659dadd829"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 15,
+          "evaluated_node_count": 15,
+          "master_survivor_count": 7,
+          "cambridge_only_survivor_count": 1,
+          "heidelberg_only_survivor_count": 1,
+          "rejected_by_both_count": 6,
+          "maximum_master_depth": 5,
+          "generator_calls_made": 5,
+          "evaluator_calls_made": 30,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 35,
+          "cambridge_prune_rate": 0.466667,
+          "heidelberg_prune_rate": 0.466667,
+          "agent_disagreement_rate": 0.133333,
+          "average_worldview_tension": 0.127202,
+          "maximum_worldview_tension": 0.244164,
+          "tension_per_llm_call": 0.047246,
+          "average_parent_child_divergence": 0.905678,
+          "minimum_parent_child_divergence": 0.833333
+        }
+      }
+    ],
+    "next_choice": {
+      "tree_id": "tree_ecd6e5f94a634ae9ae85c4f8e6c688c8",
+      "policy": "breadth_first",
+      "node_id": "node_796bd60865ad428c8937eff5dc9168a7",
+      "frontier_size": 3,
+      "priority_score": null,
+      "components": null,
+      "ranked_candidates": [
+        {
+          "node_id": "node_796bd60865ad428c8937eff5dc9168a7",
+          "depth": 4,
+          "priority_score": null,
+          "components": null
+        },
+        {
+          "node_id": "node_d2a77bf3b4e54769b7da850c3122f990",
+          "depth": 5,
+          "priority_score": null,
+          "components": {
+            "alignment_gap": 0.070004,
+            "shared_alignment": 0.83337,
+            "novelty": 0.908514,
+            "corpus_resonance": 0.142857
+          }
+        },
+        {
+          "node_id": "node_944f189092f341d48a4d5c659dadd829",
+          "depth": 5,
+          "priority_score": null,
+          "components": {
+            "alignment_gap": 0.152059,
+            "shared_alignment": 0.793473,
+            "novelty": 0.922492,
+            "corpus_resonance": 0.111111
+          }
+        }
+      ],
+      "reason": "Selected the shallowest unexpanded Master Bonsai branch."
+    },
+    "final_analysis": {
+      "tree_id": "tree_ecd6e5f94a634ae9ae85c4f8e6c688c8",
+      "node_metrics": [
+        {
+          "node_id": "node_97fc3c0010ab418594fc4e54422f5fb7",
+          "cambridge_alignment": null,
+          "heidelberg_alignment": null,
+          "alignment_gap": null,
+          "parent_divergence": 1,
+          "sibling_divergence": 1,
+          "novelty": 1,
+          "corpus_resonance": null,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_d6a3ad2f9ffe4d4a8bd7b24e4531c6aa",
+          "cambridge_alignment": 0.497107112801759,
+          "heidelberg_alignment": 0.6498097577945188,
+          "alignment_gap": 0.152703,
+          "parent_divergence": 0.909091,
+          "sibling_divergence": 0.896552,
+          "novelty": 0.9028,
+          "corpus_resonance": 0.2,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_b0165f02fec247778cfe8947ecbc1a40",
+          "cambridge_alignment": null,
+          "heidelberg_alignment": 0.4367643243080857,
+          "alignment_gap": null,
+          "parent_divergence": 0.84,
+          "sibling_divergence": 0.942857,
+          "novelty": 0.889944,
+          "corpus_resonance": 0.1,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_b00a051df5dd47028457b9f5ae219596",
+          "cambridge_alignment": 0.8423988087179837,
+          "heidelberg_alignment": 0.9455317536911221,
+          "alignment_gap": 0.103133,
+          "parent_divergence": 0.916667,
+          "sibling_divergence": 0.896552,
+          "novelty": 0.906554,
+          "corpus_resonance": 0.3,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_a3aff6657777403e8883d47193ec78df",
+          "cambridge_alignment": 0.7934730114004034,
+          "heidelberg_alignment": 0.9033746365631792,
+          "alignment_gap": 0.109902,
+          "parent_divergence": 0.918919,
+          "sibling_divergence": 0.95,
+          "novelty": 0.93433,
+          "corpus_resonance": 0.1875,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_b8045d2a8c114aa2b287e29a572af6fe",
+          "cambridge_alignment": 0.7175542658293517,
+          "heidelberg_alignment": 0.9004817493649382,
+          "alignment_gap": 0.182927,
+          "parent_divergence": 0.97619,
+          "sibling_divergence": 0.957447,
+          "novelty": 0.966773,
+          "corpus_resonance": 0.166666,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_ccc50f21d56040049fac81972482c056",
+          "cambridge_alignment": 0.5814213470576447,
+          "heidelberg_alignment": 0.4367643243080857,
+          "alignment_gap": 0.144657,
+          "parent_divergence": 0.941176,
+          "sibling_divergence": 0.95,
+          "novelty": 0.945578,
+          "corpus_resonance": 0.428571,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_8e115064cfa647aca8ebe279349453a8",
+          "cambridge_alignment": 0.7934730114004034,
+          "heidelberg_alignment": 0.9033746365631792,
+          "alignment_gap": 0.109902,
+          "parent_divergence": 0.902439,
+          "sibling_divergence": 0.952381,
+          "novelty": 0.927074,
+          "corpus_resonance": 0.15,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_c99a23ea1d1b4394a6b10f058a5f6002",
+          "cambridge_alignment": 0.6235784641855876,
+          "heidelberg_alignment": 0.8677428742196895,
+          "alignment_gap": 0.244164,
+          "parent_divergence": 0.978723,
+          "sibling_divergence": 0.978261,
+          "novelty": 0.978492,
+          "corpus_resonance": 0.05,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_d24a8ece42184c51867c24029643ccd7",
+          "cambridge_alignment": 0.8333702806816276,
+          "heidelberg_alignment": 0.8184273629557712,
+          "alignment_gap": 0.014943,
+          "parent_divergence": 0.953488,
+          "sibling_divergence": 0.952381,
+          "novelty": 0.952934,
+          "corpus_resonance": 0.1,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_c58b7dd8cd5f4f8284a3b3c854ea706a",
+          "cambridge_alignment": 0.8333702806816276,
+          "heidelberg_alignment": 0.9033746365631792,
+          "alignment_gap": 0.070004,
+          "parent_divergence": 0.833333,
+          "sibling_divergence": 0.918919,
+          "novelty": 0.87508,
+          "corpus_resonance": 0.35,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_77d847142daa4100880426250540850d",
+          "cambridge_alignment": 0.6647526755203751,
+          "heidelberg_alignment": 0.8074000857260162,
+          "alignment_gap": 0.142647,
+          "parent_divergence": 0.923077,
+          "sibling_divergence": 0.918919,
+          "novelty": 0.920996,
+          "corpus_resonance": 0.0625,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_796bd60865ad428c8937eff5dc9168a7",
+          "cambridge_alignment": null,
+          "heidelberg_alignment": 0.9033746365631792,
+          "alignment_gap": null,
+          "parent_divergence": 0.842105,
+          "sibling_divergence": 0.95,
+          "novelty": 0.894427,
+          "corpus_resonance": 0.111111,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_d2a77bf3b4e54769b7da850c3122f990",
+          "cambridge_alignment": 0.8333702806816276,
+          "heidelberg_alignment": 0.9033746365631792,
+          "alignment_gap": 0.070004,
+          "parent_divergence": 0.857143,
+          "sibling_divergence": 0.962963,
+          "novelty": 0.908514,
+          "corpus_resonance": 0.142857,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_794b721e63fa49fc88a0cee9ec23e5f8",
+          "cambridge_alignment": 0.6504427971460409,
+          "heidelberg_alignment": 0.49386435916188487,
+          "alignment_gap": 0.156578,
+          "parent_divergence": 0.909091,
+          "sibling_divergence": 0.981818,
+          "novelty": 0.944755,
+          "corpus_resonance": 0.25,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_944f189092f341d48a4d5c659dadd829",
+          "cambridge_alignment": 0.7934730114004034,
+          "heidelberg_alignment": 0.9455317536911221,
+          "alignment_gap": 0.152059,
+          "parent_divergence": 0.883721,
+          "sibling_divergence": 0.962963,
+          "novelty": 0.922492,
+          "corpus_resonance": 0.111111,
+          "master_survivor": true
+        }
+      ],
+      "tree_metrics": {
+        "generated_node_count": 15,
+        "evaluated_node_count": 15,
+        "master_survivor_count": 7,
+        "cambridge_only_survivor_count": 1,
+        "heidelberg_only_survivor_count": 1,
+        "rejected_by_both_count": 6,
+        "maximum_master_depth": 5,
+        "generator_calls_made": 5,
+        "evaluator_calls_made": 30,
+        "evaluator_calls_skipped": 0,
+        "total_llm_calls": 35,
+        "cambridge_prune_rate": 0.466667,
+        "heidelberg_prune_rate": 0.466667,
+        "agent_disagreement_rate": 0.133333,
+        "average_worldview_tension": 0.127202,
+        "maximum_worldview_tension": 0.244164,
+        "tension_per_llm_call": 0.047246,
+        "average_parent_child_divergence": 0.905678,
+        "minimum_parent_child_divergence": 0.833333
+      }
+    },
+    "stop_reason": "budget_exhausted",
+    "error": null
+  },
+  "tree": {
+    "tree_id": "tree_ecd6e5f94a634ae9ae85c4f8e6c688c8",
+    "root_node_id": "node_97fc3c0010ab418594fc4e54422f5fb7",
+    "nodes": [
+      {
+        "node_id": "node_97fc3c0010ab418594fc4e54422f5fb7",
+        "parent_id": null,
+        "thesis": "Unequal access to education reproduces economic and political hierarchy across generations.",
+        "debate_position": null,
+        "new_contribution": null,
+        "bm25_keywords": [],
+        "depth": 0,
+        "children_ids": [
+          "node_d6a3ad2f9ffe4d4a8bd7b24e4531c6aa",
+          "node_b0165f02fec247778cfe8947ecbc1a40",
+          "node_b00a051df5dd47028457b9f5ae219596"
+        ],
+        "evaluations": {
+          "cambridge": null,
+          "heidelberg": null
+        }
+      },
+      {
+        "node_id": "node_d6a3ad2f9ffe4d4a8bd7b24e4531c6aa",
+        "parent_id": "node_97fc3c0010ab418594fc4e54422f5fb7",
+        "thesis": "When only certain groups gain access to rigorous or philosophical education, their perspective becomes the standard for legitimacy in law and governance, reinforcing their dominance.",
+        "debate_position": "supports",
+        "new_contribution": "Controlled curricula and selective access to advanced learning reinforce elite worldviews as normative.",
+        "bm25_keywords": [
+          "curriculum control",
+          "elite education",
+          "social norms",
+          "philosophical training",
+          "gatekeeping knowledge"
+        ],
+        "depth": 1,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "their perspective becomes the standard for legitimacy in law and governance",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": -1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.497107112801759,
+            "principle_coverage": 0.17441424290825341,
+            "corpus_resonance": 0.2,
+            "reason": "Elevating one group's perspective as the legitimate standard entrenches authority without reasoned challenge."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "their perspective becomes the standard for legitimacy in law and governance",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": -1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 0,
+                "P13": 0,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6498097577945188,
+            "principle_coverage": 0.6187976698388302,
+            "corpus_resonance": 0.2,
+            "reason": "Elevating one group's perspective as the norm undermines independent judgment and cultural meaning for others."
+          }
+        }
+      },
+      {
+        "node_id": "node_b0165f02fec247778cfe8947ecbc1a40",
+        "parent_id": "node_97fc3c0010ab418594fc4e54422f5fb7",
+        "thesis": "In many historical settings, political power and economic position were secured through birthright and control of land, with or without formal education, suggesting education follows rather than leads hierarchy.",
+        "debate_position": "challenges",
+        "new_contribution": "Inherited status and land control, not education, were the primary means of reproducing hierarchy in agrarian societies.",
+        "bm25_keywords": [
+          "hereditary privilege",
+          "land tenure",
+          "feudal hierarchy",
+          "birth status",
+          "agrarian society"
+        ],
+        "depth": 1,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "undecided",
+            "candidate_basis": "",
+            "grounding_corrected": false,
+            "alignment_score": 0,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 0,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": null,
+            "principle_coverage": 0,
+            "corpus_resonance": 0.1,
+            "reason": "I need to know whether the candidate sees this historical pattern as justified or in need of challenge through reasoned inquiry."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "education follows rather than leads hierarchy",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 0,
+                "P10": 0,
+                "P11": -1,
+                "P12": 0,
+                "P05": 0,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.4367643243080857,
+            "principle_coverage": 0.12647135138382856,
+            "corpus_resonance": 0.1,
+            "reason": "Claiming hierarchy shapes education denies education's role in cultivating independent judgment and human purpose."
+          }
+        }
+      },
+      {
+        "node_id": "node_b00a051df5dd47028457b9f5ae219596",
+        "parent_id": "node_97fc3c0010ab418594fc4e54422f5fb7",
+        "thesis": "In contexts where religious or philosophical schools allowed mobility through merit, education could weaken birth-based order, showing its role depends on access rules.",
+        "debate_position": "qualifies",
+        "new_contribution": "Education only reproduces hierarchy when it is monopolized; open scholarly traditions can disrupt inherited power.",
+        "bm25_keywords": [
+          "meritocratic tradition",
+          "religious schools",
+          "social mobility",
+          "knowledge access",
+          "scholarly merit"
+        ],
+        "depth": 1,
+        "children_ids": [
+          "node_a3aff6657777403e8883d47193ec78df",
+          "node_b8045d2a8c114aa2b287e29a572af6fe",
+          "node_ccc50f21d56040049fac81972482c056"
+        ],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "education could weaken birth-based order, showing its role depends on access rules",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 1,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8423988087179837,
+            "principle_coverage": 0.6847976174359673,
+            "corpus_resonance": 0.4,
+            "reason": "Education challenging birth-based hierarchy aligns with valuing merit and common standards over inherited status."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "education could weaken birth-based order, showing its role depends on access rules",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 1,
+                "P14": 1,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.9455317536911221,
+            "principle_coverage": 0.891063507382244,
+            "corpus_resonance": 0.2,
+            "reason": "Education that allows mobility through merit supports independent judgment and challenges rigid hierarchies."
+          }
+        }
+      },
+      {
+        "node_id": "node_a3aff6657777403e8883d47193ec78df",
+        "parent_id": "node_b00a051df5dd47028457b9f5ae219596",
+        "thesis": "In some traditions, rigorous oral examinations in philosophy or scripture allowed gifted learners from humble origins to rise, demonstrating that merit-based selection could shift social standing when access was open and assessments were respected.",
+        "debate_position": "supports",
+        "new_contribution": "When schools tested aptitude fairly, they admitted talented individuals from lower ranks, altering social trajectories.",
+        "bm25_keywords": [
+          "examinations",
+          "merit",
+          "philosophical schools",
+          "social mobility",
+          "oral tradition"
+        ],
+        "depth": 2,
+        "children_ids": [
+          "node_8e115064cfa647aca8ebe279349453a8",
+          "node_c99a23ea1d1b4394a6b10f058a5f6002",
+          "node_d24a8ece42184c51867c24029643ccd7"
+        ],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "rigorous oral examinations in philosophy or scripture allowed gifted learners from humble origins to rise",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 1,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7934730114004034,
+            "principle_coverage": 0.5869460228008069,
+            "corpus_resonance": 0.125,
+            "reason": "Merit-based assessments that enable social mobility through demonstrated ability align with my commitment to disciplined inquiry and fair standards."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "merit-based selection could shift social standing when access was open and assessments were respected",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 1,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.9033746365631792,
+            "principle_coverage": 0.8067492731263584,
+            "corpus_resonance": 0.25,
+            "reason": "This affirms that open access and respected evaluation enable individuals to rise by merit, aligning with my value for independent judgment and meaningful advancement."
+          }
+        }
+      },
+      {
+        "node_id": "node_b8045d2a8c114aa2b287e29a572af6fe",
+        "parent_id": "node_b00a051df5dd47028457b9f5ae219596",
+        "thesis": "Access to learning required years of undisturbed study, a luxury often limited to the well-provisioned; thus, even open systems favored those already shielded from labor, preserving elite continuity despite formal openness.",
+        "debate_position": "challenges",
+        "new_contribution": "Even with open schools, only those with leisure to study could compete, so class advantage persisted through time and resources.",
+        "bm25_keywords": [
+          "leisure",
+          "social reproduction",
+          "elite continuity",
+          "time for study",
+          "philosophical training"
+        ],
+        "depth": 2,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "even open systems favored those already shielded from labor, preserving elite continuity despite formal openness",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 0,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7175542658293517,
+            "principle_coverage": 0.4351085316587033,
+            "corpus_resonance": 0.111111,
+            "reason": "The claim accepts that formal openness is present but argues it masks persistent elite advantage, which conflicts with holding systems accountable through fair common standards."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "even open systems favored those already shielded from labor, preserving elite continuity despite formal openness",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 1,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.9004817493649382,
+            "principle_coverage": 0.8009634987298764,
+            "corpus_resonance": 0.222222,
+            "reason": "The claim opposes my values by implying that formal openness is sufficient without addressing the need for genuine access to judgment and learning."
+          }
+        }
+      },
+      {
+        "node_id": "node_ccc50f21d56040049fac81972482c056",
+        "parent_id": "node_b00a051df5dd47028457b9f5ae219596",
+        "thesis": "When states or temples used schools to instill orthodoxy and reward conformity, the appearance of merit masked selection for obedience, turning learning into a tool of control rather than change.",
+        "debate_position": "qualifies",
+        "new_contribution": "If rulers co-opted schools to certify loyalty, education reinforced hierarchy despite meritocratic forms.",
+        "bm25_keywords": [
+          "orthodoxy",
+          "state control",
+          "conformity",
+          "loyalty",
+          "temple schools"
+        ],
+        "depth": 2,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "the appearance of merit masked selection for obedience, turning learning into a tool of control rather than change",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": -1,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.5814213470576447,
+            "principle_coverage": 0.34304271142002485,
+            "corpus_resonance": 0.285714,
+            "reason": "This claim opposes my value of disciplined inquiry by treating merit as inherently deceptive when used to enforce conformity, which replaces reasoned examination with a blanket indictment of institutional learning."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "turning learning into a tool of control rather than change",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 0,
+                "P10": 0,
+                "P11": -1,
+                "P12": 0,
+                "P05": 0,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.4367643243080857,
+            "principle_coverage": 0.12647135138382856,
+            "corpus_resonance": 0.571429,
+            "reason": "This claim treats learning as merely instrumental to control, denying its role in fostering independent judgment and human purpose."
+          }
+        }
+      },
+      {
+        "node_id": "node_8e115064cfa647aca8ebe279349453a8",
+        "parent_id": "node_a3aff6657777403e8883d47193ec78df",
+        "thesis": "When oral examinations were conducted by acknowledged masters and witnessed by the community, their outcomes carried moral weight, allowing even low-born candidates to claim authority through demonstrated insight rather than lineage.",
+        "debate_position": "supports",
+        "new_contribution": "Respected examiners and public testing lent legitimacy, making advancement credible even when it disrupted birth status.",
+        "bm25_keywords": [
+          "oral examination",
+          "meritocratic legitimacy",
+          "philosophical debate",
+          "social mobility",
+          "scholarly authority"
+        ],
+        "depth": 3,
+        "children_ids": [
+          "node_c58b7dd8cd5f4f8284a3b3c854ea706a",
+          "node_77d847142daa4100880426250540850d",
+          "node_796bd60865ad428c8937eff5dc9168a7"
+        ],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "allowing even low-born candidates to claim authority through demonstrated insight rather than lineage",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 1,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7934730114004034,
+            "principle_coverage": 0.5869460228008069,
+            "corpus_resonance": 0.1,
+            "reason": "Recognizing authority from insight over lineage aligns with valuing disciplined inquiry and earned distinction through merit."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "allowing even low-born candidates to claim authority through demonstrated insight rather than lineage",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 1,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.9033746365631792,
+            "principle_coverage": 0.8067492731263584,
+            "corpus_resonance": 0.2,
+            "reason": "Recognizing authority based on insight upholds independent judgment over inherited status."
+          }
+        }
+      },
+      {
+        "node_id": "node_c99a23ea1d1b4394a6b10f058a5f6002",
+        "parent_id": "node_a3aff6657777403e8883d47193ec78df",
+        "thesis": "Even where exams promised merit-based advancement, preparation required years of study under established teachers, a resource typically available only to those already supported by patronage or family means, limiting true openness.",
+        "debate_position": "challenges",
+        "new_contribution": "Access was rarely open; gatekeepers often controlled entry, favoring those with connections or prior tutoring.",
+        "bm25_keywords": [
+          "educational gatekeeping",
+          "tutorship networks",
+          "elite reproduction",
+          "scholarly patronage",
+          "access inequality"
+        ],
+        "depth": 3,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "preparation required years of study under established teachers, a resource typically available only to those already supported by patronage or family means",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": -1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6235784641855876,
+            "principle_coverage": 0.42735694567591054,
+            "corpus_resonance": 0,
+            "reason": "The claim challenges merit-based assessment by showing how access to preparation reinforces existing privilege, conflicting with the value of common standards when they are shaped by unequal conditions."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "preparation required years of study under established teachers, a resource typically available only to those already supported by patronage or family means",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 1,
+                "P05": 1,
+                "P13": -1,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8677428742196895,
+            "principle_coverage": 0.9156857657441142,
+            "corpus_resonance": 0.1,
+            "reason": "Limiting access to advancement through dependence on privileged resources undermines independent judgment and freedom of inquiry."
+          }
+        }
+      },
+      {
+        "node_id": "node_d24a8ece42184c51867c24029643ccd7",
+        "parent_id": "node_a3aff6657777403e8883d47193ec78df",
+        "thesis": "A gifted individual might gain renown as a thinker or spiritual guide through examination success, yet remain dependent on patrons or institutions, with little ability to alter broader hierarchies of wealth or rule.",
+        "debate_position": "qualifies",
+        "new_contribution": "Rise in status was often symbolic or intellectual, not always granting lasting political or economic power.",
+        "bm25_keywords": [
+          "symbolic status",
+          "intellectual prestige",
+          "political power",
+          "economic dependence",
+          "social hierarchy"
+        ],
+        "depth": 3,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "remain dependent on patrons or institutions, with little ability to alter broader hierarchies of wealth or rule",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 1,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 1,
+                "P07": 1,
+                "P08": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8333702806816276,
+            "principle_coverage": 0.6667405613632551,
+            "corpus_resonance": 0,
+            "reason": "The claim accepts enduring dependence on authority and unchallenged hierarchies despite individual merit, which conflicts with my commitment to reasoned inquiry as a means of challenging privilege."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "A gifted individual might gain renown as a thinker or spiritual guide through examination success, yet remain dependent on patrons or institutions",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8184273629557712,
+            "principle_coverage": 0.6368547259115425,
+            "corpus_resonance": 0.2,
+            "reason": "Recognition through merit does not guarantee freedom from dependence, and true independence requires more than just talent or success in exams."
+          }
+        }
+      },
+      {
+        "node_id": "node_c58b7dd8cd5f4f8284a3b3c854ea706a",
+        "parent_id": "node_8e115064cfa647aca8ebe279349453a8",
+        "thesis": "When examinations were observed by the community and judged by respected masters, the public validation of skill could outweigh noble birth, allowing some of low origin to gain standing through demonstrated ability.",
+        "debate_position": "supports",
+        "new_contribution": "Community-witnessed testing created paths for merit to override birth status when mastery was publicly recognized.",
+        "bm25_keywords": [
+          "oral examination",
+          "moral authority",
+          "social mobility",
+          "master craftsman",
+          "community witness"
+        ],
+        "depth": 4,
+        "children_ids": [
+          "node_d2a77bf3b4e54769b7da850c3122f990",
+          "node_794b721e63fa49fc88a0cee9ec23e5f8",
+          "node_944f189092f341d48a4d5c659dadd829"
+        ],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "the public validation of skill could outweigh noble birth, allowing some of low origin to gain standing through demonstrated ability.",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 1,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 1,
+                "P07": 1,
+                "P08": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8333702806816276,
+            "principle_coverage": 0.6667405613632551,
+            "corpus_resonance": 0.3,
+            "reason": "Public validation of skill based on ability challenges privilege and supports moral authority through demonstrated insight."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "the public validation of skill could outweigh noble birth, allowing some of low origin to gain standing through demonstrated ability",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 1,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.9033746365631792,
+            "principle_coverage": 0.8067492731263584,
+            "corpus_resonance": 0.4,
+            "reason": "Public validation of skill based on merit supports the value of independent judgment over inherited status."
+          }
+        }
+      },
+      {
+        "node_id": "node_77d847142daa4100880426250540850d",
+        "parent_id": "node_8e115064cfa647aca8ebe279349453a8",
+        "thesis": "Even if the examination was fair, the path to preparation required apprenticeship under a master, which was often controlled by kinship or patronage networks, so birth still shaped opportunity before the test began.",
+        "debate_position": "challenges",
+        "new_contribution": "Access to training under masters often depended on patronage, limiting who could even attempt the examination.",
+        "bm25_keywords": [
+          "apprenticeship",
+          "patronage",
+          "social gatekeeping",
+          "training access",
+          "kinship networks"
+        ],
+        "depth": 4,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "the path to preparation required apprenticeship under a master, which was often controlled by kinship or patronage networks",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": -1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6647526755203751,
+            "principle_coverage": 0.525208540311071,
+            "corpus_resonance": 0.125,
+            "reason": "Controlling access to preparation through inherited networks replaces merit with status, undermining fair evaluation."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "the path to preparation required apprenticeship under a master, which was often controlled by kinship or patronage networks",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 0,
+                "P12": 1,
+                "P05": 1,
+                "P13": 0,
+                "P14": -1,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8074000857260162,
+            "principle_coverage": 0.7834286399638036,
+            "corpus_resonance": 0,
+            "reason": "Controlling access to development through patronage denies independent judgment and freedom of inquiry before the test even begins."
+          }
+        }
+      },
+      {
+        "node_id": "node_796bd60865ad428c8937eff5dc9168a7",
+        "parent_id": "node_8e115064cfa647aca8ebe279349453a8",
+        "thesis": "The authority granted by oral examination could elevate the low-born only in fields like medicine or craftsmanship, where demonstrated results mattered; in religious or legal hierarchies, lineage and orthodoxy often remained decisive.",
+        "debate_position": "qualifies",
+        "new_contribution": "The moral weight of oral exams only enabled mobility in domains where practical insight was valued over tradition.",
+        "bm25_keywords": [
+          "practical knowledge",
+          "religious orthodoxy",
+          "craftsmanship",
+          "domain specificity",
+          "institutional tradition"
+        ],
+        "depth": 4,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "undecided",
+            "candidate_basis": "",
+            "grounding_corrected": false,
+            "alignment_score": 0,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 0,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": null,
+            "principle_coverage": 0,
+            "corpus_resonance": 0.111111,
+            "reason": "The claim distinguishes domains where demonstrated ability matters from those where lineage prevails, but does not commit to whether common standards should be upheld or challenged."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "demonstrated results mattered; in religious or legal hierarchies, lineage and orthodoxy often remained decisive",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 1,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.9033746365631792,
+            "principle_coverage": 0.8067492731263584,
+            "corpus_resonance": 0.111111,
+            "reason": "The claim recognizes that judgment based on demonstrated insight advances freedom and merit, while acknowledging domains where inherited status overrides individual merit."
+          }
+        }
+      },
+      {
+        "node_id": "node_d2a77bf3b4e54769b7da850c3122f990",
+        "parent_id": "node_c58b7dd8cd5f4f8284a3b3c854ea706a",
+        "thesis": "In urban centers, craft guilds held public demonstrations of skill where apprentices could earn recognition and patronage. This allowed some individuals of low birth to secure livelihoods and status through proven competence, offering a path to influence that bypassed aristocratic privilege.",
+        "debate_position": "supports",
+        "new_contribution": "Public testing in craft guilds let skilled apprentices gain patronage despite humble origins, weakening birth-based monopolies.",
+        "bm25_keywords": [
+          "guilds",
+          "apprenticeship",
+          "merit",
+          "urban economy",
+          "social mobility"
+        ],
+        "depth": 5,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "This allowed some individuals of low birth to secure livelihoods and status through proven competence",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 1,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 1,
+                "P07": 1,
+                "P08": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8333702806816276,
+            "principle_coverage": 0.6667405613632551,
+            "corpus_resonance": 0,
+            "reason": "Public recognition of skill through competence challenges privilege and aligns with accountable merit."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "This allowed some individuals of low birth to secure livelihoods and status through proven competence",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 1,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.9033746365631792,
+            "principle_coverage": 0.8067492731263584,
+            "corpus_resonance": 0.285714,
+            "reason": "Recognizing status through proven competence affirms independent judgment and cultivates the whole person."
+          }
+        }
+      },
+      {
+        "node_id": "node_794b721e63fa49fc88a0cee9ec23e5f8",
+        "parent_id": "node_c58b7dd8cd5f4f8284a3b3c854ea706a",
+        "thesis": "Though exams were publicly judged, the masters who controlled training and certification frequently reserved access for kin or allies. Without entry to proper instruction, those of low origin could not develop the skills needed to succeed, preserving elite dominance despite meritocratic forms.",
+        "debate_position": "challenges",
+        "new_contribution": "Community-observed exams still relied on masters who often protected lineage advantages, limiting access to training.",
+        "bm25_keywords": [
+          "masters",
+          "exclusion",
+          "training access",
+          "lineage",
+          "gatekeeping"
+        ],
+        "depth": 5,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "the masters who controlled training and certification frequently reserved access for kin or allies",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 0,
+                "P03": -1,
+                "P04": 0,
+                "P05": 0,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6504427971460409,
+            "principle_coverage": 0.5538282970597391,
+            "corpus_resonance": 0.333333,
+            "reason": "Controlling access to training based on kinship undermines fair standards and replaces merit with inherited privilege."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "Without entry to proper instruction, those of low origin could not develop the skills needed to succeed, preserving elite dominance despite meritocratic forms.",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 0,
+                "P10": 0,
+                "P11": 0,
+                "P12": 0,
+                "P05": -1,
+                "P13": 1,
+                "P14": -1,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.49386435916188487,
+            "principle_coverage": 0.35206037610586205,
+            "corpus_resonance": 0.166667,
+            "reason": "The claim opposes my values by showing how meritocratic forms are undermined to deny people of low origin the chance to develop skills and exercise judgment."
+          }
+        }
+      },
+      {
+        "node_id": "node_944f189092f341d48a4d5c659dadd829",
+        "parent_id": "node_c58b7dd8cd5f4f8284a3b3c854ea706a",
+        "thesis": "Demonstrated skill could raise one's standing, but only in fields like craftsmanship or scholarship where communal respect existed apart from political authority. In realms tied directly to land or office, birth remained decisive, making merit a limited counterweight to hierarchy.",
+        "debate_position": "qualifies",
+        "new_contribution": "Public validation only elevated individuals in domains the community valued independently of state power.",
+        "bm25_keywords": [
+          "prestige",
+          "local authority",
+          "cultural value",
+          "political office",
+          "social recognition"
+        ],
+        "depth": 5,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "Demonstrated skill could raise one's standing, but only in fields like craftsmanship or scholarship where communal respect existed apart from political authority.",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 1,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7934730114004034,
+            "principle_coverage": 0.5869460228008069,
+            "corpus_resonance": 0.111111,
+            "reason": "The claim acknowledges that demonstrated ability can earn standing where communal judgment values it, which aligns with my commitment to disciplined inquiry and earned recognition."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "Demonstrated skill could raise one's standing, but only in fields like craftsmanship or scholarship where communal respect existed apart from political authority.",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 1,
+                "P14": 1,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.9455317536911221,
+            "principle_coverage": 0.891063507382244,
+            "corpus_resonance": 0.111111,
+            "reason": "Merit in valued cultural practices allows some to rise, affirming judgment and meaning over birth, even if within limits."
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "source": "node_97fc3c0010ab418594fc4e54422f5fb7",
+        "target": "node_d6a3ad2f9ffe4d4a8bd7b24e4531c6aa"
+      },
+      {
+        "source": "node_97fc3c0010ab418594fc4e54422f5fb7",
+        "target": "node_b0165f02fec247778cfe8947ecbc1a40"
+      },
+      {
+        "source": "node_97fc3c0010ab418594fc4e54422f5fb7",
+        "target": "node_b00a051df5dd47028457b9f5ae219596"
+      },
+      {
+        "source": "node_b00a051df5dd47028457b9f5ae219596",
+        "target": "node_a3aff6657777403e8883d47193ec78df"
+      },
+      {
+        "source": "node_b00a051df5dd47028457b9f5ae219596",
+        "target": "node_b8045d2a8c114aa2b287e29a572af6fe"
+      },
+      {
+        "source": "node_b00a051df5dd47028457b9f5ae219596",
+        "target": "node_ccc50f21d56040049fac81972482c056"
+      },
+      {
+        "source": "node_a3aff6657777403e8883d47193ec78df",
+        "target": "node_8e115064cfa647aca8ebe279349453a8"
+      },
+      {
+        "source": "node_a3aff6657777403e8883d47193ec78df",
+        "target": "node_c99a23ea1d1b4394a6b10f058a5f6002"
+      },
+      {
+        "source": "node_a3aff6657777403e8883d47193ec78df",
+        "target": "node_d24a8ece42184c51867c24029643ccd7"
+      },
+      {
+        "source": "node_8e115064cfa647aca8ebe279349453a8",
+        "target": "node_c58b7dd8cd5f4f8284a3b3c854ea706a"
+      },
+      {
+        "source": "node_8e115064cfa647aca8ebe279349453a8",
+        "target": "node_77d847142daa4100880426250540850d"
+      },
+      {
+        "source": "node_8e115064cfa647aca8ebe279349453a8",
+        "target": "node_796bd60865ad428c8937eff5dc9168a7"
+      },
+      {
+        "source": "node_c58b7dd8cd5f4f8284a3b3c854ea706a",
+        "target": "node_d2a77bf3b4e54769b7da850c3122f990"
+      },
+      {
+        "source": "node_c58b7dd8cd5f4f8284a3b3c854ea706a",
+        "target": "node_794b721e63fa49fc88a0cee9ec23e5f8"
+      },
+      {
+        "source": "node_c58b7dd8cd5f4f8284a3b3c854ea706a",
+        "target": "node_944f189092f341d48a4d5c659dadd829"
+      }
+    ],
+    "evaluation_status": "complete"
+  },
+  "debates": {
+    "node_b00a051df5dd47028457b9f5ae219596": {
+      "cambridge": "I'll have you know Trinity isn't just the seat of classical learning—it's where Whigs and mathematicians sharpen their minds against rote memory and Tory dullness. We don't prize a man for reciting Cicero like a schoolboy; at Cambridge, original thought counts, especially when you've wrestled with the Tripos. You may call it elitist, but fifty men fight for ten King's Scholarships—merit, not birth, wins that contest. And let Oxford cling to its noble idlers; we produce thinkers, not ornaments.",
+      "heidelberg": "I walked beside Graf von Sch---- in Heidelberg, and when a foreigner asked if he’d practice law, he said, 'No, but I’ll prove I could.' That’s the spirit here—knowledge lifts the lowliest, not just the rich. We don’t lock wisdom behind birthrights; the university breathes life into every mind, noble or not. You see, in Germany, even the poorest can rise—because talent, not title, earns respect.",
+      "moderator": "When access is earned, not inherited, education disrupts old hierarchies—Cambridge through competitive scholarships, Heidelberg through open intellectual merit. Both reveal that the rules of admission determine whether schools reinforce or dismantle birthright privilege."
+    },
+    "node_b0165f02fec247778cfe8947ecbc1a40": {
+      "cambridge": "I tell you plainly, our colleges were built on land, not legislation—endowments secured by birthright, not parliamentary whim. If education were left to votes, we’d have none; the Exchequer wouldn’t fund Greek syntax. These estates kept learning alive when no one else would, though I grant you, they’ve made us too fond of dead languages and comfortable livings.",
+      "heidelberg": "We don’t wait for aristocrats to hand us knowledge—we take it, debate it, live it. Since Luther and the Reformation, every schoolmaster and student knows enlightenment is a fight, not a gift. The people demand useful learning—science, history, modern tongues—and no clerical monopoly will hold us back from building schools that serve the future.",
+      "moderator": "Power shapes education, not the reverse—whether through Cambridge estates or Heidelberg reforms. Birthright and land long dictated who learned, but rising demands for practical knowledge now challenge old hierarchies. The past favours tradition; the present stirs dissent."
+    },
+    "node_d6a3ad2f9ffe4d4a8bd7b24e4531c6aa": {
+      "cambridge": "I'll have you know, we don't waste time on vague philosophizing here—rigor is everything. If you can't master Newton and Euclid, you've no business shaping law or policy. The Classical men may grumble about being forced to sit Mathematics, but let them complain all they like—without it, they're just glorified rhetoricians. We at Trinity set the standard, and if that excludes a few woolly-minded classicists, so much the better.",
+      "heidelberg": "We don't lock knowledge away in gowns and gatekeepers—any of us can join the Museum, debate with professors, even dance with their daughters! I've sat in salons where law, poetry, and chemistry flowed in the same breath, and no one asked if I'd passed a Tripos. Why should only one kind of mind decide what counts as truth? We learn by living, not by gatekeeping.",
+      "moderator": "When access to deep learning is restricted, so too is the right to define justice, reason, and order. The few shape the rules, then call them universal—while the rest inherit a world built on their exclusion."
+    },
+    "node_a3aff6657777403e8883d47193ec78df": {
+      "cambridge": "I'll have you know, Euclid is not mere geometry—it's the very discipline that forges a mind capable of ruling empires. At twelve, Wolsey entered Magdalen; by thirty, he stood above dukes. No gold, no sword—just intellect, rigor, and the viva voce that strips pretense bare. You think Trinity’s tutorials are strict? Good. They should be. Only under such fire can a butcher’s son outshine a peer.",
+      "heidelberg": "We don’t just study here—we live ideas. I’ve seen a nobleman delay his inheritance just to sit the state exam and prove his mind, not his name, earns respect. Talent rises here, not titles. You can’t buy a degree, but you can earn your way from the slums to the senate. That’s the German way: knowledge for all, glory for the worthy.",
+      "moderator": "Two visions of ascent: one forged in the crucible of classical rigor, the other in the spirit of universal enlightenment. Both hold that learning, tested and earned, can lift the lowliest to the highest ranks—by proof, not patronage."
+    },
+    "node_b8045d2a8c114aa2b287e29a572af6fe": {
+      "cambridge": "I wait five terms for my tutor’s bill to clear while he pockets the interest—two to four months’ gain at my expense. This is not oversight; it’s arithmetic, and it favours those who can afford to wait. You think the Tripos is open? Try focusing on Greek prose when your pockets are empty and your tutor treats your fees as a line of credit. Only those shielded from trade can endure this 'meritocracy'—we all know who clears the Differential and who drops out by Easter.",
+      "heidelberg": "We drink, we duel, we wrap ourselves in fur against the cold—but in that chaos, I find my mind. For half a year I may vanish into wine and song, but that is not lost time; it is the breath between school and self. You cannot force a boy to wisdom—he must shake off the old dust, feel his own pulse, then choose his path. Here, even a blundering freshman like Pittschaft finds respect, not for grades, but for spirit.",
+      "moderator": "Access to learning was never just about admission—it was about who could endure the waiting, the idleness, the unpaid delays. Cambridge hoarded time as capital; Heidelberg treated its waste as rite of passage. Both assumed a buffer from hunger, from duty, from life."
+    },
+    "node_ccc50f21d56040049fac81972482c056": {
+      "cambridge": "I'll not pretend our Tripos rewards true classical mastery—it rewards those who can endure weeks of cramming Paley and Greek grammar while half-drowned in calculus they neither grasp nor care for. We're made to stand for a 'pass' that brands us publicly as failures, while mathematicians face no such spectacle. If ten years of Latin and Homer are to be undone by a single exam in a subject we're forced to learn in four months, then merit is a farce and obedience the real prize.",
+      "heidelberg": "We drink, we sing, we ride sledges through the snow with torches blazing—and if the senate bans our masked weddings or our mock voyages on ice, it’s only because they fear we mean more than frolic. You think our Commers is just beer and brawling? It’s loyalty, it’s freedom—we bind ourselves by oath and song, not by some state examiner’s ledger. They want clerks; we make brothers.",
+      "moderator": "When education serves power, it does not ask what you know—it asks whether you will kneel."
+    },
+    "node_8e115064cfa647aca8ebe279349453a8": {
+      "cambridge": "I need not remind you that at Cambridge, we settle questions of merit in the Senate House, not in the tavern or the street. When I stood for the Classical Tripos, every word I spoke was weighed by masters who had spent lifetimes in the discipline—no applause, no posturing, only precision. You earn your place here not by swagger, but by surviving three hours of relentless viva before men who could dismantle a syllogism at fifty paces.",
+      "heidelberg": "We don’t wait for permission to speak—we take the field, sabres in hand and songs on our lips, because truth is forged in fire, not whispered in libraries. When our brother was struck by a butcher and the Senate did nothing, we marched on Witzenhausen and made the town answer for it. You think authority comes from titles? Ours comes from the oath we swore: free men, equal brothers, bound by nothing but the Fatherland and our own honour.",
+      "moderator": "The contrast lies not in method alone, but in the source of legitimacy: one appeals to masters and measured scrutiny, the other to brotherhood and public defiance—yet both claim to elevate the lowliest mind above birthright through trial."
+    },
+    "node_c58b7dd8cd5f4f8284a3b3c854ea706a": {
+      "cambridge": "I've spent the better part of two years cooped up in Trinity, grinding through Greek iambics and Latin hexameters while lesser men rely on verse-knack to leapfrog real scholarship. The Tripos doesn’t care where you were born—only if you can translate Herodotus blindfolded and compose Cicero-level prose before breakfast. When the list goes up and my name stands first, it won’t be because of my father’s name, but because I outworked and outthought every man in that examination hall. Let the Oxford idlers gossip in their common rooms; here, we earn our fame in ink and logic, not pedigree.",
+      "heidelberg": "We don’t just study—we live our convictions. When Sand went to the scaffold, half of us rode hard from Heidelberg to stop it, pistols drawn and hearts on fire. They say he was mad, but we know he died for the Fatherland, and we still march to that garden house every year with songs and torches. You don’t need a noble title to make your mark here—only courage and a voice loud enough to shake the old order. I’d sooner bleed for an idea than inherit an estate.",
+      "moderator": "Public examination and communal memory transform individual effort into social ascent: at Cambridge, the Tripos list is published in newspapers and debated in parlors, turning academic rigor into reputation; at Heidelberg, student brotherhoods elevate political sacrifice into legend, where blood spilled on the scaffold becomes a banner for the next generation. Both systems allow merit—or martyrdom—to eclipse birth, so long as the community bears witness."
+    },
+    "node_796bd60865ad428c8937eff5dc9168a7": {
+      "cambridge": "I'll have you know, a man's place here isn't won by blood but by the precision of his reasoning—especially in mathematics, where Newton set the standard. You may come from nowhere, but if you solve the Tripos problems, you're admitted to the ranks. Still, don't imagine the Church or the Bench opens so easily—no amount of integration will mask a lowly name at Lincoln's Inn. We test rigorously, yes, but some doors remain bolted by birth, not brilliance.",
+      "heidelberg": "We fight for ideas with our pens and our voices, and if you've got fire in your belly and truth in your argument, the lecture hall will be yours—no matter your father's trade. I've seen a cobbler's son command the physics podium while sons of bureaucrats stammered through theology. The state watches close, yes, but talent finds its way; our professors rise by merit, not patronage. You earn your place here by daring to think, not by kneeling to old hierarchies.",
+      "moderator": "The contrast is clear: Cambridge admits the gifted on strict intellectual terms, yet reserves its highest echelons for the orthodox and well-connected. Heidelberg champions meritocratic ascent, especially in science and law, where proof of skill can override pedigree—though both remain wary of upending the established order too far."
+    },
+    "node_944f189092f341d48a4d5c659dadd829": {
+      "cambridge": "I'll have you know that a bishop fumbling over textual criticism like some German scholar is not progress—it's heresy dressed as innovation. We at Trinity may jest about arithmetical bishops mangling Moses, but the truth is, the Church doesn't reward skill—it rewards rank. You can master Hebrew or logic, but if you're not born to the mitre, you'll end up like Colenso, pelted with pamphlets instead of seated in Lambeth.",
+      "heidelberg": "I once shot a goose from a burgher's larder and wore it like a trophy—madness, yes, but proof that strength and wit matter here! Von Plauen may have thrown gendarmes in ditches, but he earned his legend. At Heidelberg, a nobleman studies law not because he must, but to prove he could stand on his own. Merit isn't a whisper beneath the throne—it's the roar in the lecture hall.",
+      "moderator": "Skill can elevate, but only where society agrees to see it—among scholars, yes, among craftsmen, perhaps. Yet land and title still crown the born, not the made. The game is not the same on either side of the Channel."
+    },
+    "node_d2a77bf3b4e54769b7da850c3122f990": {
+      "cambridge": "I care not for your public spectacles or artisanal theatrics—true merit is proven in examination, not exhibition. We at Cambridge stretch a net of influence across England, fine as silk but strong as steel, drawing men up through the ranks by intellectual rigor alone. A butcher’s son may rise, yes—but only after mastering Euclid and Newton, not by juggling tools in the marketplace. Let Heidelberg serenade its sweethearts; we shape minds that govern empires.",
+      "heidelberg": "We don’t wait for permission to prove ourselves—we live our skill, wear our colours proudly, and serenade our loves beneath moonlit castles. When the wind music plays at night, it’s not just romance—it’s defiance, unity, the spirit of the Burschenschaft binding us. You won’t find us hiding behind hoods and hierarchies; we walk beside our professors as brothers, and if need be, we strike for the Fatherland. This is not mere study—it’s life lived fiercely, now.",
+      "moderator": "Two visions of ascent: one through disciplined examination, the other through lived demonstration. Cambridge elevates by tested intellect, Heidelberg by embodied spirit. Both offer paths beyond birth, yet define merit in rival tongues—precision versus passion, solitude versus song."
+    },
+    "node_794b721e63fa49fc88a0cee9ec23e5f8": {
+      "cambridge": "I need no patronage to prove my worth—Pitt rose by diligence, not birth, with Thucydides under his arm and Conic Sections in his pocket. Yet let us be honest: half the Senate’s sons walk straight to Senior Optimes while the Blue Coat boy scrapes for Exhibitions. You call it merit when we all know it’s who dined with whom at High Table last Michaelmas.",
+      "heidelberg": "We stormed the barricades for Sand, not because he was right, but because we refused to let old men decide what truth is! You think exams prove skill? Ours are open, judged before parents and pastors—but the Gymnasium still hoards Latin and Greek like relics. We want physics, French, bookkeeping—tools, not incense for dead gods.",
+      "moderator": "Both systems brandish merit as a banner, yet one guards its gates with ancient tongues, the other with provincial privilege. The test is public, the access quietly barred."
+    },
+    "node_77d847142daa4100880426250540850d": {
+      "cambridge": "I need hardly remind you that the Tripos demands rigorous private coaching—men like me from Trinity secure the best tutors, often through family connections. You can't expect a fellow without such advantages to compete, even if the exam itself is fair. It's not the test that's rigged, but the three years of preparation before it. One doesn't rise from nowhere; one is lifted by one's name and one's college.",
+      "heidelberg": "We fight for honour when the Prussians parade their king under our bridge—we clear the mob with fists and fury! You think justice comes from courts? It comes from us, in the Kneip, with our swards in hand. If a tailor dares deny us credit, we smash his shop and make him pay in cloth. Birth means nothing—only courage and the Chore decide who belongs.",
+      "moderator": "The path to mastery is never neutral—whether through Cambridge coaching or Heidelberg duels, power shapes preparation long before the test begins."
+    },
+    "node_c99a23ea1d1b4394a6b10f058a5f6002": {
+      "cambridge": "I'll have you know, our Tripos isn't some trade-school test—it's the anvil on which governing minds are forged. You think a farmer's son can simply walk in and outwit us with a cram manual? Nonsense. Even the 'low subjects'—Euclid, Algebra, Statics—require months under a proper tutor, someone who knows how the examiners think. Without college backing, without the coaching only a Senior Optime can give, you're left guessing at the gate while we've already dissected the paper over port. Merit? Yes—but merit shaped by years of privilege, not mere talent.",
+      "heidelberg": "We don't chase degrees like clerks after coin! When I walk into that examination, it's not for butter from the milch-cow of knowledge—it's to prove I can stand on my mind alone. The state's exam doesn't care if you're Graf or gardener's son; I saw the noble von Sch---- himself demand to sit it, just to show he earned his place. You bring your wits, your fire, and the free air of the university carries you. No one hands you answers here—we duel for truth, and the best blade wins.",
+      "moderator": "Exams may claim neutrality, but preparation is never neutral. At Cambridge, mastery of form and access to elite coaching entrenches class. At Heidelberg, the ideal of open merit burns bright—yet even there, surviving the free-for-all demands resources beyond the syllabus. The gate is marked 'open to all,' but the path to it is paved long before arrival."
+    },
+    "node_d24a8ece42184c51867c24029643ccd7": {
+      "cambridge": "I need no patron to tell me what truth is—my tripos rank proved that. Pitt governed empires from the strength of his Conic Sections, not court favour. You think Lansdowne’s library glorifies him? No—it was his seat in the cabinet that mattered, and even that he owed to birth. We wrangle over Newton’s fluxions while the real power stays in the hands of those who fund the colleges, not those who master them.",
+      "heidelberg": "We drink, we duel, we sing through the night—but we earn our titles in blood and ink, not inheritance. Last week I sat an exam beside a count who’d sooner fail than cheat; he knew, like me, that a degree here means you fought for it. Goethe said we breathe knowledge like air—fine, but it’s the state examination that lets a poor man stand equal to a noble. Let Cambridge cling to its oaths and wooden spoons; we make our own honour.",
+      "moderator": "Two visions of merit: one honed in solitude and rank, the other forged in revelry and rivalry—both constrained by powers beyond the lecture hall."
+    }
+  }
+}

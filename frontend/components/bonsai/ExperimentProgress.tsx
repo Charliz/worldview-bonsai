@@ -4,6 +4,7 @@ import { ExperimentSelectionTrail } from "./ExperimentSelectionTrail";
 type ExperimentProgressProps = {
   experiment: BonsaiExperiment | null;
   startingBudget?: number;
+  playbackLabel?: string;
   tree: BonsaiTree | null;
   selectedNodeId: string | null;
   onSelectNode: (nodeId: string) => void;
@@ -20,6 +21,7 @@ const phaseLabels: Record<BonsaiExperiment["status"], string> = {
 export function ExperimentProgress({
   experiment,
   startingBudget,
+  playbackLabel,
   tree,
   selectedNodeId,
   onSelectNode,
@@ -33,13 +35,14 @@ export function ExperimentProgress({
   const status = experiment?.status ?? "pending";
   const progress = Math.min(100, Math.round((count / budget) * 100));
   const isRunning = status !== "complete" && status !== "failed";
+  const phase = playbackLabel ?? phaseLabels[status];
 
   return (
     <section className="border-y border-black/10 py-3">
       <div className="flex min-h-5 flex-wrap items-center gap-2">
         <span className={phaseDotClass(status)} aria-hidden="true" />
         <h2 aria-live="polite" aria-atomic="true" className="min-w-[5rem] text-sm font-semibold text-ink">
-          {phaseLabels[status]}
+          {phase}
         </h2>
         <span className="text-xs tabular-nums text-ink/60">
           {count} / {budget} nodes
@@ -57,7 +60,7 @@ export function ExperimentProgress({
         aria-valuemin={0}
         aria-valuemax={budget}
         aria-valuenow={Math.min(count, budget)}
-        aria-valuetext={`${phaseLabels[status]}: ${count} of ${budget} nodes`}
+        aria-valuetext={`${phase}: ${count} of ${budget} nodes`}
       >
         <div
           className="bonsai-experiment-progress-fill h-full bg-tree transition-[width] duration-500 motion-reduce:transition-none"

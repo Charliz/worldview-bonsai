@@ -1,0 +1,2058 @@
+{
+  "experiment": {
+    "experiment_id": "experiment_b7d9a0d16e6f489080862bace5bb6874",
+    "tree_id": "tree_db3f897c83e3493ca45a5ffac9cef255",
+    "seed_thesis": "Educating women transforms not only households but the intellectual character of society.",
+    "policy": "greedy_tension",
+    "node_budget": 18,
+    "status": "complete",
+    "generated_node_count": 18,
+    "active_selection": null,
+    "trace": [
+      {
+        "step_index": 1,
+        "selection": {
+          "tree_id": "tree_db3f897c83e3493ca45a5ffac9cef255",
+          "policy": "greedy_tension",
+          "node_id": "node_b4c78e7d41c6442fa8de8ff34dabf08a",
+          "frontier_size": 1,
+          "priority_score": null,
+          "components": null,
+          "ranked_candidates": [
+            {
+              "node_id": "node_b4c78e7d41c6442fa8de8ff34dabf08a",
+              "depth": 0,
+              "priority_score": null,
+              "components": null
+            }
+          ],
+          "reason": "The root is the only branch available for initial growth."
+        },
+        "created_node_ids": [
+          "node_b0d0a4ad606644fea344ccce874628c6",
+          "node_ff775769e9bc42f1ada00d326ee170d3",
+          "node_7bce24329518402bb30f590dec7afe46"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 3,
+          "evaluated_node_count": 3,
+          "master_survivor_count": 2,
+          "cambridge_only_survivor_count": 0,
+          "heidelberg_only_survivor_count": 0,
+          "rejected_by_both_count": 1,
+          "maximum_master_depth": 1,
+          "generator_calls_made": 1,
+          "evaluator_calls_made": 6,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 7,
+          "cambridge_prune_rate": 0.333333,
+          "heidelberg_prune_rate": 0.333333,
+          "agent_disagreement_rate": 0,
+          "average_worldview_tension": 0.159881,
+          "maximum_worldview_tension": 0.445532,
+          "tension_per_llm_call": 0.068521,
+          "average_parent_child_divergence": 0.815848,
+          "minimum_parent_child_divergence": 0.736842
+        }
+      },
+      {
+        "step_index": 2,
+        "selection": {
+          "tree_id": "tree_db3f897c83e3493ca45a5ffac9cef255",
+          "policy": "greedy_tension",
+          "node_id": "node_b0d0a4ad606644fea344ccce874628c6",
+          "frontier_size": 2,
+          "priority_score": 0.288848,
+          "components": {
+            "alignment_gap": 0.015926,
+            "shared_alignment": 0.762604,
+            "novelty": 0.817168,
+            "corpus_resonance": 0.5
+          },
+          "ranked_candidates": [
+            {
+              "node_id": "node_b0d0a4ad606644fea344ccce874628c6",
+              "depth": 1,
+              "priority_score": 0.288848,
+              "components": {
+                "alignment_gap": 0.015926,
+                "shared_alignment": 0.762604,
+                "novelty": 0.817168,
+                "corpus_resonance": 0.5
+              }
+            },
+            {
+              "node_id": "node_7bce24329518402bb30f590dec7afe46",
+              "depth": 1,
+              "priority_score": 0.26423,
+              "components": {
+                "alignment_gap": 0.018186,
+                "shared_alignment": 0.762604,
+                "novelty": 0.913272,
+                "corpus_resonance": 0.166666
+              }
+            }
+          ],
+          "reason": "Selected the highest-priority Master child within the active Greedy Tension lineage."
+        },
+        "created_node_ids": [
+          "node_27b3a757a9c940b8b91a3724d3dd4c18",
+          "node_187aea8b7c1b4b008543d0a61bff249f",
+          "node_4ab51535250841f6926b9b939aff659a"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 6,
+          "evaluated_node_count": 6,
+          "master_survivor_count": 3,
+          "cambridge_only_survivor_count": 0,
+          "heidelberg_only_survivor_count": 0,
+          "rejected_by_both_count": 3,
+          "maximum_master_depth": 2,
+          "generator_calls_made": 2,
+          "evaluator_calls_made": 12,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 14,
+          "cambridge_prune_rate": 0.5,
+          "heidelberg_prune_rate": 0.5,
+          "agent_disagreement_rate": 0,
+          "average_worldview_tension": 0.180164,
+          "maximum_worldview_tension": 0.445532,
+          "tension_per_llm_call": 0.077213,
+          "average_parent_child_divergence": 0.869468,
+          "minimum_parent_child_divergence": 0.736842
+        }
+      },
+      {
+        "step_index": 3,
+        "selection": {
+          "tree_id": "tree_db3f897c83e3493ca45a5ffac9cef255",
+          "policy": "greedy_tension",
+          "node_id": "node_27b3a757a9c940b8b91a3724d3dd4c18",
+          "frontier_size": 1,
+          "priority_score": 0.441351,
+          "components": {
+            "alignment_gap": 0.271118,
+            "shared_alignment": 0.587207,
+            "novelty": 0.914721,
+            "corpus_resonance": 0.333333
+          },
+          "ranked_candidates": [
+            {
+              "node_id": "node_27b3a757a9c940b8b91a3724d3dd4c18",
+              "depth": 2,
+              "priority_score": 0.441351,
+              "components": {
+                "alignment_gap": 0.271118,
+                "shared_alignment": 0.587207,
+                "novelty": 0.914721,
+                "corpus_resonance": 0.333333
+              }
+            }
+          ],
+          "reason": "Selected the highest-priority Master child within the active Greedy Tension lineage."
+        },
+        "created_node_ids": [
+          "node_fa41d993e10b46eaada0b6664dacd8e1",
+          "node_1960cf50ebd84367babbd286f8e325d8",
+          "node_2db1bf17a9874de9b1de6a744c00f031"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 9,
+          "evaluated_node_count": 9,
+          "master_survivor_count": 5,
+          "cambridge_only_survivor_count": 1,
+          "heidelberg_only_survivor_count": 0,
+          "rejected_by_both_count": 3,
+          "maximum_master_depth": 3,
+          "generator_calls_made": 3,
+          "evaluator_calls_made": 18,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 21,
+          "cambridge_prune_rate": 0.333333,
+          "heidelberg_prune_rate": 0.444444,
+          "agent_disagreement_rate": 0.111111,
+          "average_worldview_tension": 0.161157,
+          "maximum_worldview_tension": 0.445532,
+          "tension_per_llm_call": 0.061393,
+          "average_parent_child_divergence": 0.87858,
+          "minimum_parent_child_divergence": 0.736842
+        }
+      },
+      {
+        "step_index": 4,
+        "selection": {
+          "tree_id": "tree_db3f897c83e3493ca45a5ffac9cef255",
+          "policy": "greedy_tension",
+          "node_id": "node_2db1bf17a9874de9b1de6a744c00f031",
+          "frontier_size": 2,
+          "priority_score": 0.370456,
+          "components": {
+            "alignment_gap": 0.192346,
+            "shared_alignment": 0.762604,
+            "novelty": 0.945195,
+            "corpus_resonance": 0.125
+          },
+          "ranked_candidates": [
+            {
+              "node_id": "node_2db1bf17a9874de9b1de6a744c00f031",
+              "depth": 3,
+              "priority_score": 0.370456,
+              "components": {
+                "alignment_gap": 0.192346,
+                "shared_alignment": 0.762604,
+                "novelty": 0.945195,
+                "corpus_resonance": 0.125
+              }
+            },
+            {
+              "node_id": "node_fa41d993e10b46eaada0b6664dacd8e1",
+              "depth": 3,
+              "priority_score": 0.255226,
+              "components": {
+                "alignment_gap": 0.015926,
+                "shared_alignment": 0.762604,
+                "novelty": 0.907683,
+                "corpus_resonance": 0.125
+              }
+            }
+          ],
+          "reason": "Selected the highest-priority Master child within the active Greedy Tension lineage."
+        },
+        "created_node_ids": [
+          "node_5620519aebc741a993dbb969e85d1020",
+          "node_1d12553d49414827a30cab819f95002d",
+          "node_87c75138ce674c4d84efb77b0b5bc040"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 12,
+          "evaluated_node_count": 12,
+          "master_survivor_count": 6,
+          "cambridge_only_survivor_count": 1,
+          "heidelberg_only_survivor_count": 1,
+          "rejected_by_both_count": 4,
+          "maximum_master_depth": 4,
+          "generator_calls_made": 4,
+          "evaluator_calls_made": 24,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 28,
+          "cambridge_prune_rate": 0.416667,
+          "heidelberg_prune_rate": 0.416667,
+          "agent_disagreement_rate": 0.166667,
+          "average_worldview_tension": 0.192939,
+          "maximum_worldview_tension": 0.487689,
+          "tension_per_llm_call": 0.068907,
+          "average_parent_child_divergence": 0.875943,
+          "minimum_parent_child_divergence": 0.736842
+        }
+      },
+      {
+        "step_index": 5,
+        "selection": {
+          "tree_id": "tree_db3f897c83e3493ca45a5ffac9cef255",
+          "policy": "greedy_tension",
+          "node_id": "node_87c75138ce674c4d84efb77b0b5bc040",
+          "frontier_size": 1,
+          "priority_score": 0.355276,
+          "components": {
+            "alignment_gap": 0.152448,
+            "shared_alignment": 0.802502,
+            "novelty": 0.875227,
+            "corpus_resonance": 0.3
+          },
+          "ranked_candidates": [
+            {
+              "node_id": "node_87c75138ce674c4d84efb77b0b5bc040",
+              "depth": 4,
+              "priority_score": 0.355276,
+              "components": {
+                "alignment_gap": 0.152448,
+                "shared_alignment": 0.802502,
+                "novelty": 0.875227,
+                "corpus_resonance": 0.3
+              }
+            }
+          ],
+          "reason": "Selected the highest-priority Master child within the active Greedy Tension lineage."
+        },
+        "created_node_ids": [
+          "node_ad42c027ab0b49acb64fe59b149d94d2",
+          "node_2245819819dd4be0a4b0f2376b22a0a1",
+          "node_1dc068f2faa8486bb7128fee787038e8"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 15,
+          "evaluated_node_count": 15,
+          "master_survivor_count": 7,
+          "cambridge_only_survivor_count": 1,
+          "heidelberg_only_survivor_count": 2,
+          "rejected_by_both_count": 5,
+          "maximum_master_depth": 5,
+          "generator_calls_made": 5,
+          "evaluator_calls_made": 30,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 35,
+          "cambridge_prune_rate": 0.466667,
+          "heidelberg_prune_rate": 0.4,
+          "agent_disagreement_rate": 0.2,
+          "average_worldview_tension": 0.206632,
+          "maximum_worldview_tension": 0.487689,
+          "tension_per_llm_call": 0.076749,
+          "average_parent_child_divergence": 0.868694,
+          "minimum_parent_child_divergence": 0.736842
+        }
+      },
+      {
+        "step_index": 6,
+        "selection": {
+          "tree_id": "tree_db3f897c83e3493ca45a5ffac9cef255",
+          "policy": "greedy_tension",
+          "node_id": "node_ad42c027ab0b49acb64fe59b149d94d2",
+          "frontier_size": 1,
+          "priority_score": 0.348922,
+          "components": {
+            "alignment_gap": 0.192346,
+            "shared_alignment": 0.762604,
+            "novelty": 0.874057,
+            "corpus_resonance": 0.1
+          },
+          "ranked_candidates": [
+            {
+              "node_id": "node_ad42c027ab0b49acb64fe59b149d94d2",
+              "depth": 5,
+              "priority_score": 0.348922,
+              "components": {
+                "alignment_gap": 0.192346,
+                "shared_alignment": 0.762604,
+                "novelty": 0.874057,
+                "corpus_resonance": 0.1
+              }
+            }
+          ],
+          "reason": "Selected the highest-priority Master child within the active Greedy Tension lineage."
+        },
+        "created_node_ids": [
+          "node_daef63bec41a4f4080be01f2ad2d3a6c",
+          "node_8672a1c67d184633baf26c03501f0a2f",
+          "node_0bac100683d5450eb2237b79376e274f"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 18,
+          "evaluated_node_count": 18,
+          "master_survivor_count": 8,
+          "cambridge_only_survivor_count": 1,
+          "heidelberg_only_survivor_count": 3,
+          "rejected_by_both_count": 6,
+          "maximum_master_depth": 6,
+          "generator_calls_made": 6,
+          "evaluator_calls_made": 36,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 42,
+          "cambridge_prune_rate": 0.5,
+          "heidelberg_prune_rate": 0.388889,
+          "agent_disagreement_rate": 0.222222,
+          "average_worldview_tension": 0.186627,
+          "maximum_worldview_tension": 0.487689,
+          "tension_per_llm_call": 0.066652,
+          "average_parent_child_divergence": 0.857213,
+          "minimum_parent_child_divergence": 0.736842
+        }
+      }
+    ],
+    "next_choice": {
+      "tree_id": "tree_db3f897c83e3493ca45a5ffac9cef255",
+      "policy": "greedy_tension",
+      "node_id": "node_daef63bec41a4f4080be01f2ad2d3a6c",
+      "frontier_size": 1,
+      "priority_score": 0.229059,
+      "components": {
+        "alignment_gap": 0.036283,
+        "shared_alignment": 0.900482,
+        "novelty": 0.829156,
+        "corpus_resonance": 0
+      },
+      "ranked_candidates": [
+        {
+          "node_id": "node_daef63bec41a4f4080be01f2ad2d3a6c",
+          "depth": 6,
+          "priority_score": 0.229059,
+          "components": {
+            "alignment_gap": 0.036283,
+            "shared_alignment": 0.900482,
+            "novelty": 0.829156,
+            "corpus_resonance": 0
+          }
+        }
+      ],
+      "reason": "Selected the highest-priority Master child within the active Greedy Tension lineage."
+    },
+    "final_analysis": {
+      "tree_id": "tree_db3f897c83e3493ca45a5ffac9cef255",
+      "node_metrics": [
+        {
+          "node_id": "node_b4c78e7d41c6442fa8de8ff34dabf08a",
+          "cambridge_alignment": null,
+          "heidelberg_alignment": null,
+          "alignment_gap": null,
+          "parent_divergence": 1,
+          "sibling_divergence": 1,
+          "novelty": 1,
+          "corpus_resonance": null,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_b0d0a4ad606644fea344ccce874628c6",
+          "cambridge_alignment": 0.7626042701555356,
+          "heidelberg_alignment": 0.7785300936745472,
+          "alignment_gap": 0.015926,
+          "parent_divergence": 0.736842,
+          "sibling_divergence": 0.90625,
+          "novelty": 0.817168,
+          "corpus_resonance": 0.5,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_ff775769e9bc42f1ada00d326ee170d3",
+          "cambridge_alignment": 0.5872071214541267,
+          "heidelberg_alignment": 0.14167536776300466,
+          "alignment_gap": 0.445532,
+          "parent_divergence": 0.826087,
+          "sibling_divergence": 0.90625,
+          "novelty": 0.865241,
+          "corpus_resonance": 0.166667,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_7bce24329518402bb30f590dec7afe46",
+          "cambridge_alignment": 0.7626042701555356,
+          "heidelberg_alignment": 0.7807899415212659,
+          "alignment_gap": 0.018186,
+          "parent_divergence": 0.884615,
+          "sibling_divergence": 0.942857,
+          "novelty": 0.913272,
+          "corpus_resonance": 0.166666,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_27b3a757a9c940b8b91a3724d3dd4c18",
+          "cambridge_alignment": 0.5872071214541267,
+          "heidelberg_alignment": 0.8583246322369953,
+          "alignment_gap": 0.271118,
+          "parent_divergence": 0.862069,
+          "sibling_divergence": 0.970588,
+          "novelty": 0.914721,
+          "corpus_resonance": 0.333333,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_187aea8b7c1b4b008543d0a61bff249f",
+          "cambridge_alignment": 0.7626042701555356,
+          "heidelberg_alignment": 0.8583246322369953,
+          "alignment_gap": 0.09572,
+          "parent_divergence": 0.969697,
+          "sibling_divergence": 0.909091,
+          "novelty": 0.938905,
+          "corpus_resonance": 0.375,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_4ab51535250841f6926b9b939aff659a",
+          "cambridge_alignment": 0.6361329187717069,
+          "heidelberg_alignment": 0.8706357614179304,
+          "alignment_gap": 0.234503,
+          "parent_divergence": 0.9375,
+          "sibling_divergence": 0.909091,
+          "novelty": 0.923186,
+          "corpus_resonance": 0.4,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_fa41d993e10b46eaada0b6664dacd8e1",
+          "cambridge_alignment": 0.7626042701555356,
+          "heidelberg_alignment": 0.7785300936745472,
+          "alignment_gap": 0.015926,
+          "parent_divergence": 0.870968,
+          "sibling_divergence": 0.945946,
+          "novelty": 0.907683,
+          "corpus_resonance": 0.125,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_1960cf50ebd84367babbd286f8e325d8",
+          "cambridge_alignment": null,
+          "heidelberg_alignment": 0.7908412228554822,
+          "alignment_gap": null,
+          "parent_divergence": 0.875,
+          "sibling_divergence": 0.972222,
+          "novelty": 0.922331,
+          "corpus_resonance": 0,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_2db1bf17a9874de9b1de6a744c00f031",
+          "cambridge_alignment": 0.7626042701555356,
+          "heidelberg_alignment": 0.9549499956738161,
+          "alignment_gap": 0.192346,
+          "parent_divergence": 0.944444,
+          "sibling_divergence": 0.945946,
+          "novelty": 0.945195,
+          "corpus_resonance": 0.125,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_5620519aebc741a993dbb969e85d1020",
+          "cambridge_alignment": null,
+          "heidelberg_alignment": 0.9004817493649382,
+          "alignment_gap": null,
+          "parent_divergence": 0.921053,
+          "sibling_divergence": 0.891892,
+          "novelty": 0.906355,
+          "corpus_resonance": 0.166666,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_1d12553d49414827a30cab819f95002d",
+          "cambridge_alignment": 0.3706357614179304,
+          "heidelberg_alignment": 0.8583246322369953,
+          "alignment_gap": 0.487689,
+          "parent_divergence": 0.818182,
+          "sibling_divergence": 0.885714,
+          "novelty": 0.851279,
+          "corpus_resonance": 0.5,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_87c75138ce674c4d84efb77b0b5bc040",
+          "cambridge_alignment": 0.8025015394367596,
+          "heidelberg_alignment": 0.9549499956738161,
+          "alignment_gap": 0.152448,
+          "parent_divergence": 0.864865,
+          "sibling_divergence": 0.885714,
+          "novelty": 0.875227,
+          "corpus_resonance": 0.3,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_ad42c027ab0b49acb64fe59b149d94d2",
+          "cambridge_alignment": 0.7626042701555356,
+          "heidelberg_alignment": 0.9549499956738161,
+          "alignment_gap": 0.192346,
+          "parent_divergence": 0.857143,
+          "sibling_divergence": 0.891304,
+          "novelty": 0.874057,
+          "corpus_resonance": 0.1,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_2245819819dd4be0a4b0f2376b22a0a1",
+          "cambridge_alignment": 0.5421571171279429,
+          "heidelberg_alignment": 0.7807899415212659,
+          "alignment_gap": 0.238633,
+          "parent_divergence": 0.815789,
+          "sibling_divergence": 0.891304,
+          "novelty": 0.852711,
+          "corpus_resonance": 0.25,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_1dc068f2faa8486bb7128fee787038e8",
+          "cambridge_alignment": 0.6361329187717069,
+          "heidelberg_alignment": 0.31029297292425717,
+          "alignment_gap": 0.32584,
+          "parent_divergence": 0.846154,
+          "sibling_divergence": 0.891304,
+          "novelty": 0.868436,
+          "corpus_resonance": 0.2,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_daef63bec41a4f4080be01f2ad2d3a6c",
+          "cambridge_alignment": 0.9367643243080856,
+          "heidelberg_alignment": 0.9004817493649382,
+          "alignment_gap": 0.036283,
+          "parent_divergence": 0.75,
+          "sibling_divergence": 0.916667,
+          "novelty": 0.829156,
+          "corpus_resonance": 0,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_8672a1c67d184633baf26c03501f0a2f",
+          "cambridge_alignment": 0.6361329187717069,
+          "heidelberg_alignment": 0.7130345701359141,
+          "alignment_gap": 0.076902,
+          "parent_divergence": 0.808511,
+          "sibling_divergence": 0.918367,
+          "novelty": 0.86169,
+          "corpus_resonance": 0.3,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_0bac100683d5450eb2237b79376e274f",
+          "cambridge_alignment": null,
+          "heidelberg_alignment": 0.4367643243080857,
+          "alignment_gap": null,
+          "parent_divergence": 0.840909,
+          "sibling_divergence": 0.916667,
+          "novelty": 0.877971,
+          "corpus_resonance": 0.3,
+          "master_survivor": false
+        }
+      ],
+      "tree_metrics": {
+        "generated_node_count": 18,
+        "evaluated_node_count": 18,
+        "master_survivor_count": 8,
+        "cambridge_only_survivor_count": 1,
+        "heidelberg_only_survivor_count": 3,
+        "rejected_by_both_count": 6,
+        "maximum_master_depth": 6,
+        "generator_calls_made": 6,
+        "evaluator_calls_made": 36,
+        "evaluator_calls_skipped": 0,
+        "total_llm_calls": 42,
+        "cambridge_prune_rate": 0.5,
+        "heidelberg_prune_rate": 0.388889,
+        "agent_disagreement_rate": 0.222222,
+        "average_worldview_tension": 0.186627,
+        "maximum_worldview_tension": 0.487689,
+        "tension_per_llm_call": 0.066652,
+        "average_parent_child_divergence": 0.857213,
+        "minimum_parent_child_divergence": 0.736842
+      }
+    },
+    "stop_reason": "budget_exhausted",
+    "error": null
+  },
+  "tree": {
+    "tree_id": "tree_db3f897c83e3493ca45a5ffac9cef255",
+    "root_node_id": "node_b4c78e7d41c6442fa8de8ff34dabf08a",
+    "nodes": [
+      {
+        "node_id": "node_b4c78e7d41c6442fa8de8ff34dabf08a",
+        "parent_id": null,
+        "thesis": "Educating women transforms not only households but the intellectual character of society.",
+        "debate_position": null,
+        "new_contribution": null,
+        "bm25_keywords": [],
+        "depth": 0,
+        "children_ids": [
+          "node_b0d0a4ad606644fea344ccce874628c6",
+          "node_ff775769e9bc42f1ada00d326ee170d3",
+          "node_7bce24329518402bb30f590dec7afe46"
+        ],
+        "evaluations": {
+          "cambridge": null,
+          "heidelberg": null
+        }
+      },
+      {
+        "node_id": "node_b0d0a4ad606644fea344ccce874628c6",
+        "parent_id": "node_b4c78e7d41c6442fa8de8ff34dabf08a",
+        "thesis": "When women are educated, they instill habits of questioning and reasoning in their children, extending the reach of intellectual discipline from the household into broader society over generations.",
+        "debate_position": "supports",
+        "new_contribution": "Educated women model critical inquiry for children, spreading rational habits beyond the home.",
+        "bm25_keywords": [
+          "education",
+          "motherhood",
+          "intellectual habits",
+          "household",
+          "reason"
+        ],
+        "depth": 1,
+        "children_ids": [
+          "node_27b3a757a9c940b8b91a3724d3dd4c18",
+          "node_187aea8b7c1b4b008543d0a61bff249f",
+          "node_4ab51535250841f6926b9b939aff659a"
+        ],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "When women are educated, they instill habits of questioning and reasoning in their children",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7626042701555356,
+            "principle_coverage": 0.525208540311071,
+            "corpus_resonance": 0.666667,
+            "reason": "I value disciplined inquiry passed across generations through reasoned habit, not authority or status."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "When women are educated, they instill habits of questioning and reasoning in their children",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 0,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7785300936745472,
+            "principle_coverage": 0.5570601873490943,
+            "corpus_resonance": 0.333333,
+            "reason": "I value that educated women pass on independent judgment to their children, shaping society through intellectual freedom."
+          }
+        }
+      },
+      {
+        "node_id": "node_ff775769e9bc42f1ada00d326ee170d3",
+        "parent_id": "node_b4c78e7d41c6442fa8de8ff34dabf08a",
+        "thesis": "Even when educated, women may lack access to academies, salons, or publishing, meaning their ideas do not enter public circulation and thus fail to reshape society's intellectual character.",
+        "debate_position": "challenges",
+        "new_contribution": "Structural exclusion from public discourse can limit women's intellectual influence regardless of education.",
+        "bm25_keywords": [
+          "exclusion",
+          "public sphere",
+          "literacy",
+          "gender",
+          "academy"
+        ],
+        "depth": 1,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "their ideas do not enter public circulation and thus fail to reshape society's intellectual character",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.5872071214541267,
+            "principle_coverage": 0.17441424290825341,
+            "corpus_resonance": 0.166667,
+            "reason": "I oppose the claim that educated women's ideas fail to reshape society simply because they are excluded from institutions, as this conflates institutional access with intellectual impact and undervalues informal or resistant forms of influence."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "their ideas do not enter public circulation and thus fail to reshape society's intellectual character",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": -1,
+                "P10": -1,
+                "P11": -1,
+                "P12": 0,
+                "P05": -1,
+                "P13": 0,
+                "P14": 0,
+                "P15": -1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.14167536776300466,
+            "principle_coverage": 0.7166492644739907,
+            "corpus_resonance": 0.166667,
+            "reason": "I reject the claim that educated women's ideas fail to reshape society, because it denies the substantive role of human judgment and cultural meaning in the face of structural barriers."
+          }
+        }
+      },
+      {
+        "node_id": "node_7bce24329518402bb30f590dec7afe46",
+        "parent_id": "node_b4c78e7d41c6442fa8de8ff34dabf08a",
+        "thesis": "If women's education focuses on moral guardianship and domestic management, it may reinforce tradition rather than transform intellectual life; only curricula fostering independent judgment enable broader change.",
+        "debate_position": "qualifies",
+        "new_contribution": "The societal impact of women's education depends on whether it emphasizes domestic roles or independent thought.",
+        "bm25_keywords": [
+          "curriculum",
+          "domestic ideology",
+          "enlightenment",
+          "pedagogy",
+          "virtue"
+        ],
+        "depth": 1,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "only curricula fostering independent judgment enable broader change",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7626042701555356,
+            "principle_coverage": 0.525208540311071,
+            "corpus_resonance": 0,
+            "reason": "I value disciplined inquiry and clear reasons, and this claim ties transformation to independent judgment, which aligns with my commitment to intellectual accountability."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "only curricula fostering independent judgment enable broader change",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 0,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 1,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7807899415212659,
+            "principle_coverage": 0.5615798830425318,
+            "corpus_resonance": 0.333333,
+            "reason": "I value education that cultivates independent judgment as essential to transforming society and human freedom."
+          }
+        }
+      },
+      {
+        "node_id": "node_27b3a757a9c940b8b91a3724d3dd4c18",
+        "parent_id": "node_b0d0a4ad606644fea344ccce874628c6",
+        "thesis": "When mothers engage in reasoning and reflection, children absorb these behaviors as normal, reinforcing intellectual discipline through everyday interaction rather than formal instruction.",
+        "debate_position": "supports",
+        "new_contribution": "Educated mothers model critical inquiry, making intellectual habits routine in daily family life.",
+        "bm25_keywords": [
+          "education",
+          "motherhood",
+          "intellectual habits",
+          "household",
+          "generations"
+        ],
+        "depth": 2,
+        "children_ids": [
+          "node_fa41d993e10b46eaada0b6664dacd8e1",
+          "node_1960cf50ebd84367babbd286f8e325d8",
+          "node_2db1bf17a9874de9b1de6a744c00f031"
+        ],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "children absorb these behaviors as normal, reinforcing intellectual discipline through everyday interaction",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.5872071214541267,
+            "principle_coverage": 0.17441424290825341,
+            "corpus_resonance": 0.333333,
+            "reason": "I value how reasoning becomes habitual through lived example, not just formal teaching."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "children absorb these behaviors as normal, reinforcing intellectual discipline through everyday interaction rather than formal instruction.",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8583246322369953,
+            "principle_coverage": 0.7166492644739907,
+            "corpus_resonance": 0.333333,
+            "reason": "I value how this shows intellectual growth through lived example and family life, not just top-down teaching."
+          }
+        }
+      },
+      {
+        "node_id": "node_187aea8b7c1b4b008543d0a61bff249f",
+        "parent_id": "node_b0d0a4ad606644fea344ccce874628c6",
+        "thesis": "Widespread intellectual transformation depends more on schools, academies, and public discourse than on domestic influence, as these institutions standardize and disseminate ideas across class and region.",
+        "debate_position": "challenges",
+        "new_contribution": "Formal institutions, not family habits, are the primary vectors for broad intellectual change.",
+        "bm25_keywords": [
+          "academies",
+          "public discourse",
+          "schools",
+          "institutional education",
+          "elite training"
+        ],
+        "depth": 2,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "Widespread intellectual transformation depends more on schools, academies, and public discourse than on domestic influence",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7626042701555356,
+            "principle_coverage": 0.525208540311071,
+            "corpus_resonance": 0.375,
+            "reason": "I oppose the claim that institutional settings matter more than the home for spreading intellectual discipline, because it downplays the foundational role of early reasoning cultivated in families."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "Widespread intellectual transformation depends more on schools, academies, and public discourse than on domestic influence",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8583246322369953,
+            "principle_coverage": 0.7166492644739907,
+            "corpus_resonance": 0.375,
+            "reason": "I reject the claim that institutional standardization matters more than domestic cultivation for shaping judgment, as it downplays the role of personal, value-driven development in favor of systemic dissemination."
+          }
+        }
+      },
+      {
+        "node_id": "node_4ab51535250841f6926b9b939aff659a",
+        "parent_id": "node_b0d0a4ad606644fea344ccce874628c6",
+        "thesis": "Even when women are educated, their influence on public intellect is limited if societal norms confine their voices to private life, restricting intergenerational transmission to domestic spheres.",
+        "debate_position": "qualifies",
+        "new_contribution": "The impact of educated women depends on their social permission to shape thought beyond the home.",
+        "bm25_keywords": [
+          "gender roles",
+          "domestic sphere",
+          "public life",
+          "social norms",
+          "intellectual authority"
+        ],
+        "depth": 2,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "their influence on public intellect is limited if societal norms confine their voices to private life",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6361329187717069,
+            "principle_coverage": 0.2722658375434138,
+            "corpus_resonance": 0.2,
+            "reason": "I oppose the claim that societal norms restricting women's public voice limit their intellectual influence, because it accepts confinement as a barrier to reason's reach, undermining disciplined inquiry's power to transcend imposed limits."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "their influence on public intellect is limited if societal norms confine their voices to private life",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 1,
+                "P05": 1,
+                "P13": 0,
+                "P14": -1,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8706357614179304,
+            "principle_coverage": 0.9098999913476322,
+            "corpus_resonance": 0.6,
+            "reason": "I reject the claim that women's intellectual influence is confined by societal norms restricting them to private life, as it denies their capacity for independent judgment and public impact."
+          }
+        }
+      },
+      {
+        "node_id": "node_fa41d993e10b46eaada0b6664dacd8e1",
+        "parent_id": "node_27b3a757a9c940b8b91a3724d3dd4c18",
+        "thesis": "Children who observe their mothers weighing evidence, asking questions, and revising views internalize inquiry as a daily practice, making intellectual rigor a lived norm rather than a classroom exercise.",
+        "debate_position": "supports",
+        "new_contribution": "Informal modeling of inquiry at home can instill epistemic habits more effectively than school alone.",
+        "bm25_keywords": [
+          "domestic education",
+          "maternal influence",
+          "oral tradition",
+          "cognitive socialization"
+        ],
+        "depth": 3,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "making intellectual rigor a lived norm rather than a classroom exercise",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7626042701555356,
+            "principle_coverage": 0.525208540311071,
+            "corpus_resonance": 0,
+            "reason": "I value disciplined inquiry becoming a daily practice through lived example, not just formal testing."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "making intellectual rigor a lived norm rather than a classroom exercise",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 0,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7785300936745472,
+            "principle_coverage": 0.5570601873490943,
+            "corpus_resonance": 0.25,
+            "reason": "I value the cultivation of independent judgment through daily life, not just formal settings."
+          }
+        }
+      },
+      {
+        "node_id": "node_1960cf50ebd84367babbd286f8e325d8",
+        "parent_id": "node_27b3a757a9c940b8b91a3724d3dd4c18",
+        "thesis": "In societies where literacy was confined to male elites, intellectual discipline was formally passed through apprenticeships with scholars or clerics, limiting mothers' role regardless of their reasoning ability.",
+        "debate_position": "challenges",
+        "new_contribution": "In many settings, public scribes and tutors—not mothers—were seen as primary transmitters of disciplined thought.",
+        "bm25_keywords": [
+          "scribal tradition",
+          "male tutelage",
+          "literacy gatekeeping",
+          "educational exclusion"
+        ],
+        "depth": 3,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "undecided",
+            "candidate_basis": "",
+            "grounding_corrected": false,
+            "alignment_score": 0,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 0,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": null,
+            "principle_coverage": 0,
+            "corpus_resonance": 0,
+            "reason": "The claim describes historical limits on mothers' roles without stating a position on intellectual discipline or common standards."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "limiting mothers' role regardless of their reasoning ability",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 0,
+                "P11": 1,
+                "P12": 1,
+                "P05": 1,
+                "P13": 0,
+                "P14": -1,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7908412228554822,
+            "principle_coverage": 0.7503109142227359,
+            "corpus_resonance": 0,
+            "reason": "I reject the claim that mothers' intellectual influence should be dismissed due to social structures, as it undermines their independent judgment and moral agency."
+          }
+        }
+      },
+      {
+        "node_id": "node_2db1bf17a9874de9b1de6a744c00f031",
+        "parent_id": "node_27b3a757a9c940b8b91a3724d3dd4c18",
+        "thesis": "When religious or civic structures dismiss women's voices, children may learn to value reflection at home but encounter a public world that disregards it, creating a split between private practice and public legitimacy.",
+        "debate_position": "qualifies",
+        "new_contribution": "The impact of maternal reasoning depends on whether broader institutions recognize women's intellectual authority.",
+        "bm25_keywords": [
+          "gender authority",
+          "institutional recognition",
+          "public sphere",
+          "cognitive dissonance"
+        ],
+        "depth": 3,
+        "children_ids": [
+          "node_5620519aebc741a993dbb969e85d1020",
+          "node_1d12553d49414827a30cab819f95002d",
+          "node_87c75138ce674c4d84efb77b0b5bc040"
+        ],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "children may learn to value reflection at home but encounter a public world that disregards it",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7626042701555356,
+            "principle_coverage": 0.525208540311071,
+            "corpus_resonance": 0.125,
+            "reason": "I support the claim because it highlights a tension between private intellectual discipline and public devaluation of reasoned reflection, which challenges the legitimacy of reasoned inquiry when societal structures dismiss voices that model it."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "children may learn to value reflection at home but encounter a public world that disregards it",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 1,
+                "P05": 1,
+                "P13": 0,
+                "P14": 1,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.9549499956738161,
+            "principle_coverage": 0.9098999913476322,
+            "corpus_resonance": 0.125,
+            "reason": "I support the claim because it highlights the conflict between private cultivation of judgment and public denial of voice, which risks splitting personal integrity."
+          }
+        }
+      },
+      {
+        "node_id": "node_5620519aebc741a993dbb969e85d1020",
+        "parent_id": "node_2db1bf17a9874de9b1de6a744c00f031",
+        "thesis": "When public discourse is framed as rational and male, it systematically excludes the reflective insights cultivated in women-run domestic spheres, reinforcing a hierarchy that privileges civic over private forms of knowledge.",
+        "debate_position": "supports",
+        "new_contribution": "Public male discourse modeled as rational excludes domestic insight, reinforcing a hierarchy where civic reason dominates private wisdom.",
+        "bm25_keywords": [
+          "public reason",
+          "domestic sphere",
+          "civic discourse",
+          "gender hierarchy",
+          "rationality"
+        ],
+        "depth": 4,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "public discourse is framed as rational and male, it systematically excludes the reflective insights cultivated in women-run domestic spheres",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 0,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": null,
+            "principle_coverage": 0,
+            "corpus_resonance": 0.111111,
+            "reason": "I oppose the claim that public rationality is inherently male and exclusionary because it treats a form of reasoning as illegitimate based on social identity rather than examining its content."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "reinforcing a hierarchy that privileges civic over private forms of knowledge",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 1,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.9004817493649382,
+            "principle_coverage": 0.8009634987298764,
+            "corpus_resonance": 0.222222,
+            "reason": "I support the claim that privileging civic over private knowledge undermines reflective judgment and cultural meaning in education."
+          }
+        }
+      },
+      {
+        "node_id": "node_1d12553d49414827a30cab819f95002d",
+        "parent_id": "node_2db1bf17a9874de9b1de6a744c00f031",
+        "thesis": "Rather than creating a split, the separation of spheres may teach children to see reflection as a private, moral duty rather than a public skill, thereby limiting its application in governance or debate.",
+        "debate_position": "challenges",
+        "new_contribution": "Children may internalize reflection as private duty, not public tool, limiting its role in shaping collective decisions.",
+        "bm25_keywords": [
+          "moral duty",
+          "private virtue",
+          "public action",
+          "civic participation",
+          "domestic education"
+        ],
+        "depth": 4,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "the separation of spheres may teach children to see reflection as a private, moral duty rather than a public skill",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": -1,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": -1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.3706357614179304,
+            "principle_coverage": 0.42735694567591054,
+            "corpus_resonance": 0.5,
+            "reason": "I oppose the claim that reflection should be confined to private morality, as it undermines its role in public reasoning and judgment."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "the separation of spheres may teach children to see reflection as a private, moral duty rather than a public skill",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8583246322369953,
+            "principle_coverage": 0.7166492644739907,
+            "corpus_resonance": 0.5,
+            "reason": "I reject the claim that reflection should be confined to private life, as it undermines the value of judgment in public spheres."
+          }
+        }
+      },
+      {
+        "node_id": "node_87c75138ce674c4d84efb77b0b5bc040",
+        "parent_id": "node_2db1bf17a9874de9b1de6a744c00f031",
+        "thesis": "In communities where women shape religious education or ritual practice, the reflective values of the household can find public expression through moral teaching and shared ceremonies, bridging the private and public divide.",
+        "debate_position": "qualifies",
+        "new_contribution": "Where women influence religious teaching, domestic reflection can gain public forms through moral instruction and communal ritual.",
+        "bm25_keywords": [
+          "religious teaching",
+          "moral instruction",
+          "ritual practice",
+          "female influence",
+          "communal life"
+        ],
+        "depth": 4,
+        "children_ids": [
+          "node_ad42c027ab0b49acb64fe59b149d94d2",
+          "node_2245819819dd4be0a4b0f2376b22a0a1",
+          "node_1dc068f2faa8486bb7128fee787038e8"
+        ],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "the reflective values of the household can find public expression through moral teaching and shared ceremonies",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8025015394367596,
+            "principle_coverage": 0.6050030788735191,
+            "corpus_resonance": 0.2,
+            "reason": "I value when private reflection gains public legitimacy through shared practices that bridge divided spheres."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "the reflective values of the household can find public expression through moral teaching and shared ceremonies",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 1,
+                "P05": 1,
+                "P13": 0,
+                "P14": 1,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.9549499956738161,
+            "principle_coverage": 0.9098999913476322,
+            "corpus_resonance": 0.4,
+            "reason": "I value when private reflection gains public meaning through shared moral and cultural practice."
+          }
+        }
+      },
+      {
+        "node_id": "node_ad42c027ab0b49acb64fe59b149d94d2",
+        "parent_id": "node_87c75138ce674c4d84efb77b0b5bc040",
+        "thesis": "When women lead rites of passage, domestic ethics like care and restraint gain communal recognition as spiritual virtues. This elevates household values to shared moral expectations, reinforcing continuity between home behavior and public conduct.",
+        "debate_position": "supports",
+        "new_contribution": "When women lead rites of passage, domestic ethics like care and restraint gain communal recognition as spiritual virtues.",
+        "bm25_keywords": [
+          "ritual leadership",
+          "moral socialization",
+          "domestic ethics",
+          "religious practice",
+          "communal rites"
+        ],
+        "depth": 5,
+        "children_ids": [
+          "node_daef63bec41a4f4080be01f2ad2d3a6c",
+          "node_8672a1c67d184633baf26c03501f0a2f",
+          "node_0bac100683d5450eb2237b79376e274f"
+        ],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "When women lead rites of passage, domestic ethics like care and restraint gain communal recognition as spiritual virtues.",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7626042701555356,
+            "principle_coverage": 0.525208540311071,
+            "corpus_resonance": 0.1,
+            "reason": "I value the claim that household ethics gain public standing through women's religious leadership, which aligns with disciplined inquiry into how shared values are formed."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "domestic ethics like care and restraint gain communal recognition as spiritual virtues",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 1,
+                "P05": 1,
+                "P13": 0,
+                "P14": 1,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.9549499956738161,
+            "principle_coverage": 0.9098999913476322,
+            "corpus_resonance": 0.1,
+            "reason": "I value the elevation of household ethics to public moral standing through independent judgment and cultural meaning."
+          }
+        }
+      },
+      {
+        "node_id": "node_2245819819dd4be0a4b0f2376b22a0a1",
+        "parent_id": "node_87c75138ce674c4d84efb77b0b5bc040",
+        "thesis": "Public religious authority often depends on formal scriptural training, which may exclude women even when they shape home practice. Thus, household influence does not always translate into public moral leadership due to institutional barriers.",
+        "debate_position": "challenges",
+        "new_contribution": "Public religious authority often depends on formal scriptural training, which may exclude women even when they shape home practice.",
+        "bm25_keywords": [
+          "scriptural literacy",
+          "religious authority",
+          "gender exclusion",
+          "formal education",
+          "institutional gatekeeping"
+        ],
+        "depth": 5,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "household influence does not always translate into public moral leadership due to institutional barriers",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 0,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.5421571171279429,
+            "principle_coverage": 0.08431423425588572,
+            "corpus_resonance": 0.3,
+            "reason": "I oppose the claim that institutional barriers justify limiting public moral leadership, as it accepts exclusion without challenging whether such institutions uphold evidence and reason."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "household influence does not always translate into public moral leadership due to institutional barriers",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 0,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 1,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7807899415212659,
+            "principle_coverage": 0.5615798830425318,
+            "corpus_resonance": 0.2,
+            "reason": "I value independent judgment and cultural meaning, and this claim recognizes how institutional constraints can block the public expression of women's moral insight"
+          }
+        }
+      },
+      {
+        "node_id": "node_1dc068f2faa8486bb7128fee787038e8",
+        "parent_id": "node_87c75138ce674c4d84efb77b0b5bc040",
+        "thesis": "Women's religious influence bridges private and public only when rituals are collectively observed, not in purely domestic observances. Without communal participation, household values remain localized and lack broader societal reach.",
+        "debate_position": "qualifies",
+        "new_contribution": "Women's religious influence bridges private and public only when rituals are collectively observed, not in purely domestic observances.",
+        "bm25_keywords": [
+          "communal worship",
+          "domestic ritual",
+          "public ceremony",
+          "social visibility",
+          "collective practice"
+        ],
+        "depth": 5,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "Women's religious influence bridges private and public only when rituals are collectively observed, not in purely domestic observances.",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6361329187717069,
+            "principle_coverage": 0.2722658375434138,
+            "corpus_resonance": 0.1,
+            "reason": "I oppose the claim that domestic observances lack public value, as it dismisses the intellectual and moral significance of private practice."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "Without communal participation, household values remain localized and lack broader societal reach.",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": -1,
+                "P10": 0,
+                "P11": -1,
+                "P12": 0,
+                "P05": 0,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.31029297292425717,
+            "principle_coverage": 0.37941405415148566,
+            "corpus_resonance": 0.3,
+            "reason": "I reject the claim that household values only matter when they gain societal reach, because it dismisses private moral life as insufficient without public validation."
+          }
+        }
+      },
+      {
+        "node_id": "node_daef63bec41a4f4080be01f2ad2d3a6c",
+        "parent_id": "node_ad42c027ab0b49acb64fe59b149d94d2",
+        "thesis": "When women guide rites of passage, practices like nurturing and patience are no longer private duties but publicly affirmed values. This transforms household ethics into communal norms, shaping a society where restraint and care are expected of all members, not just women within the home.",
+        "debate_position": "supports",
+        "new_contribution": "Ritual leadership by women embeds domestic virtues into communal identity, making care a publicly honored standard.",
+        "bm25_keywords": [
+          "rites of passage",
+          "domestic ethics",
+          "communal values",
+          "spiritual leadership",
+          "gender roles"
+        ],
+        "depth": 6,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "practices like nurturing and patience are no longer private duties but publicly affirmed values",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 1,
+                "P02": 1,
+                "P03": 0,
+                "P04": 1,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.9367643243080856,
+            "principle_coverage": 0.8735286486161714,
+            "corpus_resonance": 0,
+            "reason": "I value the public recognition of care and restraint as intellectual and moral virtues when they emerge from reasoned practice."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "practices like nurturing and patience are no longer private duties but publicly affirmed values",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 1,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.9004817493649382,
+            "principle_coverage": 0.8009634987298764,
+            "corpus_resonance": 0,
+            "reason": "I value when care and restraint are recognized as public moral expectations, not confined by gender, because cultivating whole persons means elevating ethical judgment beyond private roles."
+          }
+        }
+      },
+      {
+        "node_id": "node_8672a1c67d184633baf26c03501f0a2f",
+        "parent_id": "node_ad42c027ab0b49acb64fe59b149d94d2",
+        "thesis": "Elevating care and restraint as public virtues through women's ritual roles risks fixing women in moral custodianship, limiting their range of expression. The same recognition can become a tool to justify exclusion from other forms of authority by defining their value as essentially domestic.",
+        "debate_position": "challenges",
+        "new_contribution": "Public recognition of domestic virtues may reinforce gendered divisions rather than transform them.",
+        "bm25_keywords": [
+          "gendered virtue",
+          "moral custodianship",
+          "public vs private",
+          "ritual authority",
+          "domestic confinement"
+        ],
+        "depth": 6,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "The same recognition can become a tool to justify exclusion from other forms of authority by defining their value as essentially domestic.",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6361329187717069,
+            "principle_coverage": 0.2722658375434138,
+            "corpus_resonance": 0.2,
+            "reason": "I oppose the claim that defining women's value as essentially domestic justifies their exclusion from authority, because it entrenches inherited status over demonstrated ability."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "Elevating care and restraint as public virtues through women's ritual roles risks fixing women in moral custodianship",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 0,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": -1,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7130345701359141,
+            "principle_coverage": 0.5946976087835996,
+            "corpus_resonance": 0.4,
+            "reason": "I support the claim that elevating domestic virtues through women's ritual roles can restrict their freedom by tying their value to a narrow moral role."
+          }
+        }
+      },
+      {
+        "node_id": "node_0bac100683d5450eb2237b79376e274f",
+        "parent_id": "node_ad42c027ab0b49acb64fe59b149d94d2",
+        "thesis": "Women's leadership in rites of passage elevates domestic ethics only when religious or political institutions validate those roles. Without such backing, the moral influence of the household remains symbolically honored but socially marginal.",
+        "debate_position": "qualifies",
+        "new_contribution": "Household values only rise to public status when ritual roles align with broader institutional support.",
+        "bm25_keywords": [
+          "institutional validation",
+          "ritual authority",
+          "moral influence",
+          "social hierarchy",
+          "communal recognition"
+        ],
+        "depth": 6,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "Women's leadership in rites of passage elevates domestic ethics only when religious or political institutions validate those roles.",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 0,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": null,
+            "principle_coverage": 0,
+            "corpus_resonance": 0.3,
+            "reason": "I oppose the claim that moral influence depends on institutional validation, as it elevates authority over reasoned ethical recognition."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "Women's leadership in rites of passage elevates domestic ethics only when religious or political institutions validate those roles",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 0,
+                "P10": 0,
+                "P11": -1,
+                "P12": 0,
+                "P05": 0,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.4367643243080857,
+            "principle_coverage": 0.12647135138382856,
+            "corpus_resonance": 0.3,
+            "reason": "I reject the claim that moral influence depends on institutional validation, as it undermines independent judgment and reduces cultural meaning to official approval"
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "source": "node_b4c78e7d41c6442fa8de8ff34dabf08a",
+        "target": "node_b0d0a4ad606644fea344ccce874628c6"
+      },
+      {
+        "source": "node_b4c78e7d41c6442fa8de8ff34dabf08a",
+        "target": "node_ff775769e9bc42f1ada00d326ee170d3"
+      },
+      {
+        "source": "node_b4c78e7d41c6442fa8de8ff34dabf08a",
+        "target": "node_7bce24329518402bb30f590dec7afe46"
+      },
+      {
+        "source": "node_b0d0a4ad606644fea344ccce874628c6",
+        "target": "node_27b3a757a9c940b8b91a3724d3dd4c18"
+      },
+      {
+        "source": "node_b0d0a4ad606644fea344ccce874628c6",
+        "target": "node_187aea8b7c1b4b008543d0a61bff249f"
+      },
+      {
+        "source": "node_b0d0a4ad606644fea344ccce874628c6",
+        "target": "node_4ab51535250841f6926b9b939aff659a"
+      },
+      {
+        "source": "node_27b3a757a9c940b8b91a3724d3dd4c18",
+        "target": "node_fa41d993e10b46eaada0b6664dacd8e1"
+      },
+      {
+        "source": "node_27b3a757a9c940b8b91a3724d3dd4c18",
+        "target": "node_1960cf50ebd84367babbd286f8e325d8"
+      },
+      {
+        "source": "node_27b3a757a9c940b8b91a3724d3dd4c18",
+        "target": "node_2db1bf17a9874de9b1de6a744c00f031"
+      },
+      {
+        "source": "node_2db1bf17a9874de9b1de6a744c00f031",
+        "target": "node_5620519aebc741a993dbb969e85d1020"
+      },
+      {
+        "source": "node_2db1bf17a9874de9b1de6a744c00f031",
+        "target": "node_1d12553d49414827a30cab819f95002d"
+      },
+      {
+        "source": "node_2db1bf17a9874de9b1de6a744c00f031",
+        "target": "node_87c75138ce674c4d84efb77b0b5bc040"
+      },
+      {
+        "source": "node_87c75138ce674c4d84efb77b0b5bc040",
+        "target": "node_ad42c027ab0b49acb64fe59b149d94d2"
+      },
+      {
+        "source": "node_87c75138ce674c4d84efb77b0b5bc040",
+        "target": "node_2245819819dd4be0a4b0f2376b22a0a1"
+      },
+      {
+        "source": "node_87c75138ce674c4d84efb77b0b5bc040",
+        "target": "node_1dc068f2faa8486bb7128fee787038e8"
+      },
+      {
+        "source": "node_ad42c027ab0b49acb64fe59b149d94d2",
+        "target": "node_daef63bec41a4f4080be01f2ad2d3a6c"
+      },
+      {
+        "source": "node_ad42c027ab0b49acb64fe59b149d94d2",
+        "target": "node_8672a1c67d184633baf26c03501f0a2f"
+      },
+      {
+        "source": "node_ad42c027ab0b49acb64fe59b149d94d2",
+        "target": "node_0bac100683d5450eb2237b79376e274f"
+      }
+    ],
+    "evaluation_status": "complete"
+  },
+  "debates": {
+    "node_2db1bf17a9874de9b1de6a744c00f031": {
+      "cambridge": "I tell you, our Tripos system rewards rigor, not rote—but even that rigor excludes half the intellect in the room. Women are barred from our lectures, their voices absent from debate, and yet we prattle on about 'moral formation' as if virtue blooms in silence. If reflection is taught only to be suppressed, what becomes of the mind that learns it in private, only to find it worthless in public?",
+      "heidelberg": "We drink, we fence, we let our dogs run wild—but at least we let girls into the same schools, even if not the same rooms! My little sister learns geography and scripture in the same Volksschule where I did, and her mind isn't treated as a locked garden. If the state plants tolerance young, why should we raise boys to lead and girls to listen?",
+      "moderator": "When civic life silences women, even thoughtful homes can't bridge the gap between private belief and public power. The lesson children absorb isn't just what's taught—it's what's permitted to speak."
+    },
+    "node_fa41d993e10b46eaada0b6664dacd8e1": {
+      "cambridge": "I watch my mother dissect a theological pamphlet at breakfast, red pen in hand, querying Locke’s assumptions aloud—this is how rigor lives, not in rote. At Trinity, we don’t memorize for the Schools like Oxonians; we think, we challenge, we revise. You can spot a man who’s never seen his mother change her mind—he’s the one still parroting Paley at dinner.",
+      "heidelberg": "I learned to argue over beer in the Kneipe, yes, but first I saw my mother weigh evidence in the kitchen, revising her views like a true scholar. We don’t fear a cut on the cheek or a shift in belief—both prove we’re alive. When I fence, I don’t just defend honor; I practice the same rigor my mother used reading Goethe aloud, pencil marking every doubt.",
+      "moderator": "Observing intellectual humility in caregivers transforms inquiry into instinct. When students see revision modeled daily, debate becomes not performance, but practice."
+    },
+    "node_5620519aebc741a993dbb969e85d1020": {
+      "cambridge": "I tell you plainly, our divines lead England—not by fanatic leaps like Oxford, but by measured steps grounded in reason. While they chase ritual and reaction, we advance Scripture with criticism, not credulity. Ellicott and Alford don’t cling to dogma; they dissect it. If the Church’s foundation rests on unexamined Articles, then let the flood come—I’d sooner stand on a rational text than a roodloft.",
+      "heidelberg": "We live loud, we live free—kneipen every week, pipes thick with smoke, beer for our dogs and ourselves. When the house-philistine serves cow-beef one more time, we ban her without mercy. This isn’t just study; it’s life lived fully, where a student’s honour is his word and his Bursche his brother.",
+      "moderator": "The tension between rational authority and lived experience reveals deeper fractures in how knowledge is valued—one side honours critique, the other communion, yet both claim truth."
+    },
+    "node_1d12553d49414827a30cab819f95002d": {
+      "cambridge": "I see no virtue in airing one’s reflections like laundry on a public line. Moral duty is a private calculus, not a debating point for the Union. If a man cannot govern his own conscience, how can we trust him to govern others? This obsession with outward show—speeches, prizes, declamations—distracts from the real work: rigorous, solitary discipline. Thought should precede action, and in silence, not in clamour.",
+      "heidelberg": "We don’t lock reflection in a study like some timid priest—we live it, shout it, carve it into the air with our sabres if need be! When Kotzebue betrayed us, Sand didn’t write an essay, he struck! You in Cambridge bury your conscience in books, but we wear ours on our sleeves, blood and all. If morality means anything, it means action in the world, not just in the mind.",
+      "moderator": "The contrast is stark: one sees reflection as a silent exam taken alone, the other as a cry raised in common. Yet both claim moral seriousness—only one demands it change the world."
+    },
+    "node_87c75138ce674c4d84efb77b0b5bc040": {
+      "cambridge": "I tell you plainly, our divinity is not some fevered ritual fantasy—it’s reason, precision, public duty grounded in private reflection. While Oxford drowns in extremes, we advance just ahead of the national mind, no further. When women shape moral teaching in the home, they aren’t confined by it—they refine it, and we carry that rigor into chapel and lecture hall. That quiet discipline, that ethical clarity, is what sustains the Church and the University alike.",
+      "heidelberg": "We feel it in the Gymnasium, in the weight of Latin and the fire of debate—education isn’t just for scholars, it’s for life lived boldly. When mothers gather us after public exams, when they speak of conduct and reward, they’re not just praising grades—they’re shaping our character before the whole town. That moment, that shared pride, turns the household’s values into something we carry into student corps, into science, into the future of Germany.",
+      "moderator": "Two visions emerge: one where moral formation is refined through restraint and rational faith, another where it bursts forth in public ceremony and collective pride. Both acknowledge that women’s quiet work in the home becomes, through education and ritual, a force that shapes the public sphere."
+    },
+    "node_ad42c027ab0b49acb64fe59b149d94d2": {
+      "cambridge": "I tell you plainly, thrice kneeling at communion won’t sanctify a dissolute life—it’s a farce we’ve institutionalized. When confirmation’s handed out like a schoolboy’s prize at Eton, and young men treat ordination as a formality after years of vice, we degrade the very idea of moral fitness. I’ve seen them return to Cambridge, still reeking of last term’s orgies, claiming they’ll ‘turn over a new leaf’ once inducted. Spare me. True virtue isn’t certified by attendance; it’s proven in daily conduct, not ritual box-ticking.",
+      "heidelberg": "We gather in the Museum not just to debate, but to live as equals with our professors—no stiff hierarchies, but real trust. When a serenade rises beneath a loved one’s window, sung by a student with guitar in hand, that’s not mere romance—it’s care, restraint, devotion made public. These rites, born in our homes, shape how we move in the world; even our farewells, like Sand’s solemn departure for battle, are marked by quiet duty, not reckless bravado.",
+      "moderator": "When women lead rites of passage, domestic ethics like care and restraint gain communal recognition as spiritual virtues. This elevates household values to shared moral expectations, reinforcing continuity between home behavior and public conduct."
+    },
+    "node_2245819819dd4be0a4b0f2376b22a0a1": {
+      "cambridge": "I tell you, scriptural exegesis is no substitute for rigorous logical training—if women are excluded from the colleges, how can they even sit the damn examinations? Moral authority ought to derive from demonstrable intellect, not domestic piety. We don’t crown a theologian for presiding over tea prayers; we crown the man who can parse a Greek participle and defend a syllogism under fire. If the Church won’t admit women to the Tripos, then their influence remains charming but irrelevant—sentiment without sanction.",
+      "heidelberg": "We debate in beer halls and forest clearings, not just in chapels—anyone with fire in their soul can lead! I’ve seen women quote Luther as fiercely as any pastor, shaping faith at kitchen tables while men drone in pulpits. Why should a gown or a degree bar them from public voice? If God speaks through the heart, not the faculty, then authority grows where it’s lived, not where it’s licensed. Let the old men keep their titles—we follow those who act.",
+      "moderator": "The tension between institutional gatekeeping and lived spiritual influence reveals deeper fractures in how authority is recognized—one side demands formal proof, the other insists on authentic presence."
+    },
+    "node_1dc068f2faa8486bb7128fee787038e8": {
+      "cambridge": "I tell you plainly, private devotions without public consequence are mere sentimentality. If a woman prays in her parlour but never shapes the liturgy or teaches in the schools, what difference does it make to the Church? Influence requires institution — look at the sacramental societies, the parish guilds, the collegiate foundations. Without collective rites, piety dissolves into domestic triviality.",
+      "heidelberg": "We know well how power moves — not in silent kitchens, but in torchlit processions, in student chants beneath the castle, in public disputations where women stand beside us in the crowd. When the whole town gathers for the Reformation festival, when girls sing the chorales in the cathedral, that’s when belief becomes force. Shut it in a house, and it fades like candlelight at dawn.",
+      "moderator": "The node holds: ritual gains societal reach only when it spills beyond the threshold. Private observance nurtures the soul, but collective action shapes the world."
+    },
+    "node_8672a1c67d184633baf26c03501f0a2f": {
+      "cambridge": "I tell you, our classical training forms the mind like nothing else—precision, memory, taste. To reduce women to moral custodians in ritual roles? That’s not elevation, it’s entrapment. If we praise their restraint as a public virtue, we’ll next bar them from the Senate or the laboratory on the grounds it ‘isn’t their nature.’ I’ve seen how we revere the noble women of Thucydides—honoured, yes, but always in the margins. We must not repeat that elegantly in our own time.",
+      "heidelberg": "We dance with professors’ daughters, debate in salons, smoke our pipes in the Museum—life here breathes freedom! But when they say women uphold virtue through ritual, I laugh—why cage them in piety? My sister studies botany, rides horses, argues Hegel better than I do. If society wants ‘restraint’ from women, it’s only because it fears their fire. Let them lead, love, fight—like the Rhine, they should surge, not simmer.",
+      "moderator": "The recognition of care and restraint as public virtues, when tied exclusively to women's ritual roles, risks becoming a mechanism of containment rather than liberation. Both Cambridge precision and Heidelberg spirit converge on this: moral custodianship must not be a gilded cage. To celebrate women’s virtue while excluding them from authority is to repeat old hierarchies in new dress. True recognition demands shared power, not prescribed piety."
+    },
+    "node_daef63bec41a4f4080be01f2ad2d3a6c": {
+      "cambridge": "I tell you plainly, domestic virtues elevated to public station? Sentimentalism. If patience and care are to shape society, they must first be tested by reason, not merely felt. We train minds here—not consciences. Restraint, yes; but restraint grounded in moral philosophy, not household habit. Butler and Whewell, not nursery tales, are our guides to public duty.",
+      "heidelberg": "You should see how the professors' daughters run the winter salons—music, debate, reconciliation of feuding friends—all with a smile and a waltz. We don't lock ethics in lecture halls. When a woman leads the dance, she leads the thought too. That’s where real courage grows: not in isolation, but in shared life, where care isn’t private drudgery but something we all answer to.",
+      "moderator": "Two visions emerge: one where public virtue must be rationally earned, the other where it is socially lived. The question is not whether care matters, but whether it gains authority through intellect or through practice."
+    },
+    "node_ff775769e9bc42f1ada00d326ee170d3": {
+      "cambridge": "I say, it's all very well for Mill to prattle about authority in matters of opinion, but we at Cambridge know better—consistency in thought is the only true rigor. Women may read Locke or Smith in private, but without access to the Senate House or the Apostles, their ideas remain parlor talk, not philosophy. We shape the Empire's mind here, and it’s not done over tea with bluestockings.",
+      "heidelberg": "We argue late into the night at the Museum, where even professors drink wine with students and debate Schiller or the rights of man—but I’ve seen brilliant women at these tables silenced when the journals come out. Their thoughts bloom in conversation, yes, but who prints them? The French or English snatch up ideas while ours gather dust because no publisher takes a woman’s manuscript seriously.",
+      "moderator": "Even when women master the canon, exclusion from institutions of circulation ensures their silence becomes structural. The mind may be free, but the public sphere is walled."
+    },
+    "node_187aea8b7c1b4b008543d0a61bff249f": {
+      "cambridge": "I'll have you know our Tripos system forces real mental discipline—no mere rote of dead authors like at Oxford. A Senior Wrangler earns his fame through original thought, not memory tricks. You can see it in the men: a Johnian mathematician may be a bigot, but even he can't help but sharpen his mind. We produce first-rank thinkers because we demand rigor, not just recitation.",
+      "heidelberg": "We don't wait for ideas to trickle down from ivory towers—our Real Schools push physics, technology, and modern languages into towns and cities. When I sat my public exam in Karlsruhe, my father saw me solve differential equations before the whole town. This is how progress spreads: not in quiet libraries, but in open halls where every tradesman's son can claim his share.",
+      "moderator": "Institutions shape minds at scale—Cambridge through competitive rigor, Heidelberg through inclusive expansion. Both reject domestic or private learning as too narrow. The classroom, not the household, drives transformation."
+    },
+    "node_4ab51535250841f6926b9b939aff659a": {
+      "cambridge": "I say, it's all very well for women to read Plato or parse Greek verbs, but what good is it if they’re barred from the Senate House or the Athenaeum? We debate Aristotle in Commons till dawn, yet their voices are confined to salons and drawing rooms—no vote in Convocation, no fellowship at Trinity. You can’t transmit intellect across generations if the only audience is a husband and a governess.",
+      "heidelberg": "We fight duels not for pride, but for honour—every Burschenschaft knows that! Yet even here, where we wear our colours and clash blades under the Senior-Convention’s eye, the daughters of professors sip tea in silence while we storm through lectures. They learn the same Hegel, the same Kant—but who hears them speak? Their thoughts die in diaries, not in disputations.",
+      "moderator": "When education does not lead to public voice, it becomes ornament rather than power. The mind trained but not unleashed is a lamp without a window—its light cannot guide the next generation into the forum."
+    },
+    "node_27b3a757a9c940b8b91a3724d3dd4c18": {
+      "cambridge": "I reason, therefore I am — and if my mother once weighed Aquinas at the breakfast table, I learned to parse syllogisms before I could tie my boots. Precision is not taught in lectures; it seeps through the cracks of daily speech, in the way she'd dissect a sermon or trim a faulty analogy like a dead branch. You don't learn logic from Euclid alone — you learn it from watching someone refuse to let a single vague word pass unchallenged.",
+      "heidelberg": "We argue in the streets, we debate over beer, and my mother once corrected a pastor's theology with her hands in the dough. Thinking isn't locked in lecture halls — it lives in our kitchens, our walks through the woods, the way she'd ask me, 'But why, Wilhelm? Why believe that?' before I'd even finished my sentence. I didn't learn to reason from books alone — I learned it by seeing her wrestle truth from habit, every single day.",
+      "moderator": "When intellectual rigor is woven into the fabric of domestic life, children absorb its patterns long before they encounter formal pedagogy. The mind's discipline begins not in institutions, but in the repeated, unscripted acts of reasoning witnessed in those who raise them."
+    },
+    "node_b0d0a4ad606644fea344ccce874628c6": {
+      "cambridge": "I tell you plainly, education is not a gift to be hoarded—it is a discipline to be transmitted. When a woman masters logic and scripture, she does not keep it locked in some drawing room; she shapes the very air her children breathe. We at Cambridge have long led just ahead of the age, not drowned in ritual nor lost in radicalism, and I see no clearer proof than this: the mind trained in reason becomes a habit, passed hand to hand from mother to child, until the whole nation thinks more clearly. You cannot reform society by proclamation—no, you reform it at the nursery table, with questions.",
+      "heidelberg": "We don't just learn from books here—we live ideas, loudly and without fear. When girls are taught alongside boys, even in separate rooms, they carry the same fire into their homes, and their children grow up asking why, not just obeying. I've seen it at the Museum, in winter dances and debates—women shape thought as much as professors do. You think duels prove honour? No—true strength is raising a child who can argue fairly, think freely, and respect reason above rage.",
+      "moderator": "When education takes root in women, it does not stop at the household—it spreads, quietly and irreversibly, through generations. Both Cambridge precision and Heidelberg spirit converge here: disciplined inquiry, once nurtured in the domestic sphere, becomes the foundation of broader intellectual and social transformation."
+    },
+    "node_7bce24329518402bb30f590dec7afe46": {
+      "cambridge": "I tell you plainly, moral training without rigorous intellectual discipline is mere sentimentality. We at Cambridge don’t just instil virtue—we teach men to dissect it, to trace it back to first principles like Arnold demanded. If women are to be moral guardians, let them first learn to reason like philosophers, not parrots. A curriculum of domestic management alone produces no independent judgment—only dutiful silence.",
+      "heidelberg": "We don’t lock knowledge in chapels or restrict it to men in gowns—education must surge through every class, like the Reformation once did! If women are to shape humanity, they must study alongside us, debate freely, and claim science and philosophy as their own. Anything less is still the old darkness in a new dress.",
+      "moderator": "The debate sharpens: one side demands reason forged in tradition, the other insists knowledge must break all chains. Both agree—education that does not cultivate judgment changes nothing."
+    },
+    "node_1960cf50ebd84367babbd286f8e325d8": {
+      "cambridge": "I'll have you know, we don't endure Euclid and Newton merely to suffer—they discipline the mind. You may sneer at roots and cosines, but they check the arrogance of those who think parsing Virgil makes them masters of all knowledge. It's not about talent; it's about steady application, even when the material feels like waste. We're not monasteries hoarding wisdom—we're training reason itself, one Tripos at a time.",
+      "heidelberg": "We don't just memorize Cicero—we live ideas! When the torches march at midnight and we shout 'Vivat!' for our professors, it's not drunkenness, it's fire in the blood. Yes, the Gymnasium drills Latin and logic, but we carry that into the streets, into politics, into the dream of a free Germany. Learning isn't locked in clerical cells—it's ours, fought for, lived, and passed hand to hand, even in the smoke of the Kneipe.",
+      "moderator": "Two visions of knowledge: one forged in discipline, the other in passion. Where Cambridge binds reason to rule, Heidelberg sets it ablaze in action. Yet both inherit a world where learning was once the cloister's secret—now wrested, not by birth, but by force of mind."
+    },
+    "node_0bac100683d5450eb2237b79376e274f": {
+      "cambridge": "I tell you plainly, moral influence without institutional sanction is mere sentimentality. You may laud the matron’s wisdom in guiding daughters through marriage rites, but unless the Church or Crown affirms her role, it remains domesticated and inert. We at Cambridge know that ethics gain force only through authoritative codification—Butler and Whewell prove that. A woman’s counsel in the home is respected, yes, but respected like a hymn at chapel: heard, felt, then forgotten when the real business begins.",
+      "heidelberg": "We don’t wait for bishops or kings to bless our mothers’ wisdom! When a woman leads a daughter through coming-of-age rites here, it’s not because some archbishop approved it—it’s because her word carries fire. Our folk schools teach tolerance from the first lesson, and girls learn alongside boys where they can. If the state won’t validate it, we do—through song, through custom, through the Burschenschaft’s oath: we live the ethics we inherit.",
+      "moderator": "The clash is clear: one side demands institutional imprimatur for moral authority, the other asserts it through lived tradition. Yet both concede that unendorsed female leadership, however revered, risks invisibility. The real question is whether validation must come from above—or can be seized from below."
+    }
+  }
+}

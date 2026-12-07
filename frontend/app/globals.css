@@ -130,3 +130,6 @@ body.bonsai-mobile-inspector-open {
     }
   }
 }
+[data-replay-paused="true"] .react-flow__edge.animated path {
+  animation-play-state: paused;
+}

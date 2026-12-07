@@ -1,0 +1,1778 @@
+{
+  "experiment": {
+    "experiment_id": "experiment_f56a27a5801b4993883f4a0988b7f302",
+    "tree_id": "tree_bb0a5bd141074d1faee2f221896d3fa4",
+    "seed_thesis": "Scientific explanations of human behavior remain incomplete when they ignore moral agency.",
+    "policy": "tension_first",
+    "node_budget": 15,
+    "status": "complete",
+    "generated_node_count": 15,
+    "active_selection": null,
+    "trace": [
+      {
+        "step_index": 1,
+        "selection": {
+          "tree_id": "tree_bb0a5bd141074d1faee2f221896d3fa4",
+          "policy": "tension_first",
+          "node_id": "node_3870e2c3e6d94f4492c3a8094e000108",
+          "frontier_size": 1,
+          "priority_score": null,
+          "components": null,
+          "ranked_candidates": [
+            {
+              "node_id": "node_3870e2c3e6d94f4492c3a8094e000108",
+              "depth": 0,
+              "priority_score": null,
+              "components": null
+            }
+          ],
+          "reason": "The root is the only branch available for initial growth."
+        },
+        "created_node_ids": [
+          "node_ae0ca94b3caa4a42abd4676c2dda1b07",
+          "node_e64993eef033469187c644524fcacf21",
+          "node_08d08de321464a4fb96911ce9c806a76"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 3,
+          "evaluated_node_count": 3,
+          "master_survivor_count": 2,
+          "cambridge_only_survivor_count": 0,
+          "heidelberg_only_survivor_count": 0,
+          "rejected_by_both_count": 1,
+          "maximum_master_depth": 1,
+          "generator_calls_made": 1,
+          "evaluator_calls_made": 6,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 7,
+          "cambridge_prune_rate": 0.333333,
+          "heidelberg_prune_rate": 0.333333,
+          "agent_disagreement_rate": 0,
+          "average_worldview_tension": 0.111455,
+          "maximum_worldview_tension": 0.144657,
+          "tension_per_llm_call": 0.047766,
+          "average_parent_child_divergence": 0.881826,
+          "minimum_parent_child_divergence": 0.833333
+        }
+      },
+      {
+        "step_index": 2,
+        "selection": {
+          "tree_id": "tree_bb0a5bd141074d1faee2f221896d3fa4",
+          "policy": "tension_first",
+          "node_id": "node_ae0ca94b3caa4a42abd4676c2dda1b07",
+          "frontier_size": 2,
+          "priority_score": 0.354864,
+          "components": {
+            "alignment_gap": 0.144657,
+            "shared_alignment": 0.593976,
+            "novelty": 0.872278,
+            "corpus_resonance": 0.333333
+          },
+          "ranked_candidates": [
+            {
+              "node_id": "node_ae0ca94b3caa4a42abd4676c2dda1b07",
+              "depth": 1,
+              "priority_score": 0.354864,
+              "components": {
+                "alignment_gap": 0.144657,
+                "shared_alignment": 0.593976,
+                "novelty": 0.872278,
+                "corpus_resonance": 0.333333
+              }
+            },
+            {
+              "node_id": "node_08d08de321464a4fb96911ce9c806a76",
+              "depth": 1,
+              "priority_score": 0.328483,
+              "components": {
+                "alignment_gap": 0.144657,
+                "shared_alignment": 0.593976,
+                "novelty": 0.891757,
+                "corpus_resonance": 0.125
+              }
+            }
+          ],
+          "reason": "Selected the branch with the highest weighted alignment gap, branch novelty, and corpus resonance priority."
+        },
+        "created_node_ids": [
+          "node_0b2872ed700d473fbd5571addb67cfc5",
+          "node_560540892bc644f699f58325e6b057b5",
+          "node_6241e074d72a4696a990815bdd5d095c"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 6,
+          "evaluated_node_count": 6,
+          "master_survivor_count": 3,
+          "cambridge_only_survivor_count": 0,
+          "heidelberg_only_survivor_count": 0,
+          "rejected_by_both_count": 3,
+          "maximum_master_depth": 2,
+          "generator_calls_made": 2,
+          "evaluator_calls_made": 12,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 14,
+          "cambridge_prune_rate": 0.5,
+          "heidelberg_prune_rate": 0.5,
+          "agent_disagreement_rate": 0,
+          "average_worldview_tension": 0.125671,
+          "maximum_worldview_tension": 0.193583,
+          "tension_per_llm_call": 0.053859,
+          "average_parent_child_divergence": 0.882228,
+          "minimum_parent_child_divergence": 0.833333
+        }
+      },
+      {
+        "step_index": 3,
+        "selection": {
+          "tree_id": "tree_bb0a5bd141074d1faee2f221896d3fa4",
+          "policy": "tension_first",
+          "node_id": "node_08d08de321464a4fb96911ce9c806a76",
+          "frontier_size": 2,
+          "priority_score": 0.328483,
+          "components": {
+            "alignment_gap": 0.144657,
+            "shared_alignment": 0.593976,
+            "novelty": 0.891757,
+            "corpus_resonance": 0.125
+          },
+          "ranked_candidates": [
+            {
+              "node_id": "node_08d08de321464a4fb96911ce9c806a76",
+              "depth": 1,
+              "priority_score": 0.328483,
+              "components": {
+                "alignment_gap": 0.144657,
+                "shared_alignment": 0.593976,
+                "novelty": 0.891757,
+                "corpus_resonance": 0.125
+              }
+            },
+            {
+              "node_id": "node_0b2872ed700d473fbd5571addb67cfc5",
+              "depth": 2,
+              "priority_score": 0.319431,
+              "components": {
+                "alignment_gap": 0.144657,
+                "shared_alignment": 0.593976,
+                "novelty": 0.88769,
+                "corpus_resonance": 0.071429
+              }
+            }
+          ],
+          "reason": "Selected the branch with the highest weighted alignment gap, branch novelty, and corpus resonance priority."
+        },
+        "created_node_ids": [
+          "node_76eb4f8aa3f4471d8fb18699a3c9544d",
+          "node_6b7affb939ea4a9d9320d4b13e9c3401",
+          "node_35bc169d750d422c9a5e26614e8524ac"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 9,
+          "evaluated_node_count": 9,
+          "master_survivor_count": 4,
+          "cambridge_only_survivor_count": 0,
+          "heidelberg_only_survivor_count": 0,
+          "rejected_by_both_count": 5,
+          "maximum_master_depth": 2,
+          "generator_calls_made": 3,
+          "evaluator_calls_made": 18,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 21,
+          "cambridge_prune_rate": 0.555556,
+          "heidelberg_prune_rate": 0.555556,
+          "agent_disagreement_rate": 0,
+          "average_worldview_tension": 0.15531,
+          "maximum_worldview_tension": 0.264349,
+          "tension_per_llm_call": 0.066561,
+          "average_parent_child_divergence": 0.874924,
+          "minimum_parent_child_divergence": 0.833333
+        }
+      },
+      {
+        "step_index": 4,
+        "selection": {
+          "tree_id": "tree_bb0a5bd141074d1faee2f221896d3fa4",
+          "policy": "tension_first",
+          "node_id": "node_76eb4f8aa3f4471d8fb18699a3c9544d",
+          "frontier_size": 2,
+          "priority_score": 0.384286,
+          "components": {
+            "alignment_gap": 0.264349,
+            "shared_alignment": 0.593976,
+            "novelty": 0.902707,
+            "corpus_resonance": 0
+          },
+          "ranked_candidates": [
+            {
+              "node_id": "node_76eb4f8aa3f4471d8fb18699a3c9544d",
+              "depth": 2,
+              "priority_score": 0.384286,
+              "components": {
+                "alignment_gap": 0.264349,
+                "shared_alignment": 0.593976,
+                "novelty": 0.902707,
+                "corpus_resonance": 0
+              }
+            },
+            {
+              "node_id": "node_0b2872ed700d473fbd5571addb67cfc5",
+              "depth": 2,
+              "priority_score": 0.319431,
+              "components": {
+                "alignment_gap": 0.144657,
+                "shared_alignment": 0.593976,
+                "novelty": 0.88769,
+                "corpus_resonance": 0.071429
+              }
+            }
+          ],
+          "reason": "Selected the branch with the highest weighted alignment gap, branch novelty, and corpus resonance priority."
+        },
+        "created_node_ids": [
+          "node_d01c16ae12a64ef8b4569758856837cf",
+          "node_9b1dd44a7bf5467892b2e928c8f7f97c",
+          "node_4133e0bbd51b42329c6dcf9f64289621"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 12,
+          "evaluated_node_count": 12,
+          "master_survivor_count": 5,
+          "cambridge_only_survivor_count": 1,
+          "heidelberg_only_survivor_count": 0,
+          "rejected_by_both_count": 6,
+          "maximum_master_depth": 3,
+          "generator_calls_made": 4,
+          "evaluator_calls_made": 24,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 28,
+          "cambridge_prune_rate": 0.5,
+          "heidelberg_prune_rate": 0.583333,
+          "agent_disagreement_rate": 0.083333,
+          "average_worldview_tension": 0.162077,
+          "maximum_worldview_tension": 0.264349,
+          "tension_per_llm_call": 0.069462,
+          "average_parent_child_divergence": 0.883215,
+          "minimum_parent_child_divergence": 0.833333
+        }
+      },
+      {
+        "step_index": 5,
+        "selection": {
+          "tree_id": "tree_bb0a5bd141074d1faee2f221896d3fa4",
+          "policy": "tension_first",
+          "node_id": "node_d01c16ae12a64ef8b4569758856837cf",
+          "frontier_size": 2,
+          "priority_score": 0.337787,
+          "components": {
+            "alignment_gap": 0.167723,
+            "shared_alignment": 0.690601,
+            "novelty": 0.911114,
+            "corpus_resonance": 0.0625
+          },
+          "ranked_candidates": [
+            {
+              "node_id": "node_d01c16ae12a64ef8b4569758856837cf",
+              "depth": 3,
+              "priority_score": 0.337787,
+              "components": {
+                "alignment_gap": 0.167723,
+                "shared_alignment": 0.690601,
+                "novelty": 0.911114,
+                "corpus_resonance": 0.0625
+              }
+            },
+            {
+              "node_id": "node_0b2872ed700d473fbd5571addb67cfc5",
+              "depth": 2,
+              "priority_score": 0.319431,
+              "components": {
+                "alignment_gap": 0.144657,
+                "shared_alignment": 0.593976,
+                "novelty": 0.88769,
+                "corpus_resonance": 0.071429
+              }
+            }
+          ],
+          "reason": "Selected the branch with the highest weighted alignment gap, branch novelty, and corpus resonance priority."
+        },
+        "created_node_ids": [
+          "node_eff7cb8727b94668ab134fc1f7390f6e",
+          "node_7e0b1059ad8a404db472d911d37e91c5",
+          "node_74b853654b18415ca92d2bc5e86fa9f8"
+        ],
+        "tree_metrics": {
+          "generated_node_count": 15,
+          "evaluated_node_count": 15,
+          "master_survivor_count": 7,
+          "cambridge_only_survivor_count": 1,
+          "heidelberg_only_survivor_count": 0,
+          "rejected_by_both_count": 7,
+          "maximum_master_depth": 4,
+          "generator_calls_made": 5,
+          "evaluator_calls_made": 30,
+          "evaluator_calls_skipped": 0,
+          "total_llm_calls": 35,
+          "cambridge_prune_rate": 0.466667,
+          "heidelberg_prune_rate": 0.533333,
+          "agent_disagreement_rate": 0.066667,
+          "average_worldview_tension": 0.143587,
+          "maximum_worldview_tension": 0.264349,
+          "tension_per_llm_call": 0.061537,
+          "average_parent_child_divergence": 0.886082,
+          "minimum_parent_child_divergence": 0.833333
+        }
+      }
+    ],
+    "next_choice": {
+      "tree_id": "tree_bb0a5bd141074d1faee2f221896d3fa4",
+      "policy": "tension_first",
+      "node_id": "node_0b2872ed700d473fbd5571addb67cfc5",
+      "frontier_size": 3,
+      "priority_score": 0.319431,
+      "components": {
+        "alignment_gap": 0.144657,
+        "shared_alignment": 0.593976,
+        "novelty": 0.88769,
+        "corpus_resonance": 0.071429
+      },
+      "ranked_candidates": [
+        {
+          "node_id": "node_0b2872ed700d473fbd5571addb67cfc5",
+          "depth": 2,
+          "priority_score": 0.319431,
+          "components": {
+            "alignment_gap": 0.144657,
+            "shared_alignment": 0.593976,
+            "novelty": 0.88769,
+            "corpus_resonance": 0.071429
+          }
+        },
+        {
+          "node_id": "node_74b853654b18415ca92d2bc5e86fa9f8",
+          "depth": 4,
+          "priority_score": 0.311058,
+          "components": {
+            "alignment_gap": 0.1025,
+            "shared_alignment": 0.636133,
+            "novelty": 0.912517,
+            "corpus_resonance": 0.142857
+          }
+        },
+        {
+          "node_id": "node_eff7cb8727b94668ab134fc1f7390f6e",
+          "depth": 4,
+          "priority_score": 0.306796,
+          "components": {
+            "alignment_gap": 0.1025,
+            "shared_alignment": 0.636133,
+            "novelty": 0.852613,
+            "corpus_resonance": 0.214286
+          }
+        }
+      ],
+      "reason": "Selected the branch with the highest weighted alignment gap, branch novelty, and corpus resonance priority."
+    },
+    "final_analysis": {
+      "tree_id": "tree_bb0a5bd141074d1faee2f221896d3fa4",
+      "node_metrics": [
+        {
+          "node_id": "node_3870e2c3e6d94f4492c3a8094e000108",
+          "cambridge_alignment": null,
+          "heidelberg_alignment": null,
+          "alignment_gap": null,
+          "parent_divergence": 1,
+          "sibling_divergence": 1,
+          "novelty": 1,
+          "corpus_resonance": null,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_ae0ca94b3caa4a42abd4676c2dda1b07",
+          "cambridge_alignment": 0.5939758016437641,
+          "heidelberg_alignment": 0.7386328243933231,
+          "alignment_gap": 0.144657,
+          "parent_divergence": 0.833333,
+          "sibling_divergence": 0.913043,
+          "novelty": 0.872278,
+          "corpus_resonance": 0.333333,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_e64993eef033469187c644524fcacf21",
+          "cambridge_alignment": 0.49612420700860366,
+          "heidelberg_alignment": 0.45107420268241977,
+          "alignment_gap": 0.04505,
+          "parent_divergence": 0.941176,
+          "sibling_divergence": 0.914894,
+          "novelty": 0.927942,
+          "corpus_resonance": 0.214286,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_08d08de321464a4fb96911ce9c806a76",
+          "cambridge_alignment": 0.5939758016437641,
+          "heidelberg_alignment": 0.7386328243933231,
+          "alignment_gap": 0.144657,
+          "parent_divergence": 0.870968,
+          "sibling_divergence": 0.913043,
+          "novelty": 0.891757,
+          "corpus_resonance": 0.125,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_0b2872ed700d473fbd5571addb67cfc5",
+          "cambridge_alignment": 0.5939758016437641,
+          "heidelberg_alignment": 0.7386328243933231,
+          "alignment_gap": 0.144657,
+          "parent_divergence": 0.878049,
+          "sibling_divergence": 0.897436,
+          "novelty": 0.88769,
+          "corpus_resonance": 0.071429,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_560540892bc644f699f58325e6b057b5",
+          "cambridge_alignment": 0.40602419835623593,
+          "heidelberg_alignment": 0.32460285129859123,
+          "alignment_gap": 0.081421,
+          "parent_divergence": 0.888889,
+          "sibling_divergence": 0.955556,
+          "novelty": 0.92162,
+          "corpus_resonance": 0.071429,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_6241e074d72a4696a990815bdd5d095c",
+          "cambridge_alignment": 0.45494999567381617,
+          "heidelberg_alignment": 0.26136717560667694,
+          "alignment_gap": 0.193583,
+          "parent_divergence": 0.880952,
+          "sibling_divergence": 0.897436,
+          "novelty": 0.889156,
+          "corpus_resonance": 0.5,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_76eb4f8aa3f4471d8fb18699a3c9544d",
+          "cambridge_alignment": 0.5939758016437641,
+          "heidelberg_alignment": 0.8583246322369953,
+          "alignment_gap": 0.264349,
+          "parent_divergence": 0.880952,
+          "sibling_divergence": 0.925,
+          "novelty": 0.902707,
+          "corpus_resonance": 0,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_6b7affb939ea4a9d9320d4b13e9c3401",
+          "cambridge_alignment": 0.5038757929913964,
+          "heidelberg_alignment": 0.7386328243933231,
+          "alignment_gap": 0.234757,
+          "parent_divergence": 0.85,
+          "sibling_divergence": 0.925,
+          "novelty": 0.886707,
+          "corpus_resonance": 0,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_35bc169d750d422c9a5e26614e8524ac",
+          "cambridge_alignment": 0.40602419835623593,
+          "heidelberg_alignment": 0.26136717560667694,
+          "alignment_gap": 0.144657,
+          "parent_divergence": 0.85,
+          "sibling_divergence": 0.95,
+          "novelty": 0.89861,
+          "corpus_resonance": 0.25,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_d01c16ae12a64ef8b4569758856837cf",
+          "cambridge_alignment": 0.6906011650805849,
+          "heidelberg_alignment": 0.8583246322369953,
+          "alignment_gap": 0.167723,
+          "parent_divergence": 0.897436,
+          "sibling_divergence": 0.925,
+          "novelty": 0.911114,
+          "corpus_resonance": 0.0625,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_9b1dd44a7bf5467892b2e928c8f7f97c",
+          "cambridge_alignment": 0.45494999567381617,
+          "heidelberg_alignment": 0.6407812297581625,
+          "alignment_gap": 0.185831,
+          "parent_divergence": 0.926829,
+          "sibling_divergence": 0.9,
+          "novelty": 0.913316,
+          "corpus_resonance": 0.166667,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_4133e0bbd51b42329c6dcf9f64289621",
+          "cambridge_alignment": 0.5450500043261839,
+          "heidelberg_alignment": 0.7386328243933231,
+          "alignment_gap": 0.193583,
+          "parent_divergence": 0.9,
+          "sibling_divergence": 0.9,
+          "novelty": 0.9,
+          "corpus_resonance": 0.111111,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_eff7cb8727b94668ab134fc1f7390f6e",
+          "cambridge_alignment": 0.6361329187717069,
+          "heidelberg_alignment": 0.7386328243933231,
+          "alignment_gap": 0.1025,
+          "parent_divergence": 0.833333,
+          "sibling_divergence": 0.87234,
+          "novelty": 0.852613,
+          "corpus_resonance": 0.214286,
+          "master_survivor": true
+        },
+        {
+          "node_id": "node_7e0b1059ad8a404db472d911d37e91c5",
+          "cambridge_alignment": 0.45494999567381617,
+          "heidelberg_alignment": 0.45107420268241977,
+          "alignment_gap": 0.003876,
+          "parent_divergence": 0.904762,
+          "sibling_divergence": 0.93617,
+          "novelty": 0.920332,
+          "corpus_resonance": 0,
+          "master_survivor": false
+        },
+        {
+          "node_id": "node_74b853654b18415ca92d2bc5e86fa9f8",
+          "cambridge_alignment": 0.6361329187717069,
+          "heidelberg_alignment": 0.7386328243933231,
+          "alignment_gap": 0.1025,
+          "parent_divergence": 0.954545,
+          "sibling_divergence": 0.87234,
+          "novelty": 0.912517,
+          "corpus_resonance": 0.142857,
+          "master_survivor": true
+        }
+      ],
+      "tree_metrics": {
+        "generated_node_count": 15,
+        "evaluated_node_count": 15,
+        "master_survivor_count": 7,
+        "cambridge_only_survivor_count": 1,
+        "heidelberg_only_survivor_count": 0,
+        "rejected_by_both_count": 7,
+        "maximum_master_depth": 4,
+        "generator_calls_made": 5,
+        "evaluator_calls_made": 30,
+        "evaluator_calls_skipped": 0,
+        "total_llm_calls": 35,
+        "cambridge_prune_rate": 0.466667,
+        "heidelberg_prune_rate": 0.533333,
+        "agent_disagreement_rate": 0.066667,
+        "average_worldview_tension": 0.143587,
+        "maximum_worldview_tension": 0.264349,
+        "tension_per_llm_call": 0.061537,
+        "average_parent_child_divergence": 0.886082,
+        "minimum_parent_child_divergence": 0.833333
+      }
+    },
+    "stop_reason": "budget_exhausted",
+    "error": null
+  },
+  "tree": {
+    "tree_id": "tree_bb0a5bd141074d1faee2f221896d3fa4",
+    "root_node_id": "node_3870e2c3e6d94f4492c3a8094e000108",
+    "nodes": [
+      {
+        "node_id": "node_3870e2c3e6d94f4492c3a8094e000108",
+        "parent_id": null,
+        "thesis": "Scientific explanations of human behavior remain incomplete when they ignore moral agency.",
+        "debate_position": null,
+        "new_contribution": null,
+        "bm25_keywords": [],
+        "depth": 0,
+        "children_ids": [
+          "node_ae0ca94b3caa4a42abd4676c2dda1b07",
+          "node_e64993eef033469187c644524fcacf21",
+          "node_08d08de321464a4fb96911ce9c806a76"
+        ],
+        "evaluations": {
+          "cambridge": null,
+          "heidelberg": null
+        }
+      },
+      {
+        "node_id": "node_ae0ca94b3caa4a42abd4676c2dda1b07",
+        "parent_id": "node_3870e2c3e6d94f4492c3a8094e000108",
+        "thesis": "Scientific models often assume predictability, but moral agency introduces the capacity to choose against instinct or conditioning. This ability to resist deterministic forces means explanations lacking moral consideration miss a key source of human unpredictability and responsibility.",
+        "debate_position": "supports",
+        "new_contribution": "Moral agency allows individuals to resist deterministic pressures, which science alone cannot predict.",
+        "bm25_keywords": [
+          "moral philosophy",
+          "free will",
+          "determinism",
+          "conscience",
+          "responsibility"
+        ],
+        "depth": 1,
+        "children_ids": [
+          "node_0b2872ed700d473fbd5571addb67cfc5",
+          "node_560540892bc644f699f58325e6b057b5",
+          "node_6241e074d72a4696a990815bdd5d095c"
+        ],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "moral agency introduces the capacity to choose against instinct or conditioning",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.5939758016437641,
+            "principle_coverage": 0.18795160328752814,
+            "corpus_resonance": 0.333333,
+            "reason": "The claim affirms moral agency as a rational, responsible capacity that resists deterministic reduction, aligning with my value of disciplined inquiry into non-material sources of human action."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "moral agency introduces the capacity to choose against instinct or conditioning",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 0,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7386328243933231,
+            "principle_coverage": 0.4772656487866461,
+            "corpus_resonance": 0.333333,
+            "reason": "Recognizing choice beyond instinct affirms human judgment and freedom as central to understanding action."
+          }
+        }
+      },
+      {
+        "node_id": "node_e64993eef033469187c644524fcacf21",
+        "parent_id": "node_3870e2c3e6d94f4492c3a8094e000108",
+        "thesis": "What appears as moral agency might instead be the product of deep-seated customs, survival needs, or inherited dispositions. If actions arise from such hidden pressures, then treating them as free moral choices risks ignoring the real causes science can uncover.",
+        "debate_position": "challenges",
+        "new_contribution": "Behavior shaped by unseen social and biological forces may reflect necessity, not moral choice.",
+        "bm25_keywords": [
+          "social norms",
+          "biological determinism",
+          "custom",
+          "necessity",
+          "habit"
+        ],
+        "depth": 1,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "treating them as free moral choices risks ignoring the real causes science can uncover",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": -1,
+                "P06": 1,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.49612420700860366,
+            "principle_coverage": 0.18795160328752814,
+            "corpus_resonance": 0.285714,
+            "reason": "The claim rejects moral agency as a valid basis for judgment in favor of scientific determinism, conflicting with my value of reasoned inquiry into responsible choice."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "treating them as free moral choices risks ignoring the real causes science can uncover",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 0,
+                "P10": 0,
+                "P11": 0,
+                "P12": 0,
+                "P05": -1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.45107420268241977,
+            "principle_coverage": 0.09785159463516042,
+            "corpus_resonance": 0.142857,
+            "reason": "Reducing moral agency to hidden pressures denies the role of human judgment and meaning in favor of deterministic explanation."
+          }
+        }
+      },
+      {
+        "node_id": "node_08d08de321464a4fb96911ce9c806a76",
+        "parent_id": "node_3870e2c3e6d94f4492c3a8094e000108",
+        "thesis": "In everyday life, people act on habit or role, where scientific models apply well. But in moments of crisis or conflict, individuals confront real choices that demand moral judgment—only then does excluding moral agency make scientific accounts incomplete.",
+        "debate_position": "qualifies",
+        "new_contribution": "Moral agency matters most in moments of crisis, not routine behavior.",
+        "bm25_keywords": [
+          "crisis decision",
+          "moral choice",
+          "habit",
+          "role behavior",
+          "judgment"
+        ],
+        "depth": 1,
+        "children_ids": [
+          "node_76eb4f8aa3f4471d8fb18699a3c9544d",
+          "node_6b7affb939ea4a9d9320d4b13e9c3401",
+          "node_35bc169d750d422c9a5e26614e8524ac"
+        ],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "only then does excluding moral agency make scientific accounts incomplete",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.5939758016437641,
+            "principle_coverage": 0.18795160328752814,
+            "corpus_resonance": 0.125,
+            "reason": "Excluding moral agency in moments of real choice undermines scientific completeness, which aligns with holding explanations accountable to reason and evidence."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "individuals confront real choices that demand moral judgment",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 0,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7386328243933231,
+            "principle_coverage": 0.4772656487866461,
+            "corpus_resonance": 0.125,
+            "reason": "Moral judgment in real choices affirms human agency over deterministic models."
+          }
+        }
+      },
+      {
+        "node_id": "node_0b2872ed700d473fbd5571addb67cfc5",
+        "parent_id": "node_ae0ca94b3caa4a42abd4676c2dda1b07",
+        "thesis": "History shows individuals refusing conformity even under strong social or institutional pressure, suggesting an inner capacity to resist that scientific models may overlook when reducing action to conditioning.",
+        "debate_position": "supports",
+        "new_contribution": "Moral agency allows resistance to social pressures, making defiance a meaningful human possibility beyond behavioral prediction.",
+        "bm25_keywords": [
+          "conscience",
+          "dissent",
+          "moral choice",
+          "resistance",
+          "individual judgment"
+        ],
+        "depth": 2,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "suggesting an inner capacity to resist that scientific models may overlook when reducing action to conditioning.",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.5939758016437641,
+            "principle_coverage": 0.18795160328752814,
+            "corpus_resonance": 0.142857,
+            "reason": "The claim challenges deterministic models by affirming moral agency as a legitimate source of human behavior, which aligns with my commitment to reasoned inquiry that respects freedom and responsibility."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "suggesting an inner capacity to resist that scientific models may overlook",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 0,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7386328243933231,
+            "principle_coverage": 0.4772656487866461,
+            "corpus_resonance": 0,
+            "reason": "The claim affirms moral agency as a real, overlooked capacity for resistance against deterministic forces, which aligns with my value of independent judgment."
+          }
+        }
+      },
+      {
+        "node_id": "node_560540892bc644f699f58325e6b057b5",
+        "parent_id": "node_ae0ca94b3caa4a42abd4676c2dda1b07",
+        "thesis": "Apparent acts of moral agency often align closely with inherited beliefs or cultural norms, suggesting that choices arise from deep-seated influences rather than autonomous will, challenging the idea of true independence from deterministic explanation.",
+        "debate_position": "challenges",
+        "new_contribution": "What appears as moral choice may reflect unseen social forces shaping values, not a break from determinism but its refinement.",
+        "bm25_keywords": [
+          "custom",
+          "tradition",
+          "moral habit",
+          "social order",
+          "norms"
+        ],
+        "depth": 2,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "choices arise from deep-seated influences rather than autonomous will",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": -1,
+                "P06": -1,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.40602419835623593,
+            "principle_coverage": 0.18795160328752814,
+            "corpus_resonance": 0.142857,
+            "reason": "The claim denies moral agency by reducing choice to inherited and cultural forces, conflicting with my commitment to reasoned self-governance."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "choices arise from deep-seated influences rather than autonomous will",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": -1,
+                "P10": 0,
+                "P11": 0,
+                "P12": 0,
+                "P05": -1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.32460285129859123,
+            "principle_coverage": 0.35079429740281753,
+            "corpus_resonance": 0,
+            "reason": "This claim denies independent judgment by reducing choice to inherited and cultural forces, conflicting with my commitment to cultivated moral agency."
+          }
+        }
+      },
+      {
+        "node_id": "node_6241e074d72a4696a990815bdd5d095c",
+        "parent_id": "node_ae0ca94b3caa4a42abd4676c2dda1b07",
+        "thesis": "While moral agency might explain exceptional decisions under moral strain, routine actions are better predicted by environment and practice, meaning scientific models omitting agency may still hold for ordinary conduct.",
+        "debate_position": "qualifies",
+        "new_contribution": "Moral agency may matter most in rare crises; in daily life, habit and environment shape most behavior.",
+        "bm25_keywords": [
+          "habit",
+          "daily life",
+          "moral crisis",
+          "practice",
+          "custom"
+        ],
+        "depth": 2,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "scientific models omitting agency may still hold for ordinary conduct",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": -1,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.45494999567381617,
+            "principle_coverage": 0.0901000086523677,
+            "corpus_resonance": 0.428571,
+            "reason": "The claim accepts models that exclude moral agency, undermining accountability by treating people as predictable through environment alone."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "routine actions are better predicted by environment and practice, meaning scientific models omitting agency may still hold for ordinary conduct",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": -1,
+                "P10": 0,
+                "P11": -1,
+                "P12": 0,
+                "P05": -1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.26136717560667694,
+            "principle_coverage": 0.4772656487866461,
+            "corpus_resonance": 0.571429,
+            "reason": "Reducing ordinary conduct to environmental prediction denies the core role of moral judgment in everyday choices."
+          }
+        }
+      },
+      {
+        "node_id": "node_76eb4f8aa3f4471d8fb18699a3c9544d",
+        "parent_id": "node_08d08de321464a4fb96911ce9c806a76",
+        "thesis": "When roles like citizen and family member pull in opposite directions, people must weigh competing duties. Scientific models that treat behavior as role-driven fail to capture the deliberation this choice requires.",
+        "debate_position": "supports",
+        "new_contribution": "Moral agency becomes visible when social roles conflict, forcing individuals to choose which duty to uphold.",
+        "bm25_keywords": [
+          "moral duty",
+          "social roles",
+          "conflict",
+          "judgment"
+        ],
+        "depth": 2,
+        "children_ids": [
+          "node_d01c16ae12a64ef8b4569758856837cf",
+          "node_9b1dd44a7bf5467892b2e928c8f7f97c",
+          "node_4133e0bbd51b42329c6dcf9f64289621"
+        ],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "Scientific models that treat behavior as role-driven fail to capture the deliberation this choice requires.",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.5939758016437641,
+            "principle_coverage": 0.18795160328752814,
+            "corpus_resonance": 0,
+            "reason": "Models ignoring moral deliberation in conflicting duties fail to account for reasoned judgment in real choices."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "Scientific models that treat behavior as role-driven fail to capture the deliberation this choice requires.",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8583246322369953,
+            "principle_coverage": 0.7166492644739907,
+            "corpus_resonance": 0,
+            "reason": "Reducing judgment to role-based behavior denies the moral agency essential to independent inquiry."
+          }
+        }
+      },
+      {
+        "node_id": "node_6b7affb939ea4a9d9320d4b13e9c3401",
+        "parent_id": "node_08d08de321464a4fb96911ce9c806a76",
+        "thesis": "Even in crisis, people often act first and rationalize later. The sense of moral agency might be a retrospective story, not the true cause—suggesting scientific models need not include agency to be complete.",
+        "debate_position": "challenges",
+        "new_contribution": "What seems like moral choice may be the mind justifying actions shaped by unseen habits and pressures.",
+        "bm25_keywords": [
+          "habit",
+          "rationalization",
+          "involuntary action",
+          "inner conflict"
+        ],
+        "depth": 2,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "suggesting scientific models need not include agency to be complete",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": -1,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.5038757929913964,
+            "principle_coverage": 0.18795160328752814,
+            "corpus_resonance": 0,
+            "reason": "Excluding moral agency from scientific accounts undermines reasoned inquiry into human judgment, which I value as essential."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "The sense of moral agency might be a retrospective story, not the true cause",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 0,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7386328243933231,
+            "principle_coverage": 0.4772656487866461,
+            "corpus_resonance": 0,
+            "reason": "Denying moral agency as a real cause undermines the value of independent judgment and human purpose in decision-making."
+          }
+        }
+      },
+      {
+        "node_id": "node_35bc169d750d422c9a5e26614e8524ac",
+        "parent_id": "node_08d08de321464a4fb96911ce9c806a76",
+        "thesis": "A person may reflect deeply on right and wrong, but if structural constraints allow no real option, the judgment remains abstract. Scientific accounts may omit agency without loss where choice is illusory.",
+        "debate_position": "qualifies",
+        "new_contribution": "Moral agency matters only when alternatives are genuinely accessible, not just imagined.",
+        "bm25_keywords": [
+          "freedom",
+          "constraint",
+          "choice",
+          "agency"
+        ],
+        "depth": 2,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "if structural constraints allow no real option, the judgment remains abstract",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": -1,
+                "P06": -1,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.40602419835623593,
+            "principle_coverage": 0.18795160328752814,
+            "corpus_resonance": 0.5,
+            "reason": "Denying moral agency under structural constraints replaces reasoned judgment with deterministic forces beyond examination."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "if structural constraints allow no real option, the judgment remains abstract",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": -1,
+                "P10": 0,
+                "P11": -1,
+                "P12": 0,
+                "P05": -1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.26136717560667694,
+            "principle_coverage": 0.4772656487866461,
+            "corpus_resonance": 0,
+            "reason": "When people face no real choice, reducing judgment to abstraction denies the core value of moral agency even under constraint."
+          }
+        }
+      },
+      {
+        "node_id": "node_d01c16ae12a64ef8b4569758856837cf",
+        "parent_id": "node_76eb4f8aa3f4471d8fb18699a3c9544d",
+        "thesis": "When someone must choose between loyalty to kin and duty to community, the struggle is not predictable from roles alone. Scientific accounts that treat roles as fixed scripts miss the moral weight of deciding which obligation takes precedence.",
+        "debate_position": "supports",
+        "new_contribution": "Models reducing behavior to role compliance overlook inner conflict in choosing between duties.",
+        "bm25_keywords": [
+          "moral deliberation",
+          "kin loyalty",
+          "civic duty",
+          "role conflict",
+          "conscience"
+        ],
+        "depth": 3,
+        "children_ids": [
+          "node_eff7cb8727b94668ab134fc1f7390f6e",
+          "node_7e0b1059ad8a404db472d911d37e91c5",
+          "node_74b853654b18415ca92d2bc5e86fa9f8"
+        ],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "Scientific accounts that treat roles as fixed scripts miss the moral weight of deciding which obligation takes precedence.",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 1,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6906011650805849,
+            "principle_coverage": 0.3812023301611697,
+            "corpus_resonance": 0.125,
+            "reason": "Reducing moral choices to fixed roles ignores the intellectual and ethical deliberation that gives them meaning."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "Scientific accounts that treat roles as fixed scripts miss the moral weight of deciding which obligation takes precedence.",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 1,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 1
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.8583246322369953,
+            "principle_coverage": 0.7166492644739907,
+            "corpus_resonance": 0,
+            "reason": "Reducing people to fixed roles denies the moral agency I value in weighing duties."
+          }
+        }
+      },
+      {
+        "node_id": "node_9b1dd44a7bf5467892b2e928c8f7f97c",
+        "parent_id": "node_76eb4f8aa3f4471d8fb18699a3c9544d",
+        "thesis": "What appears as personal moral weighing might instead be the product of competing social pressures shaped by hierarchy and tradition. In such cases, behavior follows structured expectations rather than autonomous judgment, making the conflict social, not moral.",
+        "debate_position": "challenges",
+        "new_contribution": "Role conflict may reflect social structure more than individual moral choice.",
+        "bm25_keywords": [
+          "social hierarchy",
+          "custom",
+          "obedience",
+          "tradition",
+          "duty"
+        ],
+        "depth": 3,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "What appears as personal moral weighing might instead be the product of competing social pressures shaped by hierarchy and tradition.",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": -1,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.45494999567381617,
+            "principle_coverage": 0.0901000086523677,
+            "corpus_resonance": 0.166667,
+            "reason": "This claim dismisses moral deliberation as illusory, replacing it with deterministic social forces, which conflicts with my commitment to reasoned inquiry and accountable judgment."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "behavior follows structured expectations rather than autonomous judgment",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 0,
+                "P11": 1,
+                "P12": 0,
+                "P05": -1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6407812297581625,
+            "principle_coverage": 0.47726564878664607,
+            "corpus_resonance": 0.166667,
+            "reason": "Reducing moral choice to social pressure denies the value of independent judgment in weighing duties."
+          }
+        }
+      },
+      {
+        "node_id": "node_4133e0bbd51b42329c6dcf9f64289621",
+        "parent_id": "node_76eb4f8aa3f4471d8fb18699a3c9544d",
+        "thesis": "In societies where kinship and civic roles have established priority, people follow norms without inner conflict. Only when norms are ambiguous or clash does moral agency become visible as a necessary act of weighing duties.",
+        "debate_position": "qualifies",
+        "new_contribution": "Moral agency matters most when roles lack clear precedence in shared norms.",
+        "bm25_keywords": [
+          "normative order",
+          "moral agency",
+          "role ambiguity",
+          "customary law",
+          "social cohesion"
+        ],
+        "depth": 3,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "undecided",
+            "candidate_basis": "",
+            "grounding_corrected": false,
+            "alignment_score": 0,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": 1,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.5450500043261839,
+            "principle_coverage": 0.0901000086523677,
+            "corpus_resonance": 0.222222,
+            "reason": "The claim describes when moral agency becomes visible but does not take a stand on whether this weighing of duties should be supported or how it relates to evidence and reason."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "Only when norms are ambiguous or clash does moral agency become visible as a necessary act of weighing duties.",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 0,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7386328243933231,
+            "principle_coverage": 0.4772656487866461,
+            "corpus_resonance": 0,
+            "reason": "Moral agency must be present even under clear norms, as judgment and freedom define human purpose."
+          }
+        }
+      },
+      {
+        "node_id": "node_eff7cb8727b94668ab134fc1f7390f6e",
+        "parent_id": "node_d01c16ae12a64ef8b4569758856837cf",
+        "thesis": "A person who rethinks what loyalty or duty truly requires in a moment of conflict demonstrates moral agency. Scientific models that assume social roles are mechanically followed miss this active deliberation, reducing choice to role assignment without accounting for inner judgment.",
+        "debate_position": "supports",
+        "new_contribution": "Moral agency appears when individuals reinterpret inherited roles under conflicting duties, not just follow them.",
+        "bm25_keywords": [
+          "moral agency",
+          "social roles",
+          "duty",
+          "loyalty",
+          "deliberation"
+        ],
+        "depth": 4,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "Scientific models that assume social roles are mechanically followed miss this active deliberation, reducing choice to role assignment without accounting for inner judgment.",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6361329187717069,
+            "principle_coverage": 0.2722658375434138,
+            "corpus_resonance": 0.142857,
+            "reason": "Models that ignore inner judgment undermine reasoned moral agency, which I value."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "demonstrates moral agency",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 0,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7386328243933231,
+            "principle_coverage": 0.4772656487866461,
+            "corpus_resonance": 0.285714,
+            "reason": "Rethinking loyalty or duty in conflict honors independent judgment and moral agency, which I value more than mechanical role-following."
+          }
+        }
+      },
+      {
+        "node_id": "node_7e0b1059ad8a404db472d911d37e91c5",
+        "parent_id": "node_d01c16ae12a64ef8b4569758856837cf",
+        "thesis": "In many communities, the resolution of conflicts between kin and community follows established precedents or institutional norms, not individual moral weighing. What looks like moral struggle may instead reflect well-internalized expectations shaped by long-standing practices.",
+        "debate_position": "challenges",
+        "new_contribution": "Predictable role behavior can emerge from stable institutions, not just moral choice.",
+        "bm25_keywords": [
+          "institutional norms",
+          "social stability",
+          "precedent",
+          "role conformity",
+          "custom"
+        ],
+        "depth": 4,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "What looks like moral struggle may instead reflect well-internalized expectations shaped by long-standing practices.",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 0,
+                "P06": -1,
+                "P07": 0,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.45494999567381617,
+            "principle_coverage": 0.0901000086523677,
+            "corpus_resonance": 0,
+            "reason": "The claim dismisses moral struggle as mere internalized habit, undermining reasoned moral judgment in favor of unexamined tradition."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "prune",
+            "stance": "oppose",
+            "candidate_basis": "What looks like moral struggle may instead reflect well-internalized expectations shaped by long-standing practices.",
+            "grounding_corrected": false,
+            "alignment_score": -1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 0,
+                "P10": 0,
+                "P11": 0,
+                "P12": 0,
+                "P05": -1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.45107420268241977,
+            "principle_coverage": 0.09785159463516042,
+            "corpus_resonance": 0,
+            "reason": "Reducing moral struggle to internalized expectations denies the role of independent judgment in resolving conflicting obligations."
+          }
+        }
+      },
+      {
+        "node_id": "node_74b853654b18415ca92d2bc5e86fa9f8",
+        "parent_id": "node_d01c16ae12a64ef8b4569758856837cf",
+        "thesis": "When kinship and communal duties are clearly ranked by shared belief, choice feels constrained and agency less visible. Only when expectations clash without clear resolution does the individual's moral judgment become central to the outcome.",
+        "debate_position": "qualifies",
+        "new_contribution": "Moral agency matters most when social expectations are ambiguous or in conflict.",
+        "bm25_keywords": [
+          "moral conflict",
+          "ambiguity",
+          "social expectations",
+          "judgment",
+          "obligation"
+        ],
+        "depth": 4,
+        "children_ids": [],
+        "evaluations": {
+          "cambridge": {
+            "agent_id": "cambridge",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "Only when expectations clash without clear resolution does the individual's moral judgment become central to the outcome.",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P01": 0,
+                "P02": 0,
+                "P03": 0,
+                "P04": 0,
+                "P05": 1,
+                "P06": 1,
+                "P07": 1,
+                "P08": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.6361329187717069,
+            "principle_coverage": 0.2722658375434138,
+            "corpus_resonance": 0.142857,
+            "reason": "Moral judgment requires reasoning under uncertainty, not obedience to fixed roles."
+          },
+          "heidelberg": {
+            "agent_id": "heidelberg",
+            "decision": "keep",
+            "stance": "support",
+            "candidate_basis": "Only when expectations clash without clear resolution does the individual's moral judgment become central to the outcome.",
+            "grounding_corrected": false,
+            "alignment_score": 1,
+            "principle_annotation": {
+              "readings": {
+                "P09": 1,
+                "P10": 0,
+                "P11": 1,
+                "P12": 0,
+                "P05": 1,
+                "P13": 0,
+                "P14": 0,
+                "P15": 0
+              },
+              "redundancies": []
+            },
+            "worldview_alignment": 0.7386328243933231,
+            "principle_coverage": 0.4772656487866461,
+            "corpus_resonance": 0.142857,
+            "reason": "Moral judgment matters most when rules don't dictate action; that’s when real freedom and responsibility emerge."
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "source": "node_3870e2c3e6d94f4492c3a8094e000108",
+        "target": "node_ae0ca94b3caa4a42abd4676c2dda1b07"
+      },
+      {
+        "source": "node_3870e2c3e6d94f4492c3a8094e000108",
+        "target": "node_e64993eef033469187c644524fcacf21"
+      },
+      {
+        "source": "node_3870e2c3e6d94f4492c3a8094e000108",
+        "target": "node_08d08de321464a4fb96911ce9c806a76"
+      },
+      {
+        "source": "node_ae0ca94b3caa4a42abd4676c2dda1b07",
+        "target": "node_0b2872ed700d473fbd5571addb67cfc5"
+      },
+      {
+        "source": "node_ae0ca94b3caa4a42abd4676c2dda1b07",
+        "target": "node_560540892bc644f699f58325e6b057b5"
+      },
+      {
+        "source": "node_ae0ca94b3caa4a42abd4676c2dda1b07",
+        "target": "node_6241e074d72a4696a990815bdd5d095c"
+      },
+      {
+        "source": "node_08d08de321464a4fb96911ce9c806a76",
+        "target": "node_76eb4f8aa3f4471d8fb18699a3c9544d"
+      },
+      {
+        "source": "node_08d08de321464a4fb96911ce9c806a76",
+        "target": "node_6b7affb939ea4a9d9320d4b13e9c3401"
+      },
+      {
+        "source": "node_08d08de321464a4fb96911ce9c806a76",
+        "target": "node_35bc169d750d422c9a5e26614e8524ac"
+      },
+      {
+        "source": "node_76eb4f8aa3f4471d8fb18699a3c9544d",
+        "target": "node_d01c16ae12a64ef8b4569758856837cf"
+      },
+      {
+        "source": "node_76eb4f8aa3f4471d8fb18699a3c9544d",
+        "target": "node_9b1dd44a7bf5467892b2e928c8f7f97c"
+      },
+      {
+        "source": "node_76eb4f8aa3f4471d8fb18699a3c9544d",
+        "target": "node_4133e0bbd51b42329c6dcf9f64289621"
+      },
+      {
+        "source": "node_d01c16ae12a64ef8b4569758856837cf",
+        "target": "node_eff7cb8727b94668ab134fc1f7390f6e"
+      },
+      {
+        "source": "node_d01c16ae12a64ef8b4569758856837cf",
+        "target": "node_7e0b1059ad8a404db472d911d37e91c5"
+      },
+      {
+        "source": "node_d01c16ae12a64ef8b4569758856837cf",
+        "target": "node_74b853654b18415ca92d2bc5e86fa9f8"
+      }
+    ],
+    "evaluation_status": "complete"
+  },
+  "debates": {
+    "node_ae0ca94b3caa4a42abd4676c2dda1b07": {
+      "cambridge": "I tell you, three attendances at communion are all it takes to certify a man's morality—never mind if he’s been carousing in London till dawn. We don’t test character, we test compliance. And yet we claim to train men for the highest office under God? It’s a farce. If moral agency means anything, it must resist such mechanical sanctity.",
+      "heidelberg": "We argue, we duel, we drink Rhine wine and shout through the night—because every idea must be lived, not just scored on an exam. You can’t model the soul like a theorem. If I choose to change, it’s not because my skull says so, but because I will it. That’s freedom.",
+      "moderator": "Predictability fails where choice begins. When Cambridge reduces virtue to attendance and Heidelberg defends will against phrenology, both reveal the same truth: models blind to moral agency ignore the very force that makes us human."
+    },
+    "node_08d08de321464a4fb96911ce9c806a76": {
+      "cambridge": "I tell you, Whewell’s reforms may equalize the exams, but they’ll never make a mathematician out of a man born to parse Demosthenes. You can’t reduce moral judgment to a syllogism—casuistry isn’t calculus. When a fellow stands at ordination, having paid his seven and sixpence for a testimonial he’s never earned, that’s not theology—that’s farce. Only in crisis does character show, and no examination paper can test that.",
+      "heidelberg": "We don’t duel among Burschenschaften—our honor binds us as brothers, not rivals. When the call came in ’13, we didn’t calculate odds like Cambridge dons; we marched. A sword song isn’t a model, but it carries more truth than all the phrenology lectures in Berlin. You learn loyalty not from books, but when you stand shoulder to shoulder, ready to die for something real.",
+      "moderator": "Both systems train minds, but neither can simulate the moment a person chooses—truly chooses—under fire. Habit governs routine; models predict patterns. But when the test is not of knowledge, but of self, only then does the soul enter the account."
+    },
+    "node_e64993eef033469187c644524fcacf21": {
+      "cambridge": "I'll have you know, our Tripos system doesn't chain us to moral whims—it forges precision under pressure. When you're ranked before you've even sat your first exam, your 'choices' are shaped by expectation, coaching, and the cold logic of distinction. We don't pretend our conduct springs from free will; it's calibrated by centuries of precedent, like tides pulled by Newtonian force. If a man reads classics not from passion but because he can't crack the wranglers in mathematics, where's his agency?",
+      "heidelberg": "We wear our colours, drink our beer, and fence not because we're compelled, but because it's ours—freely chosen, fiercely lived. You think duelling's barbaric? It's honour made visible, not some inherited reflex. I choose my Verbindung, my lectures, even my vices, not because custom drags me, but because I stand in the light of choice. If science seeks the roots of action, let it find them in our fire, not in some hidden mechanism.",
+      "moderator": "The tension here is clear: one sees behaviour as shaped by invisible structures, the other as an expression of lived freedom. Yet both acknowledge that what looks like moral choice may be something else entirely—either the product of system or the performance of identity. The real question isn't whether we act freely, but whether science can ever parse the difference."
+    },
+    "node_d01c16ae12a64ef8b4569758856837cf": {
+      "cambridge": "I stood for the Senate House, not because I loved Mathematics, but because the Senate demanded it. A man may be forged in Classics, yet still be broken on the Tripos—what sense is there in forcing a scholar to flog his mind through conics and fluxions? When I passed the Testament by un-kissed, I kept my conscience, but lost standing among my peers. Let no one say duty is simple—it is a blade with two edges, and I felt both.",
+      "heidelberg": "We fight not for blood, but for honor—three duels to become a Bursch, and every scar a vow to the Corps. When the S.C. speaks, even the town trembles; no shopkeeper dares cheat a student while under Bannstrahl. Loyalty to the Chore is iron, but so is truth—when Emily lied to me, she broke not just my heart, but the first law of our code: speak plainly, or not at all.",
+      "moderator": "The conflict between kin and community cuts deepest when neither duty nor blood can claim clear authority. Roles do not dictate choice—they frame the weight of it."
+    },
+    "node_74b853654b18415ca92d2bc5e86fa9f8": {
+      "cambridge": "I tell you plainly, our colleges are monastic in origin—founded to feed the celibate clergy, not to foster free inquiry. We’re bound by priestly orders, forbidden marriage, and expected to take holy orders or forfeit our fellowships. This isn’t mere tradition; it’s institutional coercion masquerading as piety. When belief dictates rank and duty so rigidly, there’s no room for moral choice—only compliance.",
+      "heidelberg": "We don’t bow to power when conscience speaks—when the Göttingen Seven were cast out, students across Germany rose in their honour. I’d follow my professor into exile before swallowing a lie. When the state demands obedience over truth, that’s when you see who we really are: not cogs in a machine, but men who choose. That moment of clash? That’s where freedom begins.",
+      "moderator": "When shared belief enforces hierarchy, agency hides behind duty. But when duty fractures—when priestly orders bind one and conscience calls another—then, and only then, does the individual stand bare before moral choice."
+    },
+    "node_7e0b1059ad8a404db472d911d37e91c5": {
+      "cambridge": "I tell you, forcing every man to fag at Mathematics—whether he’s fit for it or not—is sheer intellectual tyranny. We Classics aren’t children in logic just because we don’t parse conic sections; syntax teaches precision too, and with far more nuance. When I spent nine months grinding through Euclid only to scrape a Junior Optime, I lost not just time, but the very spring of my mind—three days it took to think clearly about Aeschylus again. And don’t speak to me of moral fortitude; the only virtue I learned was enduring absurdity with a sore head and a sharper temper.",
+      "heidelberg": "We wear our colours, smoke our pipes, and fight our duels not because we’re lawless, but because we’re free—free to shape our own honour among peers, not under some bureaucrat’s rule. If a man won’t drink with us or stand in the ring, he’s not forced—he chooses his path, and we respect it. You call it wild? Perhaps. But better a man stumbles choosing freely than crawls along a path laid out by fear. When we bury one of our own too soon, we don’t weep in silence—we sing, we march, we burn torches, because even in grief we live as students: fiercely, together.",
+      "moderator": "The tension here reflects deeper institutional logics—Cambridge channels conflict through rigid, impersonal requirements, while Heidelberg treats norms as lived, collective choices. Neither appeals primarily to individual conscience, but to inherited forms of order: one through examination, the other through fraternity. The struggle isn't over morality per se, but over which traditions rightfully command assent."
+    },
+    "node_9b1dd44a7bf5467892b2e928c8f7f97c": {
+      "cambridge": "I'm not here to weigh my soul in some moral balance—I'm here to win. The Tripos, the Members' Prizes, the Declamations: every man knows the game. You don't write an essay on Erasmus because you care for humanism; you do it because Travis says it’s the sort of thing the examiners like. If you go over thirty pages, you’re done. If you stray from the expected form, you’re done. It’s not about truth—it’s about playing the part of the brilliant, restrained, obedient scholar. We don’t choose our subjects; the system chooses us.",
+      "heidelberg": "We don’t ask permission—we march. When the Senate tried to lock up the Burschenschaft in '28, we flooded the streets at dawn. 'Bursch, come forth!'—that cry doesn’t let you sit still, not if you want to keep your honour. The Museum? It wasn’t about the dancing or the wine; it was about who decides what order means. We weren’t rebelling from conscience—we were answering a call older than statutes. If you stood aside, you weren’t prudent. You were dead to us.",
+      "moderator": "The conflict is not within the individual, but between competing orders: one rewards precision and restraint, the other demands loyalty and spectacle. What looks like moral choice is adherence to a script written by tradition. To refuse is not virtue—it is social suicide."
+    },
+    "node_560540892bc644f699f58325e6b057b5": {
+      "cambridge": "I tell you, the Tripos doesn’t care what you *want*—it grinds you into the same old rut. You either climb to Wrangler or vanish into obscurity. We don’t reward breadth here; we reward depth, and only the sharpest survive. I’ve seen men break trying to match the Senior Wrangler, not because they lacked effort, but because the system was built centuries ago and no one dares change it. It’s not choice—it’s inheritance in academic form.",
+      "heidelberg": "We drink, we duel, we sing for Fatherland and friendship—but it’s not recklessness, it’s *honour*. I choose my Verbindung, my colours, my cause, and I stand by them even when the Philistines call us mad. Yes, some fell to demagogues in '33, but we learned—we’re freer now, not less. My will isn’t shaped by old rules; it’s forged in midnight debates and bloodied sabres. That’s real agency.",
+      "moderator": "The tension lies not in action, but in its origin: is the Cambridge student truly choosing scholarship, or merely conforming to a six-hundred-year-old machine? Does Heidelberg’s defiant song reflect autonomy, or a different kind of inheritance—romantic, national, ritual-bound? Both claim freedom, yet both are steeped in tradition. The question persists: can will ever escape its roots?"
+    },
+    "node_76eb4f8aa3f4471d8fb18699a3c9544d": {
+      "cambridge": "I am not here to be a jack-of-all-trades, some colonial generalist fit for a frontier. I am here to master one thing—Greek syntax, if you like, or the calculus of variations—and master it absolutely. You think a man should balance duties like a merchant’s ledger? Nonsense. Your first duty is to your intellect, and to the College, which is the State in miniature. If your family wants a dutiful son, let him stay home and farm. Here, we answer to a higher order.",
+      "heidelberg": "We fight for our friends, we drink for our brothers, and if a man insults our honour, we meet him at dawn with pistols in the Engelswiese. You speak of weighing duties? I tell you, when your comrade is wronged, you stand—no deliberation, no model, no cold calculation. My loyalty isn’t measured in equations. It’s written in blood, wine, and the songs we roar beneath the stars.",
+      "moderator": "When roles collide—student and son, friend and foe—no algorithm captures the weight of the choice. The tension isn't mechanical. It's human, raw, and demands more than role-based prediction. What we see here isn't behavior driven by function, but identity forged in conflict."
+    },
+    "node_6b7affb939ea4a9d9320d4b13e9c3401": {
+      "cambridge": "I acted on principle, of course—Strafford was a traitor, Falkland a romantic fool—but let us not pretend these men calculated their ends. One does not sell one’s soul to Charles I after drafting the Grand Remonstrance by accident. We feel, then justify. Even Whewell, for all his universal knowledge, could not explain why he rode so hard after ordination—instinct first, reason trailing behind.",
+      "heidelberg": "We fight, we drink, we duel under the oaks at night—not because we plan revolution, but because the blood burns! You ask why we risk expulsion for a midnight clash with the Burschenschaft? Because honour demands it, then we find the words. The mind follows the fist here.",
+      "moderator": "Both traditions acknowledge action precedes justification. Moral reasoning appears not as engine, but afterthought—woven to dignify impulses already spent."
+    },
+    "node_35bc169d750d422c9a5e26614e8524ac": {
+      "cambridge": "I tell you plainly, moral reflection without power to act is mere scholastic indulgence. We at Cambridge prize rigorous thought, but let us not mistake it for agency. If the structure of things permits no choice, then all our reasoning is but elegant abstraction—like solving a problem already worked out. A man may judge Cromwell harshly, yet still acknowledge, as even his enemies did, the iron necessity of his self-command in a time of chaos.",
+      "heidelberg": "We drink, we argue, we decide—here, freedom isn't theoretical. You think choice is illusory? Come sit at our beer-convention, where every man swears on his *cerevis* and answers to his peers. No god or king hands down judgment. If the rules bind us, we made them. That’s real agency—messy, loud, and alive, not buried in some dusty treatise on necessity.",
+      "moderator": "Both positions acknowledge constraint—one finds dignity in disciplined thought despite it, the other in collective self-rule within it. When structure negates choice, is virtue in recognizing necessity, or in refusing to believe it?"
+    },
+    "node_0b2872ed700d473fbd5571addb67cfc5": {
+      "cambridge": "I tell you, the Tripos grinds a man to dust—three hours to solve forty problems, and the Senior Wrangler clears nineteen on a single paper! Yet some of us emerge not as automatons, but as thinkers. I knew a Sixth Wrangler who despised the whole business by exam’s end, sick of mathematics though he’d become a lecturer. That contradiction proves it: the system shapes us, yes, but does not own us.",
+      "heidelberg": "We wear our swords not as relics, but as defiance—of Philistine order, of blind obedience. At Greifswald, they joke that every student must take a stipend or be turned away, yet I know men who refused it, proud to stand on their own honour. Science, friendship, freedom—these are the true lessons. You think we’re bound by fashion? We shape it, even when we leave the Burschenschaft behind.",
+      "moderator": "Two traditions, one truth: structure presses hard, but the individual still breaks free. Whether through Cambridge rigor or Heidelberg fire, resistance is not anomaly—it is proof of a mind that cannot be reduced."
+    },
+    "node_eff7cb8727b94668ab134fc1f7390f6e": {
+      "cambridge": "I tell you, a man isn't bound by his gown or his college seal—he's bound by reason. When the Vice-Chancellor demands attendance at St. Mary's and the bidding prayer drones on about 'the reverend and learned Master of Trinity,' I ask: must I raise my cap out of duty, or out of mere habit? A mathematical proof fails if one step is out of order; so too, loyalty fails if it isn't examined. If we follow roles like algorithms, we reduce conscience to calculation—and that’s no education at all.",
+      "heidelberg": "We don’t wear our skulls like uniforms—each mind cracks open the world in its own way! You can’t map virtue onto bone like some phrenologist with a caliper. When the state or the professor says 'this is duty,' I say: let us drink Rhine wine, argue all night, and decide for ourselves. If a man has a 'murder bump' on his head, does that free him from the duel? No—because we are not machines shaped by bone or role, but men who choose.",
+      "moderator": "Both reject blind adherence, yet Cambridge demands logical rigor while Heidelberg embraces defiant individuality. The core tension: is moral agency proven through disciplined reasoning, or through spirited resistance to all systems—even scientific ones?"
+    },
+    "node_4133e0bbd51b42329c6dcf9f64289621": {
+      "cambridge": "I follow the rules not because they bind me, but because they are mine to uphold — a man of Trinity knows his duty as he knows his own shadow at noon. When the Union debates grow noisy with Oxfordish sentiment, I rise not to shout, but to dissect their logic like a surgeon. We don’t wrestle with moral dilemmas here; we settle them with precedent, port, and precision. To hesitate is to confess ignorance — and at Cambridge, that is the only true disgrace.",
+      "heidelberg": "We drink, we duel, we stay up all night arguing whether Fichte or Schelling holds the key to freedom — and yes, my cap’s torn, but my soul’s intact! When the police come sniffing round our Burschenschaft, we don’t cower — we challenge them to a toast! You think rules shape us? No — it’s the clash of wills, the fire in the chest, that makes a man choose his path when every law and lecture pulls him two ways.",
+      "moderator": "Where norms are settled, obedience is silent and deep; where they collide, the self must step forward and choose — not gracefully, but necessarily."
+    },
+    "node_6241e074d72a4696a990815bdd5d095c": {
+      "cambridge": "I tell you, Whewell’s reforms are all very well, but they won’t mask the fact that a man’s place in the Tripos still turns on routine, not revelation. You grind Euclid year after year, you parse Homer under gaslight—virtue lies in the drill, not some sudden flash of conscience. If moral agency decided anything, why do the same colleges top the list every May? It’s practice, not principle, that posts the wranglers.",
+      "heidelberg": "We don’t wait for permission to think—we argue in the taverns, fence at dawn, and wake the streets with song! You say conduct follows habit? Nonsense—here, every choice is a declaration. I choose my corps, my code, my beer, my book; the state may watch, but it doesn’t chain us. This life—this *Burschenleben*—is freedom forged daily, not some dull system of cause and effect.",
+      "moderator": "The debate stands: is conduct shaped by invisible habits or lived agency? One sees discipline as destiny, the other, liberty in every act. Can environment explain all, or must we account for the moment a student stands—and chooses?"
+    }
+  }
+}
