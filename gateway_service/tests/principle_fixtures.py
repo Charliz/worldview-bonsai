@@ -2,10 +2,12 @@ from app.worldview.principle_scoring import CATALOGUE, SIZE, score_annotation
 
 
 def empty_annotation(agent_id):
-    return {"redundancies": [], "readings": {
-        identifier: 0
-        for identifier in CATALOGUE["rankings"][agent_id][:SIZE]
-    }}
+    return {
+        "redundancies": [],
+        "readings": {
+            identifier: 0 for identifier in CATALOGUE["rankings"][agent_id][:SIZE]
+        },
+    }
 
 
 def principle_fields(agent_id, *, skipped=False, ratings=None):

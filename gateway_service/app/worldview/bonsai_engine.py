@@ -3,33 +3,33 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from dataclasses import dataclass
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from typing import Any
 
 from app.schemas.bonsai import (
+    EVALUATOR_MAX_TOKENS,
+    STANCE_ALIGNMENT,
     AgentEvaluation,
+    AgentId,
     BonsaiGrowthOperation,
     BonsaiTree,
-    AgentId,
-    EvaluationStance,
-    STANCE_ALIGNMENT,
-    EVALUATOR_MAX_TOKENS,
     EvaluationDecision,
+    EvaluationStance,
     EvaluatorResult,
     GeneratedChildNode,
     GeneratorResultSchema,
     GeneratorStatus,
-)
-from app.worldview.bonsai_retrieval import (
-    BonsaiRetrievalService,
-    calculate_corpus_resonance,
 )
 from app.worldview.bonsai_prompts import (
     build_evaluator_system_prompt,
     build_evaluator_user_prompt,
     build_generator_system_prompt,
     build_generator_user_prompt,
+)
+from app.worldview.bonsai_retrieval import (
+    BonsaiRetrievalService,
+    calculate_corpus_resonance,
 )
 from app.worldview.bonsai_state import BonsaiStateStore, bonsai_state_store
 from app.worldview.llm_client import generate_text, json_schema_response_format
@@ -67,7 +67,9 @@ class BonsaiEngine:
         self._cultivator_busy: set[tuple[str, str]] = set()
         self._growth_tasks: dict[tuple[str, str], asyncio.Task] = {}
 
-    def start_cultivator_growth(self, *, session_id: str, tree_id: str, node_id: str) -> BonsaiTree:
+    def start_cultivator_growth(
+        self, *, session_id: str, tree_id: str, node_id: str
+    ) -> BonsaiTree:
         from app.worldview.cultivator_pool import growth_context, new_growth_operation
 
         key = (session_id, tree_id)
@@ -80,17 +82,30 @@ class BonsaiEngine:
             return tree
         if key in self._growth_tasks or key in self._cultivator_busy:
             raise ValueError("Growth already in progress")
-        _, _, active = growth_context(self, session_id=session_id, tree_id=tree_id, node_id=node_id)
+        _, _, active = growth_context(
+            self, session_id=session_id, tree_id=tree_id, node_id=node_id
+        )
         operation = new_growth_operation(node_id, len(active))
-        self.state_store.set_growth_operation(session_id=session_id, tree_id=tree_id, operation=operation)
+        self.state_store.set_growth_operation(
+            session_id=session_id, tree_id=tree_id, operation=operation
+        )
 
         async def run():
             try:
-                await self.grow_pool(session_id=session_id, tree_id=tree_id, node_id=node_id, operation=operation)
+                await self.grow_pool(
+                    session_id=session_id,
+                    tree_id=tree_id,
+                    node_id=node_id,
+                    operation=operation,
+                )
             except (Exception, asyncio.CancelledError) as exc:
                 operation.status = "failed"
-                operation.error = str(exc) or "Growth was interrupted. Please retry Grow."
-                self.state_store.set_growth_operation(session_id=session_id, tree_id=tree_id, operation=operation)
+                operation.error = (
+                    str(exc) or "Growth was interrupted. Please retry Grow."
+                )
+                self.state_store.set_growth_operation(
+                    session_id=session_id, tree_id=tree_id, operation=operation
+                )
             finally:
                 self._growth_tasks.pop(key, None)
 
@@ -98,17 +113,30 @@ class BonsaiEngine:
         tree.growth_operation = operation.model_copy(deep=True)
         return tree
 
-    async def grow_pool(self, *, session_id: str, tree_id: str, node_id: str,
-                        operation: BonsaiGrowthOperation | None = None,
-                        on_evaluating: Callable[[], None] | None = None) -> BonsaiGrowResult:
+    async def grow_pool(
+        self,
+        *,
+        session_id: str,
+        tree_id: str,
+        node_id: str,
+        operation: BonsaiGrowthOperation | None = None,
+        on_evaluating: Callable[[], None] | None = None,
+    ) -> BonsaiGrowResult:
         from app.worldview.cultivator_pool import grow_candidate_pool
+
         key = (session_id, tree_id)
         if key in self._cultivator_busy:
             raise ValueError("Growth already in progress")
         self._cultivator_busy.add(key)
         try:
-            return await grow_candidate_pool(self, session_id=session_id, tree_id=tree_id,
-                                            node_id=node_id, operation=operation, on_evaluating=on_evaluating)
+            return await grow_candidate_pool(
+                self,
+                session_id=session_id,
+                tree_id=tree_id,
+                node_id=node_id,
+                operation=operation,
+                on_evaluating=on_evaluating,
+            )
         finally:
             self._cultivator_busy.discard(key)
 
@@ -265,7 +293,9 @@ class BonsaiEngine:
             evaluation = AgentEvaluation(
                 agent_id=agent_id,
                 decision=EvaluationDecision.skipped,
-                principle_annotation=None, worldview_alignment=None, principle_coverage=None,
+                principle_annotation=None,
+                worldview_alignment=None,
+                principle_coverage=None,
                 reason=f"Branch pruned upstream by {agent_id.capitalize()}.",
             )
             self.state_store.set_evaluation(
@@ -277,27 +307,47 @@ class BonsaiEngine:
             )
             return evaluation
 
-        context = self.prepare_evaluation_context(agent_id=agent_id, parent_thesis=parent_thesis,
-            candidate_thesis=candidate_thesis, candidate_bm25_keywords=candidate_bm25_keywords)
+        context = self.prepare_evaluation_context(
+            agent_id=agent_id,
+            parent_thesis=parent_thesis,
+            candidate_thesis=candidate_thesis,
+            candidate_bm25_keywords=candidate_bm25_keywords,
+        )
         raw = await self.generator(
             build_evaluator_system_prompt(agent_id=agent_id),
-            build_evaluator_user_prompt(parent_thesis=parent_thesis,
-                candidate_thesis=candidate_thesis, retrieved_snippets=context["retrieved_snippets"]),
-            response_format=json_schema_response_format(EvaluatorResult, name="EvaluatorResult"),
+            build_evaluator_user_prompt(
+                parent_thesis=parent_thesis,
+                candidate_thesis=candidate_thesis,
+                retrieved_snippets=context["retrieved_snippets"],
+            ),
+            response_format=json_schema_response_format(
+                EvaluatorResult, name="EvaluatorResult"
+            ),
             max_tokens=EVALUATOR_MAX_TOKENS,
         )
         evaluation = parse_agent_evaluation(
-            agent_id=agent_id, raw=raw, candidate_thesis=candidate_thesis,
+            agent_id=agent_id,
+            raw=raw,
+            candidate_thesis=candidate_thesis,
             corpus_resonance=context["corpus_resonance"],
         )
         self.state_store.set_evaluation(
-            session_id=session_id, tree_id=tree_id, node_id=candidate_node_id,
-            agent_id=agent_id, evaluation=evaluation,
+            session_id=session_id,
+            tree_id=tree_id,
+            node_id=candidate_node_id,
+            agent_id=agent_id,
+            evaluation=evaluation,
         )
         return evaluation
 
-    def prepare_evaluation_context(self, *, agent_id: AgentId, parent_thesis: str,
-                                   candidate_thesis: str, candidate_bm25_keywords: list[str]) -> dict:
+    def prepare_evaluation_context(
+        self,
+        *,
+        agent_id: AgentId,
+        parent_thesis: str,
+        candidate_thesis: str,
+        candidate_bm25_keywords: list[str],
+    ) -> dict:
         """Use identical per-thesis retrieval for individual and batched judgments."""
         profile = get_npc_registry().get(agent_id)
         retrieval_query = " ".join(candidate_bm25_keywords).strip() or candidate_thesis

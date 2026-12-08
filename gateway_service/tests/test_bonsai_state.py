@@ -1,24 +1,24 @@
 import sys
 import unittest
-from principle_fixtures import principle_fields
 from pathlib import Path
+
+from principle_fixtures import principle_fields
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from pydantic import ValidationError
-
 from app.schemas.bonsai import (
+    GENERATOR_CONTRIBUTION_MAX_CHARS,
+    GENERATOR_THESIS_MAX_CHARS,
     AgentEvaluation,
     BonsaiNode,
     EvaluationDecision,
-    GENERATOR_CONTRIBUTION_MAX_CHARS,
-    GENERATOR_THESIS_MAX_CHARS,
     GeneratedChildNode,
     GeneratorResultSchema,
 )
 from app.worldview.bonsai_state import BonsaiStateStore
+from pydantic import ValidationError
 
 
 class TestBonsaiStateStore(unittest.TestCase):
@@ -159,7 +159,9 @@ class TestBonsaiStateStore(unittest.TestCase):
 
     def test_generator_cannot_reject_a_seed_as_a_fact_lookup(self) -> None:
         with self.assertRaises(ValidationError):
-            GeneratorResultSchema.model_validate({"status": "fact_lookup", "child_nodes": []})
+            GeneratorResultSchema.model_validate(
+                {"status": "fact_lookup", "child_nodes": []}
+            )
 
     def test_stance_contract_rejects_inconsistent_decision(self):
         for decision, score in (("prune", 1), ("keep", -1)):

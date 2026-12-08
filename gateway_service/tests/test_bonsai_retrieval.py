@@ -15,7 +15,6 @@ from app.worldview.bonsai_retrieval import (
 from app.worldview.config_loader import RetrievalConfig
 from app.worldview.types import RetrievedChunk
 
-
 CONFIG = RetrievalConfig(
     chunk_size_tokens=800,
     chunk_overlap_tokens=120,
@@ -92,7 +91,11 @@ class TestBonsaiRetrieval(unittest.TestCase):
         self.assertIn("hierarchy", snippets[0].text)
 
         resonance = calculate_corpus_resonance(
-            bm25_keywords=["college discipline", "social hierarchy", "industrial utility"],
+            bm25_keywords=[
+                "college discipline",
+                "social hierarchy",
+                "industrial utility",
+            ],
             snippets=snippets,
         )
         self.assertEqual(resonance, 0.666667)
@@ -119,7 +122,11 @@ class TestBonsaiRetrieval(unittest.TestCase):
         self.assertEqual(snippets, [])
         self.assertEqual(
             calculate_corpus_resonance(
-                bm25_keywords=["curriculum", "national values", "historical priorities"],
+                bm25_keywords=[
+                    "curriculum",
+                    "national values",
+                    "historical priorities",
+                ],
                 snippets=snippets,
             ),
             0.0,

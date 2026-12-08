@@ -1,18 +1,18 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from copy import deepcopy
+from dataclasses import dataclass, field
 from threading import RLock
 from uuid import uuid4
 
 from app.schemas.bonsai import (
+    AgentEvaluation,
     AgentId,
     BonsaiEdge,
     BonsaiEvaluationStatus,
+    BonsaiGrowthOperation,
     BonsaiNode,
     BonsaiTree,
-    BonsaiGrowthOperation,
-    AgentEvaluation,
     GeneratedChildNode,
     NodeEvaluations,
 )
@@ -86,7 +86,8 @@ class BonsaiStateStore:
             if evaluations is not None and len(evaluations) != len(child_nodes):
                 raise ValueError("Expected evaluations for each child")
             if node_ids is not None and (
-                len(node_ids) != len(child_nodes) or len(set(node_ids)) != len(node_ids)
+                len(node_ids) != len(child_nodes)
+                or len(set(node_ids)) != len(node_ids)
                 or any(n.node_id in node_ids for n in tree.nodes)
             ):
                 raise ValueError("Expected unique new IDs for each child")
@@ -103,7 +104,11 @@ class BonsaiStateStore:
                     bm25_keywords=generated.bm25_keywords,
                     depth=parent.depth + 1,
                     children_ids=[],
-                    evaluations=evaluations[index].model_copy(deep=True) if evaluations is not None else NodeEvaluations(),
+                    evaluations=(
+                        evaluations[index].model_copy(deep=True)
+                        if evaluations is not None
+                        else NodeEvaluations()
+                    ),
                 )
                 parent.children_ids.append(node_id)
                 tree.nodes.append(child)
@@ -111,18 +116,26 @@ class BonsaiStateStore:
                 created_ids.append(node_id)
 
             if created_ids:
-                tree.evaluation_status = BonsaiEvaluationStatus.complete if evaluations is not None else BonsaiEvaluationStatus.evaluating
+                tree.evaluation_status = (
+                    BonsaiEvaluationStatus.complete
+                    if evaluations is not None
+                    else BonsaiEvaluationStatus.evaluating
+                )
                 tree.evaluation_errors = []
             return tree.model_copy(deep=True), created_ids
 
-    def set_growth_operation(self, *, session_id: str, tree_id: str, operation: BonsaiGrowthOperation) -> None:
+    def set_growth_operation(
+        self, *, session_id: str, tree_id: str, operation: BonsaiGrowthOperation
+    ) -> None:
         with self._lock:
             tree = self.trees.get((session_id, tree_id))
             if tree is None:
                 raise ValueError("Tree not found")
             tree.growth_operation = operation.model_copy(deep=True)
 
-    def record_candidate_pool(self, *, session_id: str, tree_id: str, record: dict) -> None:
+    def record_candidate_pool(
+        self, *, session_id: str, tree_id: str, record: dict
+    ) -> None:
         with self._lock:
             tree = self.trees.get((session_id, tree_id))
             if tree is None:

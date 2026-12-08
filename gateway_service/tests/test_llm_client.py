@@ -1,6 +1,6 @@
+import sys
 import unittest
 from pathlib import Path
-import sys
 from unittest.mock import AsyncMock, Mock, patch
 
 from fastapi import HTTPException

@@ -2,9 +2,8 @@
 
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, create_model
-
 from app.worldview.principle_scoring import CATALOGUE, SIZE
+from pydantic import BaseModel, ConfigDict, Field, create_model
 
 
 class StrictObject(BaseModel):
@@ -17,8 +16,12 @@ Rating = Annotated[int, Field(strict=True, ge=-1, le=1)]
 def reading_model(agent_id):
     # Closed objects let structured decoding require all eight IDs without extra keys.
     return create_model(
-        f"{agent_id.capitalize()}Readings", __base__=StrictObject,
-        **{identifier: (Rating, ...) for identifier in CATALOGUE["rankings"][agent_id][:SIZE]},
+        f"{agent_id.capitalize()}Readings",
+        __base__=StrictObject,
+        **{
+            identifier: (Rating, ...)
+            for identifier in CATALOGUE["rankings"][agent_id][:SIZE]
+        },
     )
 
 

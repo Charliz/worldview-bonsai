@@ -1,10 +1,11 @@
 import unittest
+
 from app.worldview.bonsai_prompts import (
     WORLDVIEW_PROFILES,
-    build_generator_system_prompt,
-    build_generator_user_prompt,
     build_evaluator_system_prompt,
     build_evaluator_user_prompt,
+    build_generator_system_prompt,
+    build_generator_user_prompt,
 )
 
 
@@ -15,32 +16,58 @@ class TestBonsaiPrompts(unittest.TestCase):
         for prompt in (build_generator_system_prompt(), GENERATOR_INSTRUCTION):
             self.assertIn("Keep the user's subject", prompt)
             self.assertIn("pure fact lookup", prompt)
-        for seed in ("Education in Cambridge is better than at Heidelberg.",
-                     "Remote work is better.", "Is ambition good?", "Which university ranks first today?"):
-            self.assertIn(f"Original seed:\n{seed}", build_generator_user_prompt(
-                seed_thesis=seed, parent_thesis=seed, depth=0))
+        for seed in (
+            "Education in Cambridge is better than at Heidelberg.",
+            "Remote work is better.",
+            "Is ambition good?",
+            "Which university ranks first today?",
+        ):
+            self.assertIn(
+                f"Original seed:\n{seed}",
+                build_generator_user_prompt(
+                    seed_thesis=seed, parent_thesis=seed, depth=0
+                ),
+            )
 
     def test_persona_voice_covers_each_stance_without_changing_contract(self):
         for agent in WORLDVIEW_PROFILES:
             for profile in (None, "A reviewed persona"):
                 with self.subTest(agent=agent, profile=profile):
-                    prompt = build_evaluator_system_prompt(agent_id=agent, profile=profile)
-                    self.assertIn("Speak directly about the people, actions, or trade-off", prompt)
+                    prompt = build_evaluator_system_prompt(
+                        agent_id=agent, profile=profile
+                    )
+                    self.assertIn(
+                        "Speak directly about the people, actions, or trade-off", prompt
+                    )
                     self.assertIn("Use first person when it sounds natural", prompt)
                     self.assertIn("For oppose, identify the claim you reject", prompt)
                     self.assertIn("not change it for personality", prompt)
-                    self.assertIn("Do not invent disagreement, missing facts, or historical anecdotes", prompt)
+                    self.assertIn(
+                        "Do not invent disagreement, missing facts, or historical anecdotes",
+                        prompt,
+                    )
                     self.assertIn("at most 40 words", prompt)
                     self.assertIn("one concise sentence of at most 25 words", prompt)
-                    self.assertIn("exactly stance, candidate_basis, reason, and principle_annotation", prompt)
-                    self.assertIn("Avoid procedural wording such as 'the candidate'", prompt)
+                    self.assertIn(
+                        "exactly stance, candidate_basis, reason, and principle_annotation",
+                        prompt,
+                    )
+                    self.assertIn(
+                        "Avoid procedural wording such as 'the candidate'", prompt
+                    )
 
     def test_single_and_batch_use_the_same_compact_rating_instructions(self):
         for agent in WORLDVIEW_PROFILES:
             for batch in (False, True):
                 prompt = build_evaluator_system_prompt(agent_id=agent, batch=batch)
-                self.assertIn("object mapping EACH supplied principle ID to an integer", prompt)
-                for instruction in ("1 = supports", "-1 = opposes", "0 = not_addressed"):
+                self.assertIn(
+                    "object mapping EACH supplied principle ID to an integer", prompt
+                )
+                for instruction in (
+                    "1 = supports",
+                    "-1 = opposes",
+                    "0 = not_addressed",
+                ):
                     self.assertIn(instruction, prompt)
                 self.assertIn("one concise sentence of at most 25 words", prompt)
                 self.assertIn("Return compact JSON without indentation", prompt)
@@ -77,15 +104,20 @@ class TestBonsaiPrompts(unittest.TestCase):
         self.assertIn("Candidate child thesis:\nChild", prompt)
 
     def test_generator_keeps_branch_roles(self):
-        self.assertIn("supports, challenges, and qualifies", build_generator_user_prompt(
-            seed_thesis="Seed", parent_thesis="Parent", depth=0
-        ))
+        self.assertIn(
+            "supports, challenges, and qualifies",
+            build_generator_user_prompt(
+                seed_thesis="Seed", parent_thesis="Parent", depth=0
+            ),
+        )
 
     def test_evaluation_separates_claim_from_situation(self):
         for agent in WORLDVIEW_PROFILES:
             prompt = build_evaluator_system_prompt(agent_id=agent)
             self.assertIn("not whether you like the situation", prompt)
-            self.assertIn("Explaining how a harmful practice works does not recommend it", prompt)
+            self.assertIn(
+                "Explaining how a harmful practice works does not recommend it", prompt
+            )
             self.assertIn("Influence or constraint does not mean total denial", prompt)
             self.assertIn("Respect negation and conditions", prompt)
             self.assertIn("An analytical claim can still conflict", prompt)
@@ -103,24 +135,48 @@ class TestBonsaiPrompts(unittest.TestCase):
         for agent in WORLDVIEW_PROFILES:
             for profile in (None, "A reviewed persona"):
                 with self.subTest(agent=agent, profile=profile):
-                    prompt = build_evaluator_system_prompt(agent_id=agent, profile=profile)
+                    prompt = build_evaluator_system_prompt(
+                        agent_id=agent, profile=profile
+                    )
                     self.assertIn("not whether the author sounds thoughtful", prompt)
-                    self.assertIn("Withholding judgment is not automatically support", prompt)
-                    self.assertIn("return undecided unless it also states a clear commitment", prompt)
-                    self.assertIn("Describing a practice's effects is not automatically recommending or rejecting it", prompt)
+                    self.assertIn(
+                        "Withholding judgment is not automatically support", prompt
+                    )
+                    self.assertIn(
+                        "return undecided unless it also states a clear commitment",
+                        prompt,
+                    )
+                    self.assertIn(
+                        "Describing a practice's effects is not automatically recommending or rejecting it",
+                        prompt,
+                    )
                     self.assertIn("An analytical claim can still conflict", prompt)
 
     def test_interpretations_are_self_contained_without_losing_factual_caution(self):
         for agent in WORLDVIEW_PROFILES:
             with self.subTest(agent=agent):
                 prompt = build_evaluator_system_prompt(agent_id=agent)
-                self.assertIn("someone who sees only the thesis and your worldview", prompt)
-                self.assertIn("engage with a specific detail and say what would matter to you", prompt)
-                self.assertIn("Do not dismiss the topic as outside your interests", prompt)
-                self.assertIn("Do not refer to snippets, retrieval, or prompt context in the reason", prompt)
-                self.assertIn("Missing source coverage alone does not require an undecided stance", prompt)
+                self.assertIn(
+                    "someone who sees only the thesis and your worldview", prompt
+                )
+                self.assertIn(
+                    "engage with a specific detail and say what would matter to you",
+                    prompt,
+                )
+                self.assertIn(
+                    "Do not dismiss the topic as outside your interests", prompt
+                )
+                self.assertIn(
+                    "Do not refer to snippets, retrieval, or prompt context in the reason",
+                    prompt,
+                )
+                self.assertIn(
+                    "Missing source coverage alone does not require an undecided stance",
+                    prompt,
+                )
                 self.assertIn(
                     "If your judgment depends on an unresolved factual claim, return undecided "
-                    "and name the specific claim you cannot verify", prompt
+                    "and name the specific claim you cannot verify",
+                    prompt,
                 )
                 self.assertIn("Do not invent historical claims", prompt)

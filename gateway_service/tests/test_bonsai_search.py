@@ -6,15 +6,11 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.schemas.bonsai import (
-    AgentEvaluation,
-    EvaluationDecision,
-    GeneratedChildNode,
-)
-from principle_fixtures import empty_annotation, principle_fields
+from app.schemas.bonsai import AgentEvaluation, EvaluationDecision, GeneratedChildNode
 from app.schemas.bonsai_analysis import BonsaiSearchPolicy
 from app.worldview.bonsai_search import suggest_next_node
 from app.worldview.bonsai_state import BonsaiStateStore
+from principle_fixtures import empty_annotation, principle_fields
 
 
 def evaluation(
@@ -22,8 +18,11 @@ def evaluation(
 ) -> AgentEvaluation:
     ids = list(empty_annotation(agent_id)["readings"])
     if ratings is None:
-        ratings = ({ids[0]: 1, ids[1]: -1} if stance == "undecided"
-                   else {identifier: 1 if stance == "support" else -1 for identifier in ids})
+        ratings = (
+            {ids[0]: 1, ids[1]: -1}
+            if stance == "undecided"
+            else {identifier: 1 if stance == "support" else -1 for identifier in ids}
+        )
     return AgentEvaluation(
         **principle_fields(agent_id, ratings=ratings),
         agent_id=agent_id,
@@ -50,50 +49,91 @@ def generated_child(
 
 
 class TestBonsaiSearch(unittest.TestCase):
-    def test_weighted_scores_distinguish_two_support_stances_without_changing_pruning(self):
+    def test_weighted_scores_distinguish_two_support_stances_without_changing_pruning(
+        self,
+    ):
         store, tree_id, children = self._evaluated_tree()
         tree = store.get_tree(session_id="s1", tree_id=tree_id)
         # Identical wording and resonance isolate the primary policy term.
         for node in tree.nodes[1:]:
             node.thesis = "Careful learning supports independent judgment."
-        tree.nodes[1].evaluations.cambridge = evaluation("cambridge", "support", ratings={"P01": 1}, resonance=0)
-        tree.nodes[1].evaluations.heidelberg = evaluation("heidelberg", "support", ratings={"P09": -1}, resonance=0)
-        tree.nodes[2].evaluations.cambridge = evaluation("cambridge", "support", resonance=0)
-        tree.nodes[2].evaluations.heidelberg = evaluation("heidelberg", "support", resonance=0)
+        tree.nodes[1].evaluations.cambridge = evaluation(
+            "cambridge", "support", ratings={"P01": 1}, resonance=0
+        )
+        tree.nodes[1].evaluations.heidelberg = evaluation(
+            "heidelberg", "support", ratings={"P09": -1}, resonance=0
+        )
+        tree.nodes[2].evaluations.cambridge = evaluation(
+            "cambridge", "support", resonance=0
+        )
+        tree.nodes[2].evaluations.heidelberg = evaluation(
+            "heidelberg", "support", resonance=0
+        )
         # Strong alignment cannot make an opposed branch eligible.
         all_supported = {key: 1 for key in empty_annotation("heidelberg")["readings"]}
-        tree.nodes[3].evaluations.heidelberg = evaluation("heidelberg", "oppose", ratings=all_supported)
-        for policy in (BonsaiSearchPolicy.tension_first, BonsaiSearchPolicy.greedy_tension):
-            result = suggest_next_node(tree, policy, lineage_parent_id=tree.root_node_id)
+        tree.nodes[3].evaluations.heidelberg = evaluation(
+            "heidelberg", "oppose", ratings=all_supported
+        )
+        for policy in (
+            BonsaiSearchPolicy.tension_first,
+            BonsaiSearchPolicy.greedy_tension,
+        ):
+            result = suggest_next_node(
+                tree, policy, lineage_parent_id=tree.root_node_id
+            )
             self.assertEqual(result.node_id, children[0])
-            gap = abs(tree.nodes[1].evaluations.cambridge.worldview_alignment
-                      - tree.nodes[1].evaluations.heidelberg.worldview_alignment)
+            gap = abs(
+                tree.nodes[1].evaluations.cambridge.worldview_alignment
+                - tree.nodes[1].evaluations.heidelberg.worldview_alignment
+            )
             self.assertAlmostEqual(result.components.alignment_gap, gap, places=6)
             self.assertAlmostEqual(result.priority_score, round(0.6 * round(gap, 6), 6))
             self.assertEqual(result.frontier_size, 2)
-        self.assertEqual(suggest_next_node(tree, BonsaiSearchPolicy.consensus_first).node_id, children[1])
-        self.assertEqual(suggest_next_node(tree, BonsaiSearchPolicy.breadth_first).node_id, children[0])
+        self.assertEqual(
+            suggest_next_node(tree, BonsaiSearchPolicy.consensus_first).node_id,
+            children[1],
+        )
+        self.assertEqual(
+            suggest_next_node(tree, BonsaiSearchPolicy.breadth_first).node_id,
+            children[0],
+        )
 
     def test_missing_alignment_remains_eligible_but_never_gets_an_invented_score(self):
         store, tree_id, children = self._evaluated_tree()
         tree = store.get_tree(session_id="s1", tree_id=tree_id)
-        tree.nodes[1].evaluations.heidelberg = evaluation("heidelberg", "support", ratings={})
-        for policy in (BonsaiSearchPolicy.tension_first, BonsaiSearchPolicy.consensus_first,
-                       BonsaiSearchPolicy.greedy_tension):
-            result = suggest_next_node(tree, policy, lineage_parent_id=tree.root_node_id)
+        tree.nodes[1].evaluations.heidelberg = evaluation(
+            "heidelberg", "support", ratings={}
+        )
+        for policy in (
+            BonsaiSearchPolicy.tension_first,
+            BonsaiSearchPolicy.consensus_first,
+            BonsaiSearchPolicy.greedy_tension,
+        ):
+            result = suggest_next_node(
+                tree, policy, lineage_parent_id=tree.root_node_id
+            )
             self.assertEqual(result.node_id, children[1])
             missing = result.ranked_candidates[-1]
             self.assertEqual(missing.node_id, children[0])
             self.assertIsNone(missing.priority_score)
             self.assertIsNone(missing.components)
             self.assertEqual(result.frontier_size, 2)
-        self.assertEqual(suggest_next_node(tree, BonsaiSearchPolicy.breadth_first).node_id, children[0])
-        tree.nodes[2].evaluations.cambridge = evaluation("cambridge", "support", ratings={})
+        self.assertEqual(
+            suggest_next_node(tree, BonsaiSearchPolicy.breadth_first).node_id,
+            children[0],
+        )
+        tree.nodes[2].evaluations.cambridge = evaluation(
+            "cambridge", "support", ratings={}
+        )
         for policy in BonsaiSearchPolicy:
-            result = suggest_next_node(tree, policy, lineage_parent_id=tree.root_node_id)
+            result = suggest_next_node(
+                tree, policy, lineage_parent_id=tree.root_node_id
+            )
             self.assertEqual(result.node_id, children[0])
             self.assertIsNone(result.priority_score)
-            self.assertTrue(all(c.priority_score is None for c in result.ranked_candidates))
+            self.assertTrue(
+                all(c.priority_score is None for c in result.ranked_candidates)
+            )
             if policy != BonsaiSearchPolicy.breadth_first:
                 self.assertIn("unavailable", result.reason)
 
@@ -119,14 +159,24 @@ class TestBonsaiSearch(unittest.TestCase):
         tree = store.get_tree(session_id="s1", tree_id=tree_id)
         for node in tree.nodes[1:]:
             node.thesis = "The same thesis."
-        tree.nodes[1].evaluations.heidelberg = evaluation("heidelberg", "support", ratings={})
+        tree.nodes[1].evaluations.heidelberg = evaluation(
+            "heidelberg", "support", ratings={}
+        )
         for agent_id in ("cambridge", "heidelberg"):
             ratings = {key: -1 for key in empty_annotation(agent_id)["readings"]}
-            setattr(tree.nodes[2].evaluations, agent_id,
-                    evaluation(agent_id, "support", ratings=ratings, resonance=0))
-        for policy in (BonsaiSearchPolicy.tension_first, BonsaiSearchPolicy.consensus_first,
-                       BonsaiSearchPolicy.greedy_tension):
-            result = suggest_next_node(tree, policy, lineage_parent_id=tree.root_node_id)
+            setattr(
+                tree.nodes[2].evaluations,
+                agent_id,
+                evaluation(agent_id, "support", ratings=ratings, resonance=0),
+            )
+        for policy in (
+            BonsaiSearchPolicy.tension_first,
+            BonsaiSearchPolicy.consensus_first,
+            BonsaiSearchPolicy.greedy_tension,
+        ):
+            result = suggest_next_node(
+                tree, policy, lineage_parent_id=tree.root_node_id
+            )
             self.assertEqual(result.node_id, children[1])
             self.assertEqual(result.priority_score, 0)
             self.assertIsNone(result.ranked_candidates[-1].priority_score)
@@ -147,8 +197,12 @@ class TestBonsaiSearch(unittest.TestCase):
         self.assertEqual(tension.frontier_size, 2)
         self.assertEqual(consensus.frontier_size, 2)
         self.assertIsNone(breadth.priority_score)
-        self.assertAlmostEqual(tension.priority_score,
-            round(0.6 * tension.components.alignment_gap + 0.25 * 0.942809 + 0.15 * 0.5, 6))
+        self.assertAlmostEqual(
+            tension.priority_score,
+            round(
+                0.6 * tension.components.alignment_gap + 0.25 * 0.942809 + 0.15 * 0.5, 6
+            ),
+        )
         self.assertEqual(consensus.priority_score, 0.925)
         self.assertEqual(
             [candidate.node_id for candidate in tension.ranked_candidates],

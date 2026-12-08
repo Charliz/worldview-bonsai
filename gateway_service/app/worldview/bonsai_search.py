@@ -146,8 +146,10 @@ def suggest_next_node(
         ranked = sorted(
             scored,
             key=lambda item: (
-                item[0] is None, -(item[0] or 0),
-                item[1].node.depth, item[1].position,
+                item[0] is None,
+                -(item[0] or 0),
+                item[1].node.depth,
+                item[1].position,
             ),
         )
         priority, selected = ranked[0]

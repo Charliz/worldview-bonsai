@@ -1,10 +1,12 @@
 """Shared candidate schema, prompt, and deterministic role-preserving selection."""
+
+import re
 from collections import Counter
 from itertools import combinations, product
-import re
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+
 from app.worldview.seed_guidance import SEED_GUIDANCE
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 AGENTS = ("cambridge", "heidelberg")
 GENERATOR_TOKENS = 3000
@@ -50,6 +52,7 @@ recognition and voluntary competition. Explore real costs between worthwhile cho
 where relevant; do not turn either persona into an extreme or force opposition.
 """
 
+
 def normalized(text: str) -> str:
     return " ".join(re.findall(r"\w+", text.casefold()))
 
@@ -74,6 +77,7 @@ class Pool(BaseModel):
             raise ValueError("Expected six distinct, nonempty theses")
         return self
 
+
 def word_distance(left: str, right: str) -> float:
     a, b = set(normalized(left).split()), set(normalized(right).split())
     return 1 - len(a & b) / len(a | b) if a | b else 0
@@ -81,25 +85,43 @@ def word_distance(left: str, right: str) -> float:
 
 def select_candidates(rows: list[dict]) -> dict:
     # Corrected quotes are not reliable evidence of a neutral worldview cell.
-    eligible = [r for r in rows if all(
-        a in r["evaluations"] and not r["evaluations"][a].get("grounding_corrected", False)
-        for a in AGENTS) and not r.get("errors")]
+    eligible = [
+        r
+        for r in rows
+        if all(
+            a in r["evaluations"]
+            and not r["evaluations"][a].get("grounding_corrected", False)
+            for a in AGENTS
+        )
+        and not r.get("errors")
+    ]
     cells = lambda r: tuple(r["evaluations"][a]["stance"] for a in AGENTS)
     by_role = {role: [r for r in eligible if r["role"] == role] for role in ROLES}
     missing = [role for role, candidates in by_role.items() if not candidates]
     if missing:
-        return {"selected_ids": [], "status": "insufficient_reliable_candidates",
-                "eligible_count": len(eligible), "missing_roles": missing}
+        return {
+            "selected_ids": [],
+            "status": "insufficient_reliable_candidates",
+            "eligible_count": len(eligible),
+            "missing_roles": missing,
+        }
 
     def score(group):
-        distances = [word_distance(a["thesis"], b["thesis"]) for a, b in combinations(group, 2)]
+        distances = [
+            word_distance(a["thesis"], b["thesis"]) for a, b in combinations(group, 2)
+        ]
         return len({cells(r) for r in group}), min(distances), sum(distances)
 
     # At most eight trios: one candidate per role, with stable order for ties.
     chosen = max(product(*(by_role[role] for role in ROLES)), key=score)
     coverage, minimum, total = score(chosen)
-    return {"selected_ids": [r["id"] for r in chosen], "status": "selected",
-            "eligible_count": len(eligible), "observed_cell_count": len({cells(r) for r in eligible}),
-            "selected_cell_count": coverage, "minimum_word_distance": minimum,
-            "mean_word_distance": total / 3,
-            "selected_roles": {r["role"]: r["id"] for r in chosen}}
+    return {
+        "selected_ids": [r["id"] for r in chosen],
+        "status": "selected",
+        "eligible_count": len(eligible),
+        "observed_cell_count": len({cells(r) for r in eligible}),
+        "selected_cell_count": coverage,
+        "minimum_word_distance": minimum,
+        "mean_word_distance": total / 3,
+        "selected_roles": {r["role"]: r["id"] for r in chosen},
+    }

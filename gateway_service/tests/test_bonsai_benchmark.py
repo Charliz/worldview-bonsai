@@ -343,7 +343,11 @@ class TestBonsaiBenchmark(unittest.TestCase):
         self.assertTrue(all(values["sample_count"] == 0 for values in result.values()))
 
     def test_metadata_records_content_fingerprints(self) -> None:
-        for name in ("principle_catalogue_sha256", "principle_prompt_sha256", "principle_scoring_sha256"):
+        for name in (
+            "principle_catalogue_sha256",
+            "principle_prompt_sha256",
+            "principle_scoring_sha256",
+        ):
             self.assertTrue(benchmark.FINGERPRINT_PATHS[name].is_file())
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)

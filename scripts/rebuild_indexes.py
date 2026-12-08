@@ -11,6 +11,5 @@ if str(GATEWAY_SERVICE) not in sys.path:
 
 from app.worldview.scripts.rebuild_indexes import main
 
-
 if __name__ == "__main__":
     main()

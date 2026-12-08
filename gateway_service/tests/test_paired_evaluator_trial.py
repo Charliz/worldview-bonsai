@@ -1,10 +1,11 @@
 import importlib.util
 import json
-from pathlib import Path
 import sys
 import tempfile
-from types import SimpleNamespace
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
 from principle_fixtures import empty_annotation
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -73,7 +74,9 @@ class TestPairedEvaluatorTrial(unittest.IsolatedAsyncioTestCase):
             pair = next(r for r in rows if r["variant"] == "paired")
             pair_context = json.loads(pair["user_prompt"])["retrieved_context"]
             for r in rows:
-                self.assertEqual(r["max_tokens"], trial.EVALUATOR_MAX_TOKENS * len(r["agents"]))
+                self.assertEqual(
+                    r["max_tokens"], trial.EVALUATOR_MAX_TOKENS * len(r["agents"])
+                )
                 self.assertNotIn("debate_position", r["user_prompt"])
                 for agent in r["agents"]:
                     self.assertIn(
@@ -96,8 +99,12 @@ class TestPairedEvaluatorTrial(unittest.IsolatedAsyncioTestCase):
             self.assertIn("do not pick a winner", r["system_prompt"])
 
     def test_pair_requires_both_agents_and_no_extra_fields(self):
-        value = dict(stance="undecided", candidate_basis="", reason="Unclear",
-                     principle_annotation=empty_annotation("cambridge"))
+        value = dict(
+            stance="undecided",
+            candidate_basis="",
+            reason="Unclear",
+            principle_annotation=empty_annotation("cambridge"),
+        )
         with self.assertRaises(ValueError):
             trial.PairResult.model_validate({"cambridge": value})
         with self.assertRaises(ValueError):
@@ -110,8 +117,12 @@ class TestPairedEvaluatorTrial(unittest.IsolatedAsyncioTestCase):
     def test_grounding_correction_is_not_a_passing_neutral(self):
         case = next(c for c in self.contract.cases if c.case_id == "neutral_preference")
         raw = json.dumps(
-            dict(stance="support", candidate_basis="Not in thesis", reason="Test",
-                 principle_annotation=empty_annotation("cambridge"))
+            dict(
+                stance="support",
+                candidate_basis="Not in thesis",
+                reason="Test",
+                principle_annotation=empty_annotation("cambridge"),
+            )
         )
         result = trial.judge_response(
             dict(variant="isolated", agents=["cambridge"]), raw, case
@@ -133,8 +144,12 @@ class TestPairedEvaluatorTrial(unittest.IsolatedAsyncioTestCase):
             if len(calls) == 2:
                 return "truncated {"
             return json.dumps(
-                dict(stance="undecided", candidate_basis="", reason="Unresolved",
-                     principle_annotation=empty_annotation("cambridge"))
+                dict(
+                    stance="undecided",
+                    candidate_basis="",
+                    reason="Unresolved",
+                    principle_annotation=empty_annotation("cambridge"),
+                )
             )
 
         with tempfile.TemporaryDirectory() as d:

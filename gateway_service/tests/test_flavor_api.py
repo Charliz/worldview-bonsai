@@ -38,12 +38,16 @@ class TestFlavorApi(unittest.TestCase):
 
     def test_flavor_rejects_unknown_node(self) -> None:
         session_id = self.client.post("/sessions", json={}).json()["session_id"]
-        response = self.client.post(f"/sessions/{session_id}/bonsai/trees/t1/nodes/n1/flavor")
+        response = self.client.post(
+            f"/sessions/{session_id}/bonsai/trees/t1/nodes/n1/flavor"
+        )
         self.assertEqual(response.status_code, 404)
 
     def test_flavor_returns_payload_for_node(self) -> None:
         session_id = self.client.post("/sessions", json={}).json()["session_id"]
-        tree = bonsai_state_store.create_tree(session_id=session_id, seed_thesis="Root thesis")
+        tree = bonsai_state_store.create_tree(
+            session_id=session_id, seed_thesis="Root thesis"
+        )
         mocked = FlavorResponse(
             cambridge="Cambridge reply",
             heidelberg="Heidelberg reply",

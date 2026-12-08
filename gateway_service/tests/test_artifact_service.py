@@ -1,8 +1,8 @@
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
-import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -18,7 +18,9 @@ class TestArtifactService(unittest.TestCase):
     def test_load_artifacts_for_real_pack(self) -> None:
         artifacts = load_artifacts_for_pack("cambridge_1820_1914")
         self.assertGreaterEqual(len(artifacts), 1)
-        self.assertTrue(any(item.id == "cambridge_built_for_the_few" for item in artifacts))
+        self.assertTrue(
+            any(item.id == "cambridge_built_for_the_few" for item in artifacts)
+        )
 
     def test_malformed_yaml_raises_clear_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

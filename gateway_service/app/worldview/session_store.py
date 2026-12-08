@@ -20,13 +20,17 @@ class SessionStore:
     def __init__(self) -> None:
         self._sessions: dict[str, SessionRecord] = {}
 
-    def create(self, npc_ids: list[str] | None, period_hint: str | None) -> SessionRecord:
+    def create(
+        self, npc_ids: list[str] | None, period_hint: str | None
+    ) -> SessionRecord:
         if period_hint not in VALID_PERIOD_HINTS:
             raise ValueError(f"Unsupported period_hint: {period_hint}")
 
         resolved_npc_ids = self._resolve_npc_ids(npc_ids)
         session_id = uuid4().hex
-        session = SessionRecord(id=session_id, npc_ids=resolved_npc_ids, period_hint=period_hint)
+        session = SessionRecord(
+            id=session_id, npc_ids=resolved_npc_ids, period_hint=period_hint
+        )
         self._sessions[session_id] = session
         return session
 

@@ -12,9 +12,9 @@ if str(ROOT) not in sys.path:
 
 from app.api.worldview import router
 from app.core.security import verify_token
+from app.schemas.runtime import LlmRuntimeMetadata
 from app.worldview.artifact_service import session_artifact_store
 from app.worldview.session_store import session_store
-from app.schemas.runtime import LlmRuntimeMetadata
 
 
 def _test_app() -> FastAPI:

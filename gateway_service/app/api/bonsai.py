@@ -27,9 +27,13 @@ def _require_session(session_id: str) -> None:
     response_model=BonsaiTree,
     dependencies=[Depends(verify_token)],
 )
-async def create_bonsai_tree(session_id: str, payload: BonsaiTreeCreateRequest) -> BonsaiTree:
+async def create_bonsai_tree(
+    session_id: str, payload: BonsaiTreeCreateRequest
+) -> BonsaiTree:
     _require_session(session_id)
-    return bonsai_state_store.create_tree(session_id=session_id, seed_thesis=payload.seed_thesis)
+    return bonsai_state_store.create_tree(
+        session_id=session_id, seed_thesis=payload.seed_thesis
+    )
 
 
 @router.get(

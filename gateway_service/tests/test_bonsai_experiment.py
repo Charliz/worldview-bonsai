@@ -14,7 +14,6 @@ from app.schemas.bonsai import (
     GeneratedChildNode,
     GeneratorStatus,
 )
-from principle_fixtures import empty_annotation, principle_fields
 from app.schemas.bonsai_analysis import BonsaiSearchPolicy
 from app.schemas.bonsai_experiment import (
     BonsaiExperimentCreateRequest,
@@ -25,14 +24,20 @@ from app.worldview.bonsai_engine import BonsaiGrowResult
 from app.worldview.bonsai_experiment import BonsaiExperimentRunner
 from app.worldview.bonsai_experiment_state import BonsaiExperimentStateStore
 from app.worldview.bonsai_state import BonsaiStateStore
+from principle_fixtures import empty_annotation, principle_fields
 
 
 def evaluation(
     agent_id: str, stance: str, *, resonance: float = 0.5
 ) -> AgentEvaluation:
     return AgentEvaluation(
-        **principle_fields(agent_id, ratings={identifier: 1 if stance == "support" else -1
-            for identifier in empty_annotation(agent_id)["readings"]}),
+        **principle_fields(
+            agent_id,
+            ratings={
+                identifier: 1 if stance == "support" else -1
+                for identifier in empty_annotation(agent_id)["readings"]
+            },
+        ),
         agent_id=agent_id,
         decision=(
             EvaluationDecision.prune if stance == "oppose" else EvaluationDecision.keep
@@ -86,7 +91,11 @@ class FakeExperimentEngine:
             parent_id=kwargs["node_id"],
             child_nodes=children,
         )
-        await self.evaluate_nodes(session_id=kwargs["session_id"], tree_id=kwargs["tree_id"], node_ids=created_ids)
+        await self.evaluate_nodes(
+            session_id=kwargs["session_id"],
+            tree_id=kwargs["tree_id"],
+            node_ids=created_ids,
+        )
         return BonsaiGrowResult(
             created_node_ids=created_ids,
             child_nodes=children,

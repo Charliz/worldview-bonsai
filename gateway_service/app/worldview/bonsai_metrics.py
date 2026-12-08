@@ -105,7 +105,9 @@ def analyze_bonsai_tree(tree: BonsaiTree) -> BonsaiAnalysis:
     # Selected nodes already contribute to the legacy counts above. Include pool
     # work that did not become visible nodes, including unsuccessful attempts.
     for run in tree.candidate_pool_runs:
-        generator_calls_made += run["generator_calls"] - int(run["status"] == "committed")
+        generator_calls_made += run["generator_calls"] - int(
+            run["status"] == "committed"
+        )
         evaluator_calls_made += run["evaluator_calls"] - run["selected_evaluations"]
     total_llm_calls = generator_calls_made + evaluator_calls_made
 

@@ -5,7 +5,6 @@ from pathlib import Path
 from uuid import uuid4
 
 import yaml
-
 from app.worldview.npc_registry import get_npc_registry
 from app.worldview.paths import get_packs_root, resolve_pack_dir
 
@@ -45,7 +44,9 @@ def _iter_artifact_files(pack_id: str) -> list[Path]:
     return sorted(artifacts_dir.glob("*.yaml"))
 
 
-def _validate_artifact_payload(payload: dict, artifact_file: Path, pack_id: str) -> ArtifactRecord:
+def _validate_artifact_payload(
+    payload: dict, artifact_file: Path, pack_id: str
+) -> ArtifactRecord:
     missing = [field for field in REQUIRED_FIELDS if field not in payload]
     if missing:
         raise ArtifactValidationError(
@@ -129,7 +130,9 @@ def load_artifacts_for_npcs(npc_ids: list[str]) -> list[ArtifactRecord]:
     return sorted(artifacts, key=lambda artifact: (artifact.pack_id, artifact.id))
 
 
-def get_artifact_for_npcs(npc_ids: list[str], artifact_id: str) -> ArtifactRecord | None:
+def get_artifact_for_npcs(
+    npc_ids: list[str], artifact_id: str
+) -> ArtifactRecord | None:
     for artifact in load_artifacts_for_npcs(npc_ids):
         if artifact.id == artifact_id:
             return artifact
@@ -150,7 +153,9 @@ class SessionArtifactStore:
         if not clean_text:
             raise ArtifactValidationError("user_artifact.text cannot be empty")
         artifact_id = f"user_artifact_{uuid4().hex}"
-        title = next((line.strip() for line in clean_text.splitlines() if line.strip()), "")
+        title = next(
+            (line.strip() for line in clean_text.splitlines() if line.strip()), ""
+        )
         artifact = ArtifactRecord(
             id=artifact_id,
             pack_id="user",
@@ -164,7 +169,9 @@ class SessionArtifactStore:
         self.artifacts[(session_id, artifact.id)] = artifact
         return artifact
 
-    def create_topic_artifact(self, *, session_id: str, user_message: str) -> ArtifactRecord:
+    def create_topic_artifact(
+        self, *, session_id: str, user_message: str
+    ) -> ArtifactRecord:
         clean_message = user_message.strip()
         artifact_id = f"user_topic_{uuid4().hex}"
         title = clean_message[:80] or "User debate topic"
@@ -186,7 +193,11 @@ class SessionArtifactStore:
 
     def list_for_session(self, session_id: str) -> list[ArtifactRecord]:
         return sorted(
-            [artifact for (stored_session_id, _), artifact in self.artifacts.items() if stored_session_id == session_id],
+            [
+                artifact
+                for (stored_session_id, _), artifact in self.artifacts.items()
+                if stored_session_id == session_id
+            ],
             key=lambda artifact: artifact.id,
         )
 

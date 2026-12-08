@@ -1,8 +1,8 @@
 import copy
 import math
-from pathlib import Path
 import sys
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,8 +17,11 @@ class TestNpcPrinciples(unittest.TestCase):
     def test_catalogue_and_rankings_complete(self):
         self.assertEqual(len(self.data["principles"]), 30)
         self.assertEqual(self.data["recommended_size"], 8)
-        self.assertEqual(set(self.data["rankings"]["cambridge"][:8]) &
-                         set(self.data["rankings"]["heidelberg"][:8]), {"P05"})
+        self.assertEqual(
+            set(self.data["rankings"]["cambridge"][:8])
+            & set(self.data["rankings"]["heidelberg"][:8]),
+            {"P05"},
+        )
 
     def test_weights_for_each_shortlist(self):
         for npc in study.NPCS:
@@ -34,7 +37,9 @@ class TestNpcPrinciples(unittest.TestCase):
 
     def test_rerank_nonconsecutive_selection(self):
         weights = study.rank_weights(["P01", "P09", "P30"])
-        self.assertEqual(list(weights.values()), list(study.rank_weights(["a", "b", "c"]).values()))
+        self.assertEqual(
+            list(weights.values()), list(study.rank_weights(["a", "b", "c"]).values())
+        )
         self.assertAlmostEqual(weights["P01"] / weights["P30"], 2)
         self.assertEqual(study.rank_weights(["P30"]), {"P30": 1})
 
@@ -44,7 +49,14 @@ class TestNpcPrinciples(unittest.TestCase):
                 study.rank_weights(ids)
 
     def test_reject_invalid_rankings_and_evidence(self):
-        for mutation in ("duplicate", "missing", "unknown", "evidence", "name", "empty"):
+        for mutation in (
+            "duplicate",
+            "missing",
+            "unknown",
+            "evidence",
+            "name",
+            "empty",
+        ):
             data = copy.deepcopy(self.data)
             if mutation == "duplicate":
                 data["rankings"]["cambridge"][1] = "P01"
@@ -72,7 +84,9 @@ class TestNpcPrinciples(unittest.TestCase):
             elif mutation == "reading":
                 item["readings"]["cambridge"]["P01"] = "keep"
             elif mutation == "duplicate":
-                data["worksheet"][1].update(dataset=item["dataset"], case_id=item["case_id"])
+                data["worksheet"][1].update(
+                    dataset=item["dataset"], case_id=item["case_id"]
+                )
             else:
                 item["dataset"] = "../README.md"
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
@@ -88,8 +102,13 @@ class TestNpcPrinciples(unittest.TestCase):
         document = (ROOT / "docs" / "npc_principles_study.md").read_text()
         principles = {item["id"]: item for item in self.data["principles"]}
         for identifier, principle in principles.items():
-            ranks = [self.data["rankings"][npc].index(identifier) + 1 for npc in study.NPCS]
-            self.assertIn(f"| {identifier} | {principle['name']} | {ranks[0]} | {ranks[1]} |", document)
+            ranks = [
+                self.data["rankings"][npc].index(identifier) + 1 for npc in study.NPCS
+            ]
+            self.assertIn(
+                f"| {identifier} | {principle['name']} | {ranks[0]} | {ranks[1]} |",
+                document,
+            )
         weights = study.rank_weights(self.data["rankings"]["cambridge"][:8])
         cumulative = 0
         for rank, weight in enumerate(weights.values(), 1):
@@ -98,7 +117,10 @@ class TestNpcPrinciples(unittest.TestCase):
             for npc in study.NPCS:
                 identifier = self.data["rankings"][npc][rank - 1]
                 names.append(f"{identifier} {principles[identifier]['name']}")
-            self.assertIn(f"| {rank} | {' | '.join(names)} | {weight:.2%} | {cumulative:.2%} |", document)
+            self.assertIn(
+                f"| {rank} | {' | '.join(names)} | {weight:.2%} | {cumulative:.2%} |",
+                document,
+            )
 
     def test_full_catalogue_report_does_not_invent_tail_readings(self):
         report = study.render_report(self.data, size=30)
@@ -118,7 +140,9 @@ class TestNpcPrinciples(unittest.TestCase):
     def test_cli_variants_are_offline(self):
         for size in (6, 8, 10, 30):
             with patch("builtins.print") as output:
-                self.assertEqual(study.main(["--size", str(size), "--npc", "cambridge"]), 0)
+                self.assertEqual(
+                    study.main(["--size", str(size), "--npc", "cambridge"]), 0
+                )
                 self.assertIn(f"Cambridge: {size} Principles", output.call_args.args[0])
 
     def test_invalid_report_selection(self):
@@ -152,19 +176,28 @@ class TestNpcPrinciples(unittest.TestCase):
             for npc in study.NPCS:
                 for size in (6, 8, 10):
                     result = study.score_case(self.data, case, npc, size)
-                    self.assertAlmostEqual(result["supported_weight"] + result["opposed_weight"], result["coverage"])
+                    self.assertAlmostEqual(
+                        result["supported_weight"] + result["opposed_weight"],
+                        result["coverage"],
+                    )
                     self.assertGreaterEqual(result["coverage"], 0)
                     self.assertLessEqual(result["coverage"], 1)
 
     def test_prepared_boundaries_expose_mixed_and_shared_readings(self):
         cases = {item["case_id"]: item for item in self.data["boundary_cases"]}
-        for identifier, npc in (("SB01", "cambridge"), ("SB02", "heidelberg"), ("SB04", "cambridge")):
+        for identifier, npc in (
+            ("SB01", "cambridge"),
+            ("SB02", "heidelberg"),
+            ("SB04", "cambridge"),
+        ):
             result = study.score_case(self.data, cases[identifier], npc, 8)
             self.assertGreater(result["supported_weight"], 0)
             self.assertGreater(result["opposed_weight"], 0)
             self.assertGreater(result["alignment_score"], 0.5)
             self.assertNotIn("decision", result)
-        shared = [study.score_case(self.data, cases["SB03"], npc, 8) for npc in study.NPCS]
+        shared = [
+            study.score_case(self.data, cases["SB03"], npc, 8) for npc in study.NPCS
+        ]
         self.assertTrue(all(result["conditional_alignment"] == 1 for result in shared))
         self.assertNotEqual(shared[0]["coverage"], shared[1]["coverage"])
         self.assertNotEqual(shared[0]["alignment_score"], shared[1]["alignment_score"])
@@ -181,13 +214,27 @@ class TestNpcPrinciples(unittest.TestCase):
         report = study.render_report(self.data)
         self.assertIn("Supporting weight:", report)
         self.assertIn("opposing weight:", report)
-        self.assertIn("Mixed readings: the aggregate does not resolve important objections.", report)
-        self.assertIn("Any score gap reflects weights/coverage, not opposition.", report)
-        self.assertIn("Synthetic scoring fixture; overall stance labels unavailable.", report)
+        self.assertIn(
+            "Mixed readings: the aggregate does not resolve important objections.",
+            report,
+        )
+        self.assertIn(
+            "Any score gap reflects weights/coverage, not opposition.", report
+        )
+        self.assertIn(
+            "Synthetic scoring fixture; overall stance labels unavailable.", report
+        )
         self.assertIn("Excluded P05:", report)
 
     def test_malformed_prepared_cases_and_redundancies_rejected(self):
-        for mutation in ("missing", "duplicate", "blank", "dataset", "unknown_npc", "invalid_group"):
+        for mutation in (
+            "missing",
+            "duplicate",
+            "blank",
+            "dataset",
+            "unknown_npc",
+            "invalid_group",
+        ):
             data = copy.deepcopy(self.data)
             case = data["boundary_cases"][0]
             if mutation == "missing":
@@ -201,7 +248,9 @@ class TestNpcPrinciples(unittest.TestCase):
             elif mutation == "unknown_npc":
                 case["redundancies"] = {"unknown": []}
             else:
-                case["redundancies"] = {"cambridge": [{"principles": ["P02", "P99"], "reason": "invalid"}]}
+                case["redundancies"] = {
+                    "cambridge": [{"principles": ["P02", "P99"], "reason": "invalid"}]
+                }
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 study.validate_catalogue(data)
 
@@ -210,16 +259,28 @@ class TestPrincipleScoring(unittest.TestCase):
     def setUp(self):
         self.weights = {"P01": 0.3, "P02": 0.1, "P03": 0.6}
         self.thesis = "Careful work matters. People should choose. Keep promises."
-        self.claims = {"care": "Careful work matters", "choice": "People should choose",
-                       "duty": "Keep promises"}
+        self.claims = {
+            "care": "Careful work matters",
+            "choice": "People should choose",
+            "duty": "Keep promises",
+        }
 
     def score(self, readings, weights=None, claims=None, redundancies=()):
-        return study.score_principles(self.weights if weights is None else weights, readings,
-                                       self.claims if claims is None else claims, self.thesis, redundancies)
+        return study.score_principles(
+            self.weights if weights is None else weights,
+            readings,
+            self.claims if claims is None else claims,
+            self.thesis,
+            redundancies,
+        )
 
     def test_mixed_alignment_and_coverage(self):
-        result = self.score({"P01": {"position": "supports", "claim": "care"},
-                             "P02": {"position": "opposes", "claim": "choice"}})
+        result = self.score(
+            {
+                "P01": {"position": "supports", "claim": "care"},
+                "P02": {"position": "opposes", "claim": "choice"},
+            }
+        )
         self.assertAlmostEqual(result["conditional_alignment"], 0.75)
         self.assertAlmostEqual(result["coverage"], 0.4)
         self.assertAlmostEqual(result["alignment_score"], 0.6)
@@ -250,75 +311,123 @@ class TestPrincipleScoring(unittest.TestCase):
 
     def test_explicit_abstention_matches_missing_reading(self):
         readings = {"P01": {"position": "supports", "claim": "care"}}
-        self.assertEqual(self.score(readings),
-                         self.score({**readings, "P02": {"position": "not_addressed"}}))
+        self.assertEqual(
+            self.score(readings),
+            self.score({**readings, "P02": {"position": "not_addressed"}}),
+        )
 
     def test_explicitly_redundant_readings_count_once(self):
-        readings = {"P01": {"position": "supports", "claim": "care"},
-                    "P02": {"position": "supports", "claim": "care"}}
-        groups = [{"principles": ["P01", "P02"], "reason": "Two readings of the same quality preference."}]
+        readings = {
+            "P01": {"position": "supports", "claim": "care"},
+            "P02": {"position": "supports", "claim": "care"},
+        }
+        groups = [
+            {
+                "principles": ["P01", "P02"],
+                "reason": "Two readings of the same quality preference.",
+            }
+        ]
         result = self.score(readings, redundancies=groups)
         self.assertEqual(result["counted_principles"], ["P01"])
         self.assertEqual(result["excluded_overlaps"], ["P02"])
         self.assertEqual(result["not_addressed"], ["P03"])
         self.assertAlmostEqual(result["coverage"], 0.3)
         self.assertAlmostEqual(result["alignment_score"], 0.65)
-        self.assertEqual(result, self.score(dict(reversed(list(readings.items()))), redundancies=groups))
+        self.assertEqual(
+            result,
+            self.score(dict(reversed(list(readings.items()))), redundancies=groups),
+        )
 
     def test_equal_weight_overlap_has_stable_winner(self):
-        result = self.score({"P02": {"position": "supports", "claim": "care"},
-                             "P01": {"position": "supports", "claim": "care"}},
-                            weights={"P02": 0.4, "P01": 0.4, "P03": 0.2},
-                            redundancies=[{"principles": ["P02", "P01"], "reason": "Same preference."}])
+        result = self.score(
+            {
+                "P02": {"position": "supports", "claim": "care"},
+                "P01": {"position": "supports", "claim": "care"},
+            },
+            weights={"P02": 0.4, "P01": 0.4, "P03": 0.2},
+            redundancies=[{"principles": ["P02", "P01"], "reason": "Same preference."}],
+        )
         self.assertEqual(result["counted_principles"], ["P01"])
 
     def test_distinct_claims_can_count_separately(self):
-        result = self.score({"P01": {"position": "supports", "claim": "care"},
-                             "P02": {"position": "supports", "claim": "choice"}})
+        result = self.score(
+            {
+                "P01": {"position": "supports", "claim": "care"},
+                "P02": {"position": "supports", "claim": "choice"},
+            }
+        )
         self.assertEqual(result["excluded_overlaps"], [])
         self.assertAlmostEqual(result["coverage"], 0.4)
         self.assertAlmostEqual(result["alignment_score"], 0.7)
 
     def test_full_coverage_all_support_or_all_opposition(self):
         for position, expected in (("supports", 1), ("opposes", 0)):
-            result = self.score({identifier: {"position": position, "claim": claim}
-                                 for identifier, claim in zip(self.weights, self.claims)})
+            result = self.score(
+                {
+                    identifier: {"position": position, "claim": claim}
+                    for identifier, claim in zip(self.weights, self.claims)
+                }
+            )
             self.assertAlmostEqual(result["coverage"], 1)
             self.assertAlmostEqual(result["alignment_score"], expected)
 
     def test_balanced_positions_differ_from_no_position(self):
-        result = self.score({"P01": {"position": "supports", "claim": "care"},
-                             "P02": {"position": "opposes", "claim": "choice"}},
-                            weights={"P01": 0.5, "P02": 0.5})
+        result = self.score(
+            {
+                "P01": {"position": "supports", "claim": "care"},
+                "P02": {"position": "opposes", "claim": "choice"},
+            },
+            weights={"P01": 0.5, "P02": 0.5},
+        )
         self.assertEqual(result["alignment_score"], 0.5)
         self.assertEqual(result["coverage"], 1)
         self.assertIsNone(self.score({})["alignment_score"])
 
     def test_reject_conflicting_redundancy_group_instead_of_hiding_opposition(self):
         with self.assertRaisesRegex(ValueError, "conflicting"):
-            self.score({"P01": {"position": "supports", "claim": "care"},
-                        "P02": {"position": "opposes", "claim": "care"}},
-                       redundancies=[{"principles": ["P01", "P02"], "reason": "Invalid duplicate."}])
+            self.score(
+                {
+                    "P01": {"position": "supports", "claim": "care"},
+                    "P02": {"position": "opposes", "claim": "care"},
+                },
+                redundancies=[
+                    {"principles": ["P01", "P02"], "reason": "Invalid duplicate."}
+                ],
+            )
 
     def test_shared_quote_can_support_distinct_principles_or_mixed_positions(self):
         for second_position in ("supports", "opposes"):
-            result = self.score({"P01": {"position": "supports", "claim": "care"},
-                                 "P02": {"position": second_position, "claim": "care"}})
+            result = self.score(
+                {
+                    "P01": {"position": "supports", "claim": "care"},
+                    "P02": {"position": second_position, "claim": "care"},
+                }
+            )
             self.assertEqual(result["counted_principles"], ["P01", "P02"])
             self.assertEqual(result["excluded_overlaps"], [])
             self.assertAlmostEqual(result["coverage"], 0.4)
-            self.assertAlmostEqual(result["alignment_score"], 0.7 if second_position == "supports" else 0.6)
+            self.assertAlmostEqual(
+                result["alignment_score"], 0.7 if second_position == "supports" else 0.6
+            )
 
     def test_redundancy_can_span_separate_quotes(self):
-        result = self.score({"P01": {"position": "supports", "claim": "care"},
-                             "P02": {"position": "supports", "claim": "choice"}},
-                            redundancies=[{"principles": ["P01", "P02"], "reason": "Explicit test annotation."}])
+        result = self.score(
+            {
+                "P01": {"position": "supports", "claim": "care"},
+                "P02": {"position": "supports", "claim": "choice"},
+            },
+            redundancies=[
+                {"principles": ["P01", "P02"], "reason": "Explicit test annotation."}
+            ],
+        )
         self.assertEqual(result["excluded_overlaps"], ["P02"])
 
     def test_reject_ambiguous_or_invalid_redundancy_annotations(self):
-        readings = {"P01": {"position": "supports", "claim": "care"},
-                    "P02": {"position": "supports", "claim": "choice"},
-                    "P03": {"position": "not_addressed"}}
+        readings = {
+            "P01": {"position": "supports", "claim": "care"},
+            "P02": {"position": "supports", "claim": "choice"},
+            "P03": {"position": "not_addressed"},
+        }
         invalid_groups = [
             [{"principles": ["P01", "P02"], "reason": " "}],
             [{"principles": ["P01", "P02"]}],
@@ -326,34 +435,49 @@ class TestPrincipleScoring(unittest.TestCase):
             [{"principles": ["P01", "P01"], "reason": "Repeated ID"}],
             [{"principles": ["P01", "P99"], "reason": "Unknown ID"}],
             [{"principles": ["P01", "P03"], "reason": "Not addressed"}],
-            [{"principles": ["P01", "P02"], "reason": "A"},
-             {"principles": ["P02", "P01"], "reason": "B"}],
+            [
+                {"principles": ["P01", "P02"], "reason": "A"},
+                {"principles": ["P02", "P01"], "reason": "B"},
+            ],
         ]
         for groups in invalid_groups:
             with self.subTest(groups=groups), self.assertRaises(ValueError):
                 self.score(readings, redundancies=groups)
 
     def test_reject_missing_unknown_or_malformed_readings(self):
-        for readings in ({"P99": {"position": "supports", "claim": "care"}},
-                         {"P01": "supports"}, {"P01": {"position": "supports"}},
-                         {"P01": {"position": "supports", "claim": "absent"}},
-                         {"P01": {"position": "neutral"}},
-                         {"P01": {"position": "not_addressed", "claim": "care"}}):
+        for readings in (
+            {"P99": {"position": "supports", "claim": "care"}},
+            {"P01": "supports"},
+            {"P01": {"position": "supports"}},
+            {"P01": {"position": "supports", "claim": "absent"}},
+            {"P01": {"position": "neutral"}},
+            {"P01": {"position": "not_addressed", "claim": "care"}},
+        ):
             with self.subTest(readings=readings), self.assertRaises(ValueError):
                 self.score(readings)
 
     def test_reject_invented_duplicate_or_overlapping_quotes(self):
-        for claims in ({"care": "Invented statement"}, {"care": " "},
-                       {"a": "Careful work matters", "b": "Careful work matters"},
-                       {"a": "Careful work matters", "b": "work matters"}):
+        for claims in (
+            {"care": "Invented statement"},
+            {"care": " "},
+            {"a": "Careful work matters", "b": "Careful work matters"},
+            {"a": "Careful work matters", "b": "work matters"},
+        ):
             with self.subTest(claims=claims), self.assertRaises(ValueError):
                 self.score({}, claims=claims)
         with self.assertRaises(ValueError):
             study.score_principles(self.weights, {}, {"a": "Yes"}, "Yes. Yes.")
 
     def test_reject_invalid_weights(self):
-        for weights in ({}, {"P01": 0}, {"P01": -1}, {"P01": 0.3},
-                        {"P01": float("nan")}, {"P01": float("inf")}, {"P01": True}):
+        for weights in (
+            {},
+            {"P01": 0},
+            {"P01": -1},
+            {"P01": 0.3},
+            {"P01": float("nan")},
+            {"P01": float("inf")},
+            {"P01": True},
+        ):
             with self.subTest(weights=weights), self.assertRaises(ValueError):
                 self.score({}, weights=weights)
 

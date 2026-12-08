@@ -61,7 +61,9 @@ def detect_modern_leaks(text: str) -> list[str]:
     return sorted(set(matches))
 
 
-def heuristic_style_drift_score(text: str, modern_leak_flags: list[str] | None = None) -> int:
+def heuristic_style_drift_score(
+    text: str, modern_leak_flags: list[str] | None = None
+) -> int:
     modern_leak_flags = modern_leak_flags or detect_modern_leaks(text)
     tokens = tokenize(text)
 

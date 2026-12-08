@@ -62,7 +62,10 @@ elif client_name == "deepinfra":
 elif client_name == "openrouter":
     if not os.getenv("OPENROUTER_API_KEY"):
         raise RuntimeError("CLIENT_NAME=openrouter requires OPENROUTER_API_KEY")
-    client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=os.environ["OPENROUTER_API_KEY"])
+    client = OpenAI(
+        base_url="https://openrouter.ai/api/v1",
+        api_key=os.environ["OPENROUTER_API_KEY"],
+    )
 else:
     client = OpenAI(
         api_key=os.environ.get("OPENAI_API_KEY"),
@@ -117,7 +120,11 @@ class RuntimeMetadata(BaseModel):
 @app.get("/metadata")
 async def runtime_metadata() -> RuntimeMetadata:
     return RuntimeMetadata(
-        provider=client_name if client_name in ("nebius", "deepinfra", "openrouter") else "openai",
+        provider=(
+            client_name
+            if client_name in ("nebius", "deepinfra", "openrouter")
+            else "openai"
+        ),
         model_name=model_name or "unconfigured",
         temperature=temperature,
         top_p=top_p,
@@ -155,15 +162,21 @@ def chat_gpt(chat_request: ChatRequest) -> ChatResponse:
                 "reasoning_effort": reasoning_effort,
             }
 
-        if client_name == "deepinfra" and os.getenv("DEEPINFRA_SERVICE_TIER") == "priority":
+        if (
+            client_name == "deepinfra"
+            and os.getenv("DEEPINFRA_SERVICE_TIER") == "priority"
+        ):
             request_kwargs.setdefault("extra_body", {})["service_tier"] = "priority"
         if client_name == "openrouter":
             request_kwargs.setdefault("extra_body", {})["provider"] = {
-                "only": ["parasail"], "allow_fallbacks": False, "require_parameters": True,
+                "only": ["parasail"],
+                "allow_fallbacks": False,
+                "require_parameters": True,
             }
 
         request_client = (
-            client if chat_request.max_retries is None
+            client
+            if chat_request.max_retries is None
             else client.with_options(max_retries=chat_request.max_retries)
         )
         response = request_client.chat.completions.create(

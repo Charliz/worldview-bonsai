@@ -11,7 +11,6 @@ from collections import defaultdict
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 GATEWAY_ROOT = REPO_ROOT / "gateway_service"
 DEFAULT_CALIBRATION_PATH = REPO_ROOT / "benchmarks" / "evaluator_calibration.json"
@@ -95,9 +94,8 @@ async def evaluate_live(
         build_evaluator_system_prompt,
         build_evaluator_user_prompt,
     )
-    from app.worldview.llm_client import generate_text, json_schema_response_format
-
     from app.worldview.bonsai_retrieval import RetrievedSnippet
+    from app.worldview.llm_client import generate_text, json_schema_response_format
 
     snippets = [
         RetrievedSnippet(
@@ -155,13 +153,20 @@ async def run_calibration(
         try:
             evaluation = await evaluator(case)
             validated = AgentEvaluation.model_validate(evaluation)
-            if validated.agent_id != case["agent_id"] or validated.decision == "skipped":
+            if (
+                validated.agent_id != case["agent_id"]
+                or validated.decision == "skipped"
+            ):
                 raise ValueError("Expected a completed evaluation for the case's NPC")
             mismatches = compare_evaluation(case, evaluation)
-        except Exception as exc:  # Record technical failures and continue the bounded run.
+        except (
+            Exception
+        ) as exc:  # Record technical failures and continue the bounded run.
             errors = [f"evaluation failed: {exc}"]
 
-        corrected = isinstance(evaluation, dict) and bool(evaluation.get("grounding_corrected"))
+        corrected = isinstance(evaluation, dict) and bool(
+            evaluation.get("grounding_corrected")
+        )
         status = "ERROR" if errors else "REVIEW" if mismatches or corrected else "PASS"
         outcome = {
             "case": case,
@@ -187,7 +192,9 @@ async def run_calibration(
     output("")
     output("Calibration summary")
     for agent in AGENTS:
-        agent_outcomes = [item for item in outcomes if item["case"]["agent_id"] == agent]
+        agent_outcomes = [
+            item for item in outcomes if item["case"]["agent_id"] == agent
+        ]
         counts = {
             status: sum(item["status"] == status for item in agent_outcomes)
             for status in ("PASS", "REVIEW", "ERROR")
@@ -197,7 +204,9 @@ async def run_calibration(
             f"- {agent}: {counts['PASS']} matched, {counts['REVIEW']} review, "
             f"{counts['ERROR']} errors; {corrections} quote corrections"
         )
-    output("Exit status checks technical completion, not agreement with every expected judgment.")
+    output(
+        "Exit status checks technical completion, not agreement with every expected judgment."
+    )
     return all(item["status"] != "ERROR" for item in outcomes)
 
 

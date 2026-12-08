@@ -1,12 +1,13 @@
 import asyncio
 import copy
 import json
-from pathlib import Path
 import sys
 import tempfile
 import unittest
-from principle_fixtures import principle_fields
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
+
+from principle_fixtures import principle_fields
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -18,13 +19,26 @@ from app.worldview.cultivator_pool import PROFILES
 class TestPersonaValidation(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.data = validation.load_dataset(validation.DEFAULT_DATASET)
-        self.runtime = LlmRuntimeMetadata(provider="openai", model_name="test-model",
-            temperature=0, top_p=1, reasoning_effort=None, sampling_source="explicit")
+        self.runtime = LlmRuntimeMetadata(
+            provider="openai",
+            model_name="test-model",
+            temperature=0,
+            top_p=1,
+            reasoning_effort=None,
+            sampling_source="explicit",
+        )
 
     def test_all_approved_datasets_load_without_historical_prompt_locks(self):
-        names = ("cambridge_development", "cambridge_evaluation", "heidelberg_development",
-            "heidelberg_evaluation", "heidelberg_evaluation_2", "heidelberg_choice_regression",
-            "heidelberg_tradeoffs_2", "npc_tradeoff_comparison")
+        names = (
+            "cambridge_development",
+            "cambridge_evaluation",
+            "heidelberg_development",
+            "heidelberg_evaluation",
+            "heidelberg_evaluation_2",
+            "heidelberg_choice_regression",
+            "heidelberg_tradeoffs_2",
+            "npc_tradeoff_comparison",
+        )
         for name in names:
             data = validation.load_dataset(ROOT / "benchmarks" / f"{name}.json")
             self.assertTrue(data["approved_on"])
@@ -36,8 +50,10 @@ class TestPersonaValidation(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len({c["case_id"] for c in cases}), 24)
         self.assertEqual(cases[0]["candidate_thesis"], cases[1]["candidate_thesis"])
         for case in cases:
-            self.assertEqual(set(validation.model_case(case)),
-                {"agent_id", "parent_thesis", "candidate_thesis", "snippets"})
+            self.assertEqual(
+                set(validation.model_case(case)),
+                {"agent_id", "parent_thesis", "candidate_thesis", "snippets"},
+            )
 
     def test_invalid_labels_and_duplicates_rejected(self):
         for kind in ("duplicate", "label", "missing", "blank"):
@@ -50,12 +66,15 @@ class TestPersonaValidation(unittest.IsolatedAsyncioTestCase):
                 data["cases"][0]["expected_stances"]["cambridge"] = "keep"
             else:
                 del data["cases"][0]["expected_stances"]["heidelberg"]
-            with self.subTest(kind=kind), self.assertRaises(validation.CalibrationError):
+            with self.subTest(kind=kind), self.assertRaises(
+                validation.CalibrationError
+            ):
                 validation.expanded_cases(data)
 
     def test_default_is_offline(self):
         with patch.object(sys, "argv", ["validation"]), patch.object(
-            validation, "run_validation", AsyncMock()) as live, patch("builtins.print"):
+            validation, "run_validation", AsyncMock()
+        ) as live, patch("builtins.print"):
             self.assertEqual(validation.main(), 0)
             live.assert_not_called()
 
@@ -63,13 +82,29 @@ class TestPersonaValidation(unittest.IsolatedAsyncioTestCase):
         async def evaluate(case, *, profile, max_retries):
             self.assertEqual(profile, PROFILES[case["agent_id"]])
             self.assertEqual(max_retries, 0)
-            self.assertEqual(set(case), {"agent_id", "parent_thesis", "candidate_thesis", "snippets"})
-            return {**principle_fields(case["agent_id"]), "agent_id": case["agent_id"], "stance": "undecided", "decision": "keep",
-                "alignment_score": 0, "candidate_basis": "", "reason": "Offline fixture",
-                "corpus_resonance": 0, "grounding_corrected": False}
+            self.assertEqual(
+                set(case), {"agent_id", "parent_thesis", "candidate_thesis", "snippets"}
+            )
+            return {
+                **principle_fields(case["agent_id"]),
+                "agent_id": case["agent_id"],
+                "stance": "undecided",
+                "decision": "keep",
+                "alignment_score": 0,
+                "candidate_basis": "",
+                "reason": "Offline fixture",
+                "corpus_resonance": 0,
+                "grounding_corrected": False,
+            }
+
         with tempfile.TemporaryDirectory() as directory, patch(
-            "app.worldview.llm_client.get_llm_runtime_metadata", AsyncMock(return_value=self.runtime)
-        ), patch.object(validation, "evaluate_live", AsyncMock(side_effect=evaluate)) as model, patch("builtins.print"):
+            "app.worldview.llm_client.get_llm_runtime_metadata",
+            AsyncMock(return_value=self.runtime),
+        ), patch.object(
+            validation, "evaluate_live", AsyncMock(side_effect=evaluate)
+        ) as model, patch(
+            "builtins.print"
+        ):
             output = Path(directory) / "report.json"
             self.assertTrue(await validation.run_validation(self.data, output))
             report = json.loads(output.read_text())
@@ -95,8 +130,13 @@ class TestPersonaValidation(unittest.IsolatedAsyncioTestCase):
     async def test_failure_and_interrupt_preserve_partial_reports(self):
         for failure in (ValueError("offline failure"), asyncio.CancelledError()):
             with tempfile.TemporaryDirectory() as directory, patch(
-                "app.worldview.llm_client.get_llm_runtime_metadata", AsyncMock(return_value=self.runtime)
-            ), patch.object(validation, "evaluate_live", AsyncMock(side_effect=failure)), patch("builtins.print"):
+                "app.worldview.llm_client.get_llm_runtime_metadata",
+                AsyncMock(return_value=self.runtime),
+            ), patch.object(
+                validation, "evaluate_live", AsyncMock(side_effect=failure)
+            ), patch(
+                "builtins.print"
+            ):
                 output = Path(directory) / "report.json"
                 if isinstance(failure, asyncio.CancelledError):
                     with self.assertRaises(asyncio.CancelledError):

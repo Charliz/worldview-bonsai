@@ -1,10 +1,11 @@
 import importlib.util
 import json
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
+
 from principle_fixtures import principle_fields
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -66,21 +67,31 @@ class TestEvaluatorCalibration(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(any("[ERROR]" in line for line in lines))
 
     async def test_correction_needs_review_even_when_expected_stance_matches(self):
-        case = {"case_id": "neutral", "agent_id": "heidelberg", "expected_stance": "undecided"}
+        case = {
+            "case_id": "neutral",
+            "agent_id": "heidelberg",
+            "expected_stance": "undecided",
+        }
 
         async def fake(case):
             return {**judgment(case, "undecided"), "grounding_corrected": True}
 
         results = []
-        self.assertTrue(await calibration.run_calibration(
-            [case], evaluator=fake, output=lambda _: None, results=results
-        ))
+        self.assertTrue(
+            await calibration.run_calibration(
+                [case], evaluator=fake, output=lambda _: None, results=results
+            )
+        )
         self.assertEqual(results[0]["status"], "REVIEW")
         self.assertEqual(results[0]["mismatches"], [])
         self.assertTrue(results[0]["grounding_corrected"])
 
     async def test_invalid_contracts_are_errors_not_judgment_differences(self):
-        case = {"case_id": "support", "agent_id": "cambridge", "expected_stance": "support"}
+        case = {
+            "case_id": "support",
+            "agent_id": "cambridge",
+            "expected_stance": "support",
+        }
         for invalid in (
             {**judgment(case, "support"), "decision": "prune"},
             {**judgment(case, "support"), "alignment_score": 0},
@@ -90,18 +101,23 @@ class TestEvaluatorCalibration(unittest.IsolatedAsyncioTestCase):
             None,
         ):
             with self.subTest(response=invalid):
+
                 async def fake(case):
                     return invalid
 
                 results = []
-                self.assertFalse(await calibration.run_calibration(
-                    [case], evaluator=fake, output=lambda _: None, results=results
-                ))
+                self.assertFalse(
+                    await calibration.run_calibration(
+                        [case], evaluator=fake, output=lambda _: None, results=results
+                    )
+                )
                 self.assertEqual(results[0]["status"], "ERROR")
                 self.assertTrue(results[0]["errors"])
 
     async def test_runner_continues_after_error(self):
-        cases = calibration.load_calibration(calibration.DEFAULT_CALIBRATION_PATH)["cases"][:2]
+        cases = calibration.load_calibration(calibration.DEFAULT_CALIBRATION_PATH)[
+            "cases"
+        ][:2]
 
         async def fake(case):
             if case == cases[0]:
@@ -109,9 +125,11 @@ class TestEvaluatorCalibration(unittest.IsolatedAsyncioTestCase):
             return judgment(case, case["expected_stance"])
 
         results = []
-        self.assertFalse(await calibration.run_calibration(
-            cases, evaluator=fake, output=lambda _: None, results=results
-        ))
+        self.assertFalse(
+            await calibration.run_calibration(
+                cases, evaluator=fake, output=lambda _: None, results=results
+            )
+        )
         self.assertEqual([item["status"] for item in results], ["ERROR", "PASS"])
 
     def test_invalid_fixture_rejected(self):
@@ -127,22 +145,31 @@ class TestEvaluatorCalibration(unittest.IsolatedAsyncioTestCase):
 def judgment(case, stance):
     return {
         **principle_fields(case["agent_id"]),
-        "agent_id": case["agent_id"], "stance": stance,
+        "agent_id": case["agent_id"],
+        "stance": stance,
         "decision": "prune" if stance == "oppose" else "keep",
         "alignment_score": {"support": 1, "undecided": 0, "oppose": -1}[stance],
         "candidate_basis": "Test quote" if stance != "undecided" else "",
-        "corpus_resonance": 0, "reason": "Test reason", "grounding_corrected": False,
+        "corpus_resonance": 0,
+        "reason": "Test reason",
+        "grounding_corrected": False,
     }
 
 
 class TestCalibrationExitCode(unittest.TestCase):
     def test_exit_code_tracks_technical_completion(self):
         args = SimpleNamespace(
-            timeout_seconds=180, inference_service_url="http://localhost:8002",
-            file=calibration.DEFAULT_CALIBRATION_PATH, output=None,
+            timeout_seconds=180,
+            inference_service_url="http://localhost:8002",
+            file=calibration.DEFAULT_CALIBRATION_PATH,
+            output=None,
         )
         for completed, expected_code in ((True, 0), (False, 1)):
-            with self.subTest(completed=completed), patch.object(calibration, "parse_args", return_value=args), \
-                 patch.object(calibration, "run_calibration", new=AsyncMock(return_value=completed)), \
-                 patch.dict(calibration.os.environ):
+            with self.subTest(completed=completed), patch.object(
+                calibration, "parse_args", return_value=args
+            ), patch.object(
+                calibration, "run_calibration", new=AsyncMock(return_value=completed)
+            ), patch.dict(
+                calibration.os.environ
+            ):
                 self.assertEqual(calibration.main(), expected_code)

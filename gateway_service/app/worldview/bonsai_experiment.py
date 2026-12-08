@@ -127,6 +127,7 @@ class BonsaiExperimentRunner:
                     status=BonsaiExperimentStatus.sprouting,
                     selection=selection,
                 )
+
                 def evaluating() -> None:
                     self.experiment_store.set_phase(
                         session_id=session_id,

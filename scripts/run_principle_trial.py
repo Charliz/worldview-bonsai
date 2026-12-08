@@ -8,13 +8,13 @@ import itertools
 import json
 import math
 import os
-from datetime import datetime, timezone
-from pathlib import Path
 import statistics
 import sys
+from datetime import datetime, timezone
+from pathlib import Path
 from time import perf_counter
-import study_npc_principles as study
 
+import study_npc_principles as study
 
 GATEWAY_ROOT = study.ROOT / "gateway_service"
 PROFILES_PATH = GATEWAY_ROOT / "app/worldview/cultivator_profiles.json"
@@ -26,8 +26,12 @@ from app.schemas.principles import PrincipleAnnotation as Annotation
 from app.worldview.principle_prompt import PRINCIPLE_INSTRUCTIONS
 from app.worldview.principle_scoring import RATING_POSITIONS, score_annotation
 
-SYSTEM_PROMPT = ("Analyze one thesis through the supplied NPC profile and eight principles.\n"
-                 + PRINCIPLE_INSTRUCTIONS + "\nReturn only the requested annotation JSON.")
+SYSTEM_PROMPT = (
+    "Analyze one thesis through the supplied NPC profile and eight principles.\n"
+    + PRINCIPLE_INSTRUCTIONS
+    + "\nReturn only the requested annotation JSON."
+)
+
 
 def fingerprint(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
@@ -44,13 +48,26 @@ def build_jobs(data, profiles):
             retained = data["rankings"][npc][:SIZE]
             # Case IDs, annotations, labels, and worksheet explanations never reach the model.
             payload = {
-                "npc": npc, "profile": profiles[npc], "thesis": thesis,
-                "principles": [{key: principles[identifier][key]
-                                for key in ("id", "name", "preference", "limit")}
-                               for identifier in retained],
+                "npc": npc,
+                "profile": profiles[npc],
+                "thesis": thesis,
+                "principles": [
+                    {
+                        key: principles[identifier][key]
+                        for key in ("id", "name", "preference", "limit")
+                    }
+                    for identifier in retained
+                ],
             }
-            jobs.append({"case_id": case["case_id"], "npc": npc, "payload": payload,
-                         "reference": case, "weights": study.rank_weights(retained)})
+            jobs.append(
+                {
+                    "case_id": case["case_id"],
+                    "npc": npc,
+                    "payload": payload,
+                    "reference": case,
+                    "weights": study.rank_weights(retained),
+                }
+            )
     if len(jobs) != 24:
         raise ValueError("Expected 12 cases and exactly 24 NPC/case requests.")
     return jobs
@@ -76,24 +93,36 @@ def duplicate_pairs(groups, retained):
 
 def compare(job, readings, groups, score, data):
     reference = job["reference"]
-    expected = {identifier: reference["readings"][job["npc"]].get(
-        identifier, {"position": "not_addressed"})["position"] for identifier in job["weights"]}
+    expected = {
+        identifier: reference["readings"][job["npc"]].get(
+            identifier, {"position": "not_addressed"}
+        )["position"]
+        for identifier in job["weights"]
+    }
     actual = {identifier: value["position"] for identifier, value in readings.items()}
-    expected_pairs = duplicate_pairs(reference.get("redundancies", {}).get(job["npc"], []), job["weights"])
+    expected_pairs = duplicate_pairs(
+        reference.get("redundancies", {}).get(job["npc"], []), job["weights"]
+    )
     actual_pairs = duplicate_pairs(groups, job["weights"])
     reference_score = study.score_case(data, reference, job["npc"], SIZE)
     lhs, rhs = reference_score["alignment_score"], score["alignment_score"]
     return {
-        "expected_positions": expected, "actual_positions": actual,
-        "mismatches": [{"principle": key, "expected": expected[key], "actual": actual[key]}
-                       for key in expected if expected[key] != actual[key]],
+        "expected_positions": expected,
+        "actual_positions": actual,
+        "mismatches": [
+            {"principle": key, "expected": expected[key], "actual": actual[key]}
+            for key in expected
+            if expected[key] != actual[key]
+        ],
         "expected_redundant_pairs": sorted(expected_pairs),
         "actual_redundant_pairs": sorted(actual_pairs),
         "missed_redundant_pairs": sorted(expected_pairs - actual_pairs),
         "extra_redundant_pairs": sorted(actual_pairs - expected_pairs),
         "reference_score": reference_score,
         "score_presence_matches": (lhs is None) == (rhs is None),
-        "alignment_absolute_difference": abs(lhs - rhs) if lhs is not None and rhs is not None else None,
+        "alignment_absolute_difference": (
+            abs(lhs - rhs) if lhs is not None and rhs is not None else None
+        ),
         "coverage_difference": score["coverage"] - reference_score["coverage"],
     }
 
@@ -109,24 +138,35 @@ def compare_npc_gaps(results):
         if not all(npc in rows for npc in study.NPCS):
             continue
         actual = [rows[npc]["score"]["alignment_score"] for npc in study.NPCS]
-        expected = [rows[npc]["comparison"]["reference_score"]["alignment_score"]
-                    for npc in study.NPCS]
+        expected = [
+            rows[npc]["comparison"]["reference_score"]["alignment_score"]
+            for npc in study.NPCS
+        ]
         # An unscored NPC is not a neutral score and cannot establish a gap.
         actual_gap = abs(actual[0] - actual[1]) if None not in actual else None
         expected_gap = abs(expected[0] - expected[1]) if None not in expected else None
-        comparisons.append({
-            "case_id": case_id, "reference_gap": expected_gap, "actual_gap": actual_gap,
-            "gap_presence_matches": (actual_gap is None) == (expected_gap is None),
-            "gap_absolute_difference": abs(actual_gap - expected_gap)
-            if actual_gap is not None and expected_gap is not None else None,
-        })
+        comparisons.append(
+            {
+                "case_id": case_id,
+                "reference_gap": expected_gap,
+                "actual_gap": actual_gap,
+                "gap_presence_matches": (actual_gap is None) == (expected_gap is None),
+                "gap_absolute_difference": (
+                    abs(actual_gap - expected_gap)
+                    if actual_gap is not None and expected_gap is not None
+                    else None
+                ),
+            }
+        )
     return comparisons
 
 
 def summarize(results, total):
     valid = [row for row in results if row["status"] == "valid"]
     comparisons = [row["comparison"] for row in valid]
-    confusion = {expected: {actual: 0 for actual in POSITIONS} for expected in POSITIONS}
+    confusion = {
+        expected: {actual: 0 for actual in POSITIONS} for expected in POSITIONS
+    }
     for comparison in comparisons:
         for identifier, expected in comparison["expected_positions"].items():
             confusion[expected][comparison["actual_positions"][identifier]] += 1
@@ -135,66 +175,121 @@ def summarize(results, total):
     positive = sum(sum(confusion[position].values()) for position in POSITIONS[:2])
     positive_matched = sum(confusion[position][position] for position in POSITIONS[:2])
     latency = [row["latency_seconds"] for row in valid]
-    score_differences = [c["alignment_absolute_difference"] for c in comparisons
-                         if c["alignment_absolute_difference"] is not None]
+    score_differences = [
+        c["alignment_absolute_difference"]
+        for c in comparisons
+        if c["alignment_absolute_difference"] is not None
+    ]
     return {
-        "planned_calls": total, "attempted": len(results), "valid": len(valid),
+        "planned_calls": total,
+        "attempted": len(results),
+        "valid": len(valid),
         "errors": sum(row["status"] == "error" for row in results),
         "interrupted": sum(row["status"] == "interrupted" for row in results),
-        "checked_principles": checked, "matched_principles": matched,
+        "checked_principles": checked,
+        "matched_principles": matched,
         "reference_agreement": matched / checked if checked else None,
         "addressed_reference_count": positive,
-        "addressed_reference_agreement": positive_matched / positive if positive else None,
-        "unaddressed_promoted_to_position": sum(confusion["not_addressed"][position] for position in POSITIONS[:2]),
-        "addressed_missed": sum(confusion[position]["not_addressed"] for position in POSITIONS[:2]),
-        "opposite_position_flips": confusion["supports"]["opposes"] + confusion["opposes"]["supports"],
+        "addressed_reference_agreement": (
+            positive_matched / positive if positive else None
+        ),
+        "unaddressed_promoted_to_position": sum(
+            confusion["not_addressed"][position] for position in POSITIONS[:2]
+        ),
+        "addressed_missed": sum(
+            confusion[position]["not_addressed"] for position in POSITIONS[:2]
+        ),
+        "opposite_position_flips": confusion["supports"]["opposes"]
+        + confusion["opposes"]["supports"],
         "confusion": confusion,
         "exact_reading_cases": sum(not c["mismatches"] for c in comparisons),
-        "missed_redundant_pairs": sum(len(c["missed_redundant_pairs"]) for c in comparisons),
-        "extra_redundant_pairs": sum(len(c["extra_redundant_pairs"]) for c in comparisons),
-        "expected_redundant_pairs": sum(len(c["expected_redundant_pairs"]) for c in comparisons),
-        "score_presence_mismatches": sum(not c["score_presence_matches"] for c in comparisons),
+        "missed_redundant_pairs": sum(
+            len(c["missed_redundant_pairs"]) for c in comparisons
+        ),
+        "extra_redundant_pairs": sum(
+            len(c["extra_redundant_pairs"]) for c in comparisons
+        ),
+        "expected_redundant_pairs": sum(
+            len(c["expected_redundant_pairs"]) for c in comparisons
+        ),
+        "score_presence_mismatches": sum(
+            not c["score_presence_matches"] for c in comparisons
+        ),
         "score_difference": {
             "comparable_cases": len(score_differences),
-            "mean_absolute": statistics.mean(score_differences) if score_differences else None,
+            "mean_absolute": (
+                statistics.mean(score_differences) if score_differences else None
+            ),
             "maximum_absolute": max(score_differences) if score_differences else None,
         },
-        "mean_coverage_difference": statistics.mean(c["coverage_difference"] for c in comparisons)
-        if comparisons else None,
-        "latency_seconds": {"valid_call_median": statistics.median(latency) if latency else None,
-                            "valid_call_max": max(latency) if latency else None,
-                            "all_attempts_total": sum(row["latency_seconds"] for row in results)},
+        "mean_coverage_difference": (
+            statistics.mean(c["coverage_difference"] for c in comparisons)
+            if comparisons
+            else None
+        ),
+        "latency_seconds": {
+            "valid_call_median": statistics.median(latency) if latency else None,
+            "valid_call_max": max(latency) if latency else None,
+            "all_attempts_total": sum(row["latency_seconds"] for row in results),
+        },
     }
 
 
 async def evaluate_live(payload):
     from app.worldview.llm_client import generate_text, json_schema_response_format
-    return await generate_text(SYSTEM_PROMPT, json.dumps(payload),
-                               response_format=json_schema_response_format(Annotation),
-                               max_tokens=MAX_TOKENS, max_retries=0,
-                               operation_name="Principle trial")
+
+    return await generate_text(
+        SYSTEM_PROMPT,
+        json.dumps(payload),
+        response_format=json_schema_response_format(Annotation),
+        max_tokens=MAX_TOKENS,
+        max_retries=0,
+        operation_name="Principle trial",
+    )
 
 
 async def run_trial(data, profiles, output, timeout=180):
     jobs = build_jobs(data, profiles)
     # Reserve before importing a client or sending a metadata request; never replace a report.
     with output.open("x", encoding="utf-8") as handle:
-        report = {"trial_version": "npc-principle-trial-5", "completed": False,
-                  "reference_kind": "prepared analyst annotations, not independent human ground truth",
-                  "started_at": datetime.now(timezone.utc).isoformat(),
-                  "study": data, "study_sha256": fingerprint(data), "profiles": profiles,
-                  "system_prompt": SYSTEM_PROMPT, "response_schema": Annotation.model_json_schema(),
-                  "requests": [{"case_id": job["case_id"], "npc": job["npc"],
-                                "payload": job["payload"]} for job in jobs],
-                  "request_settings": {"max_tokens": MAX_TOKENS, "max_retries": 0,
-                                       "timeout_seconds": timeout, "sequential": True},
-                  "results": []}
+        report = {
+            "trial_version": "npc-principle-trial-5",
+            "completed": False,
+            "reference_kind": "prepared analyst annotations, not independent human ground truth",
+            "started_at": datetime.now(timezone.utc).isoformat(),
+            "study": data,
+            "study_sha256": fingerprint(data),
+            "profiles": profiles,
+            "system_prompt": SYSTEM_PROMPT,
+            "response_schema": Annotation.model_json_schema(),
+            "requests": [
+                {
+                    "case_id": job["case_id"],
+                    "npc": job["npc"],
+                    "payload": job["payload"],
+                }
+                for job in jobs
+            ],
+            "request_settings": {
+                "max_tokens": MAX_TOKENS,
+                "max_retries": 0,
+                "timeout_seconds": timeout,
+                "sequential": True,
+            },
+            "results": [],
+        }
 
         def save():
             report["npc_score_gaps"] = compare_npc_gaps(report["results"])
-            report["summary"] = {"overall": summarize(report["results"], len(jobs)),
-                "by_npc": {npc: summarize([r for r in report["results"] if r["npc"] == npc], 12)
-                           for npc in study.NPCS}}
+            report["summary"] = {
+                "overall": summarize(report["results"], len(jobs)),
+                "by_npc": {
+                    npc: summarize(
+                        [r for r in report["results"] if r["npc"] == npc], 12
+                    )
+                    for npc in study.NPCS
+                },
+            }
             handle.seek(0)
             handle.write(json.dumps(report, indent=2) + "\n")
             handle.truncate()
@@ -205,31 +300,48 @@ async def run_trial(data, profiles, output, timeout=180):
             if str(GATEWAY_ROOT) not in sys.path:
                 sys.path.insert(0, str(GATEWAY_ROOT))
             from app.worldview.llm_client import get_llm_runtime_metadata
-            report["runtime"] = (await asyncio.wait_for(get_llm_runtime_metadata(), timeout)).model_dump(mode="json")
+
+            report["runtime"] = (
+                await asyncio.wait_for(get_llm_runtime_metadata(), timeout)
+            ).model_dump(mode="json")
             save()
             for job in jobs:
-                row = {"case_id": job["case_id"], "npc": job["npc"], "status": "interrupted"}
+                row = {
+                    "case_id": job["case_id"],
+                    "npc": job["npc"],
+                    "status": "interrupted",
+                }
                 start = perf_counter()
                 try:
                     raw = await asyncio.wait_for(evaluate_live(job["payload"]), timeout)
                     row["latency_seconds"] = perf_counter() - start
                     row["raw_response"] = raw
                     annotation, readings, groups, score = parse_annotation(raw, job)
-                    row.update(status="valid", annotation=annotation, score=score,
-                               comparison=compare(job, readings, groups, score, data))
+                    row.update(
+                        status="valid",
+                        annotation=annotation,
+                        score=score,
+                        comparison=compare(job, readings, groups, score, data),
+                    )
                 except Exception as exc:
                     row.update(status="error", error=str(exc) or type(exc).__name__)
                 finally:
                     row.setdefault("latency_seconds", perf_counter() - start)
                     report["results"].append(row)
                     save()
-                detail = (f"; {len(row['comparison']['mismatches'])} position mismatches"
-                          if row["status"] == "valid" else f"; {row.get('error', 'interrupted')}")
-                print(f"[{row['status'].upper()}] {job['case_id']}:{job['npc']} ({row['latency_seconds']:.2f}s){detail}")
+                detail = (
+                    f"; {len(row['comparison']['mismatches'])} position mismatches"
+                    if row["status"] == "valid"
+                    else f"; {row.get('error', 'interrupted')}"
+                )
+                print(
+                    f"[{row['status'].upper()}] {job['case_id']}:{job['npc']} ({row['latency_seconds']:.2f}s){detail}"
+                )
                 if row["status"] != "valid":
                     break
             report["completed"] = len(report["results"]) == len(jobs) and all(
-                row["status"] == "valid" for row in report["results"])
+                row["status"] == "valid" for row in report["results"]
+            )
         except BaseException as exc:
             report["error"] = str(exc) or type(exc).__name__
             raise
@@ -243,7 +355,9 @@ async def run_trial(data, profiles, output, timeout=180):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run", action="store_true", help="Explicitly permit up to 24 model calls")
+    parser.add_argument(
+        "--run", action="store_true", help="Explicitly permit up to 24 model calls"
+    )
     parser.add_argument("--output", type=Path)
     parser.add_argument("--inference-service-url", default="http://localhost:8002")
     parser.add_argument("--timeout-seconds", type=float, default=180)
@@ -255,14 +369,22 @@ def main(argv=None):
         profiles = json.loads(PROFILES_PATH.read_text())
         jobs = build_jobs(data, profiles)
         if not args.run:
-            print(f"Validated {len(jobs)} planned NPC/case calls, eight principles each. No model calls made.")
-            print("Reference annotations are design fixtures, not independently validated labels.")
+            print(
+                f"Validated {len(jobs)} planned NPC/case calls, eight principles each. No model calls made."
+            )
+            print(
+                "Reference annotations are design fixtures, not independently validated labels."
+            )
             return 0
         if args.output is None:
             raise ValueError("Live trials require --output with a new report filename.")
         os.environ["INFERENCE_SERVICE_URL"] = args.inference_service_url
         os.environ["WORLDVIEW_HTTP_TIMEOUT_SECONDS"] = str(args.timeout_seconds)
-        return 0 if asyncio.run(run_trial(data, profiles, args.output, args.timeout_seconds)) else 1
+        return (
+            0
+            if asyncio.run(run_trial(data, profiles, args.output, args.timeout_seconds))
+            else 1
+        )
     except KeyboardInterrupt:
         print("Interrupted; any partial report has been preserved.", file=sys.stderr)
         return 130

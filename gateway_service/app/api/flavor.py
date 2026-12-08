@@ -15,10 +15,14 @@ router = APIRouter()
     response_model=FlavorResponse,
     dependencies=[Depends(verify_token)],
 )
-async def read_node_flavor(session_id: str, tree_id: str, node_id: str) -> FlavorResponse:
+async def read_node_flavor(
+    session_id: str, tree_id: str, node_id: str
+) -> FlavorResponse:
     if session_store.get(session_id) is None:
         raise HTTPException(status_code=404, detail="Session not found")
-    node = bonsai_state_store.get_node(session_id=session_id, tree_id=tree_id, node_id=node_id)
+    node = bonsai_state_store.get_node(
+        session_id=session_id, tree_id=tree_id, node_id=node_id
+    )
     if node is None:
         raise HTTPException(status_code=404, detail="Tree node not found")
 

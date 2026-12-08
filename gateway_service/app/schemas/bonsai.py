@@ -1,20 +1,12 @@
 from __future__ import annotations
 
-from enum import Enum
 import math
+from enum import Enum
 from typing import Literal
-
-from pydantic import (
-    BaseModel,
-    ConfigDict,
-    Field,
-    field_validator,
-    model_validator,
-)
 
 from app.schemas.principles import PrincipleAnnotation
 from app.worldview.principle_scoring import score_annotation
-
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 AgentId = Literal["cambridge", "heidelberg"]
 EVALUATOR_REASON_MAX_WORDS = 25
@@ -115,14 +107,26 @@ class AgentEvaluation(BaseModel):
         if self.alignment_score != STANCE_ALIGNMENT[self.stance]:
             raise ValueError("alignment score must match stance")
         if self.principle_annotation is None or self.principle_coverage is None:
-            raise ValueError("completed evaluations require principle annotations and coverage")
+            raise ValueError(
+                "completed evaluations require principle annotations and coverage"
+            )
         score = score_annotation(self.agent_id, self.principle_annotation.model_dump())
         expected_alignment = score["alignment_score"]
-        if ((self.worldview_alignment is None) != (expected_alignment is None)
-                or (expected_alignment is not None and not math.isclose(
-                    self.worldview_alignment, expected_alignment, abs_tol=1e-12))
-                or not math.isclose(self.principle_coverage, score["coverage"], abs_tol=1e-12)):
-            raise ValueError("worldview alignment and coverage must match principle annotations")
+        if (
+            (self.worldview_alignment is None) != (expected_alignment is None)
+            or (
+                expected_alignment is not None
+                and not math.isclose(
+                    self.worldview_alignment, expected_alignment, abs_tol=1e-12
+                )
+            )
+            or not math.isclose(
+                self.principle_coverage, score["coverage"], abs_tol=1e-12
+            )
+        ):
+            raise ValueError(
+                "worldview alignment and coverage must match principle annotations"
+            )
         expected = (
             EvaluationDecision.prune
             if self.stance == EvaluationStance.oppose
@@ -257,7 +261,9 @@ class BonsaiGrowthOperation(BaseModel):
     status: Literal["generating", "evaluating", "complete", "failed"] = "generating"
     completed: int = 0
     total: int = 0
-    agent_status: dict[AgentId, Literal["evaluating", "complete", "skipped", "failed"]] = Field(default_factory=dict)
+    agent_status: dict[
+        AgentId, Literal["evaluating", "complete", "skipped", "failed"]
+    ] = Field(default_factory=dict)
     error: str | None = None
 
 

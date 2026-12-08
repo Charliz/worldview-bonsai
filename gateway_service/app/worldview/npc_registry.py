@@ -112,12 +112,19 @@ def get_npc_registry() -> NPCRegistry:
     missing = [
         npc.npc_id
         for npc in npcs
-        if not npc.npc_id or not npc.display_name or not npc.pack_id or not npc.prompt_profile_key
+        if not npc.npc_id
+        or not npc.display_name
+        or not npc.pack_id
+        or not npc.prompt_profile_key
     ]
     if missing:
         raise ValueError(
             f"NPC profiles contain missing required fields for entries: {missing}"
         )
 
-    default_order = [str(item).strip() for item in parsed.get("default_order", []) if str(item).strip()]
+    default_order = [
+        str(item).strip()
+        for item in parsed.get("default_order", [])
+        if str(item).strip()
+    ]
     return NPCRegistry(npcs=npcs, default_order=default_order)

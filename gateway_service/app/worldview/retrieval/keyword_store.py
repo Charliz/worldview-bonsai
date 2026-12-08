@@ -4,12 +4,11 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from rank_bm25 import BM25Okapi
-
 from app.worldview.paths import resolve_pack_dir
 from app.worldview.retrieval.base import RetrievalStore
 from app.worldview.text_utils import tokenize
 from app.worldview.types import RetrievedChunk
+from rank_bm25 import BM25Okapi
 
 
 @dataclass

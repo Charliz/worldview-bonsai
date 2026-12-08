@@ -13,17 +13,22 @@ from app.schemas.bonsai import (
     GeneratedChildNode,
     NodeEvaluations,
 )
-from principle_fixtures import empty_annotation, principle_fields
 from app.worldview.bonsai_metrics import analyze_bonsai_tree, calculate_node_metrics
 from app.worldview.bonsai_state import BonsaiStateStore
+from principle_fixtures import empty_annotation, principle_fields
 
 
 def evaluation(
     agent_id: str, stance: str, *, resonance: float = 0.5
 ) -> AgentEvaluation:
     return AgentEvaluation(
-        **principle_fields(agent_id, ratings={identifier: 1 if stance == "support" else -1
-            for identifier in empty_annotation(agent_id)["readings"]}),
+        **principle_fields(
+            agent_id,
+            ratings={
+                identifier: 1 if stance == "support" else -1
+                for identifier in empty_annotation(agent_id)["readings"]
+            },
+        ),
         agent_id=agent_id,
         decision=(
             EvaluationDecision.prune if stance == "oppose" else EvaluationDecision.keep
@@ -62,8 +67,12 @@ class TestBonsaiMetrics(unittest.TestCase):
         heidelberg = evaluation("heidelberg", "support").model_dump()
         heidelberg.update(principle_fields("heidelberg"))
         node = BonsaiNode(
-            node_id="child", parent_id="root", thesis="A thesis", depth=1,
-            debate_position="supports", new_contribution="A new reason",
+            node_id="child",
+            parent_id="root",
+            thesis="A thesis",
+            depth=1,
+            debate_position="supports",
+            new_contribution="A new reason",
             evaluations=NodeEvaluations(
                 cambridge=cambridge,
                 heidelberg=AgentEvaluation.model_validate(heidelberg),

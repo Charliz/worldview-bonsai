@@ -21,11 +21,15 @@ class LocalAuthTests(TestCase):
                 self.assertEqual(client.get("/health").status_code, 200)
                 self.assertEqual(client.get("/metrics/").status_code, 403)
                 self.assertEqual(
-                    client.get("/metrics/", headers={"Authorization": "wrong"}).status_code,
+                    client.get(
+                        "/metrics/", headers={"Authorization": "wrong"}
+                    ).status_code,
                     403,
                 )
                 self.assertEqual(
-                    client.get("/metrics/", headers={"Authorization": "local-test-key"}).status_code,
+                    client.get(
+                        "/metrics/", headers={"Authorization": "local-test-key"}
+                    ).status_code,
                     200,
                 )
 

@@ -18,7 +18,6 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from typing import Any, Callable, Sequence
 
-
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 DEFAULT_SEED_PATH = REPO_ROOT / "benchmarks" / "bonsai_seeds.json"
 DEFAULT_RESULTS_DIR = REPO_ROOT / "benchmarks" / "results"
@@ -28,13 +27,20 @@ BENCHMARK_SCHEMA_VERSION = "6"
 POLICY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 
 FINGERPRINT_PATHS = {
-    "principle_catalogue_sha256": REPO_ROOT / "gateway_service/app/worldview/npc_principles.json",
-    "pool_profiles_sha256": REPO_ROOT / "gateway_service/app/worldview/cultivator_profiles.json",
-    "candidate_pool_sha256": REPO_ROOT / "gateway_service/app/worldview/candidate_pool.py",
-    "pool_growth_sha256": REPO_ROOT / "gateway_service/app/worldview/cultivator_pool.py",
-    "batch_evaluation_sha256": REPO_ROOT / "gateway_service/app/worldview/batch_evaluation.py",
-    "principle_prompt_sha256": REPO_ROOT / "gateway_service/app/worldview/principle_prompt.py",
-    "principle_scoring_sha256": REPO_ROOT / "gateway_service/app/worldview/principle_scoring.py",
+    "principle_catalogue_sha256": REPO_ROOT
+    / "gateway_service/app/worldview/npc_principles.json",
+    "pool_profiles_sha256": REPO_ROOT
+    / "gateway_service/app/worldview/cultivator_profiles.json",
+    "candidate_pool_sha256": REPO_ROOT
+    / "gateway_service/app/worldview/candidate_pool.py",
+    "pool_growth_sha256": REPO_ROOT
+    / "gateway_service/app/worldview/cultivator_pool.py",
+    "batch_evaluation_sha256": REPO_ROOT
+    / "gateway_service/app/worldview/batch_evaluation.py",
+    "principle_prompt_sha256": REPO_ROOT
+    / "gateway_service/app/worldview/principle_prompt.py",
+    "principle_scoring_sha256": REPO_ROOT
+    / "gateway_service/app/worldview/principle_scoring.py",
     "prompt_sha256": REPO_ROOT
     / "gateway_service"
     / "app"

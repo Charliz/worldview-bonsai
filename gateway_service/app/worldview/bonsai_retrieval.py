@@ -57,13 +57,31 @@ _AGENT_QUERY_TERMS: dict[AgentId, tuple[str, ...]] = {
 
 _RULE_QUERY_TERMS: dict[AgentId, dict[str, tuple[str, ...]]] = {
     "cambridge": {
-        "Empirical_Verification": ("evidence", "observed", "facts", "historical", "data"),
-        "Logical_Sequencing": ("therefore", "consequence", "premise", "follows", "cause"),
+        "Empirical_Verification": (
+            "evidence",
+            "observed",
+            "facts",
+            "historical",
+            "data",
+        ),
+        "Logical_Sequencing": (
+            "therefore",
+            "consequence",
+            "premise",
+            "follows",
+            "cause",
+        ),
         "Semantic_Precision": ("exact", "definition", "language", "meaning", "terms"),
     },
     "heidelberg": {
         "Systemic_Unity": ("system", "unity", "whole", "principle", "connection"),
-        "Teleological_Purpose": ("purpose", "development", "progress", "realization", "history"),
+        "Teleological_Purpose": (
+            "purpose",
+            "development",
+            "progress",
+            "realization",
+            "history",
+        ),
         "Anti_Reductionism": ("spirit", "moral", "human", "society", "freedom"),
     },
 }
@@ -168,7 +186,9 @@ class BonsaiRetrievalService:
             candidate_thesis=candidate_thesis,
             retrieval_query=retrieval_query,
         )
-        chunks = self.retrieval_store.retrieve(pack_id, query, k=self.config.bonsai_top_k)
+        chunks = self.retrieval_store.retrieve(
+            pack_id, query, k=self.config.bonsai_top_k
+        )
         return select_relevant_snippets(
             chunks=chunks,
             agent_id=agent_id,
@@ -189,9 +209,7 @@ def build_bonsai_query(
     thesis_terms = _ordered_terms(f"{query_source} {parent_thesis}", limit=18)
     agent_terms = list(_AGENT_QUERY_TERMS[agent_id])
     rule_terms = [
-        term
-        for terms in _RULE_QUERY_TERMS[agent_id].values()
-        for term in terms
+        term for terms in _RULE_QUERY_TERMS[agent_id].values() for term in terms
     ]
     return " ".join(_dedupe([*thesis_terms, *agent_terms, *rule_terms]))
 
@@ -215,7 +233,9 @@ def select_relevant_snippets(
 
     candidates: list[RetrievedSnippet] = []
     for chunk in chunks:
-        for index, text in enumerate(_snippet_windows(chunk.text, config.snippet_window_tokens)):
+        for index, text in enumerate(
+            _snippet_windows(chunk.text, config.snippet_window_tokens)
+        ):
             snippet_terms = meaningful_terms(text)
             thesis_overlap = thesis_terms & snippet_terms
             rule_overlap = rule_terms & snippet_terms
@@ -281,17 +301,13 @@ def calculate_corpus_resonance(
     """Return historical keyword coverage in the selected retrieval context."""
 
     keyword_terms = {
-        term
-        for keyword in bm25_keywords
-        for term in meaningful_terms(keyword)
+        term for keyword in bm25_keywords for term in meaningful_terms(keyword)
     }
     if not keyword_terms or not snippets:
         return 0.0
 
     snippet_terms = {
-        term
-        for snippet in snippets
-        for term in meaningful_terms(snippet.text)
+        term for snippet in snippets for term in meaningful_terms(snippet.text)
     }
     return round(len(keyword_terms & snippet_terms) / len(keyword_terms), 6)
 
@@ -309,7 +325,10 @@ def _dedupe_ranked_snippets(
         duplicate = False
         for existing, terms in zip(selected, selected_terms):
             existing_normalized = normalize_for_contains(existing.text)
-            if candidate_normalized in existing_normalized or existing_normalized in candidate_normalized:
+            if (
+                candidate_normalized in existing_normalized
+                or existing_normalized in candidate_normalized
+            ):
                 duplicate = True
                 break
             overlap = len(candidate_terms & terms)

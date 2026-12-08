@@ -2,8 +2,6 @@ from __future__ import annotations
 
 from enum import Enum
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-
 from app.schemas.bonsai import BonsaiNode
 from app.schemas.bonsai_analysis import (
     BonsaiAnalysis,
@@ -11,6 +9,7 @@ from app.schemas.bonsai_analysis import (
     BonsaiSearchSuggestion,
     BonsaiTreeMetrics,
 )
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class BonsaiExperimentStatus(str, Enum):

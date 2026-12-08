@@ -146,13 +146,23 @@ class TestBonsaiApi(unittest.TestCase):
         root_id = tree["root_node_id"]
 
         def fake_start(**kwargs):
-            bonsai_state_store.set_growth_operation(session_id=session_id, tree_id=tree["tree_id"],
-                operation=BonsaiGrowthOperation(operation_id="op", parent_id=root_id,
-                    node_ids=["a", "b", "c"], total=2))
-            return bonsai_state_store.get_tree(session_id=session_id, tree_id=tree["tree_id"])
+            bonsai_state_store.set_growth_operation(
+                session_id=session_id,
+                tree_id=tree["tree_id"],
+                operation=BonsaiGrowthOperation(
+                    operation_id="op",
+                    parent_id=root_id,
+                    node_ids=["a", "b", "c"],
+                    total=2,
+                ),
+            )
+            return bonsai_state_store.get_tree(
+                session_id=session_id, tree_id=tree["tree_id"]
+            )
 
         with patch(
-            "app.api.bonsai.bonsai_engine.start_cultivator_growth", side_effect=fake_start
+            "app.api.bonsai.bonsai_engine.start_cultivator_growth",
+            side_effect=fake_start,
         ):
             response = self.client.post(
                 f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}/nodes/{root_id}/grow"
@@ -163,7 +173,9 @@ class TestBonsaiApi(unittest.TestCase):
         self.assertEqual(payload["growth_operation"]["node_ids"], ["a", "b", "c"])
         self.assertEqual(payload["growth_operation"]["status"], "generating")
         self.assertEqual(len(payload["nodes"]), 1)
-        fetched = self.client.get(f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}").json()
+        fetched = self.client.get(
+            f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}"
+        ).json()
         self.assertEqual(fetched["growth_operation"], payload["growth_operation"])
 
     def test_grow_busy_tree_returns_conflict(self) -> None:
@@ -175,7 +187,8 @@ class TestBonsaiApi(unittest.TestCase):
         root_id = tree["root_node_id"]
 
         with patch(
-            "app.api.bonsai.bonsai_engine.start_cultivator_growth", side_effect=ValueError("Growth already in progress")
+            "app.api.bonsai.bonsai_engine.start_cultivator_growth",
+            side_effect=ValueError("Growth already in progress"),
         ):
             response = self.client.post(
                 f"/sessions/{session_id}/bonsai/trees/{tree['tree_id']}/nodes/{root_id}/grow"

@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from datetime import datetime, timezone
 import hashlib
 import json
 import os
-from pathlib import Path
 import sys
 import time
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Literal
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,19 +18,19 @@ sys.path.insert(0, str(ROOT / "gateway_service"))
 os.environ.setdefault("INFERENCE_SERVICE_URL", "http://localhost:8002")
 os.environ.setdefault("WORLDVIEW_HTTP_TIMEOUT_SECONDS", "180")
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
-from app.schemas.bonsai import EvaluatorResult, EVALUATOR_MAX_TOKENS
-from app.worldview.principle_prompt import PRINCIPLE_INSTRUCTIONS
-from app.worldview.principle_scoring import selected_principles
+from app.schemas.bonsai import EVALUATOR_MAX_TOKENS, EvaluatorResult
 from app.worldview.bonsai_engine import parse_agent_evaluation
 from app.worldview.bonsai_retrieval import BonsaiRetrievalService
-from app.worldview.npc_registry import get_npc_registry
-from app.worldview.retrieval.keyword_store import KeywordRetrievalStore
 from app.worldview.llm_client import (
     generate_text,
     get_llm_runtime_metadata,
     json_schema_response_format,
 )
+from app.worldview.npc_registry import get_npc_registry
+from app.worldview.principle_prompt import PRINCIPLE_INSTRUCTIONS
+from app.worldview.principle_scoring import selected_principles
+from app.worldview.retrieval.keyword_store import KeywordRetrievalStore
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 AGENTS = ("cambridge", "heidelberg")
 Stance = Literal["support", "undecided", "oppose"]
@@ -160,8 +160,10 @@ def prepare(contract: Contract, retrieve=None) -> list[dict]:
                         case_id=case.case_id,
                         variant=variant,
                         agents=list(agents),
-                        system_prompt=(f"{profile}\n{RULES}\n{instruction}\n{PRINCIPLE_INSTRUCTIONS}\n"
-                                       + json.dumps({a: selected_principles(a) for a in agents})),
+                        system_prompt=(
+                            f"{profile}\n{RULES}\n{instruction}\n{PRINCIPLE_INSTRUCTIONS}\n"
+                            + json.dumps({a: selected_principles(a) for a in agents})
+                        ),
                         user_prompt=json.dumps(
                             dict(
                                 parent_thesis=case.parent_thesis,

@@ -12,7 +12,6 @@ from app.worldview.principle_prompt import PRINCIPLE_INSTRUCTIONS
 from app.worldview.principle_scoring import selected_principles
 from app.worldview.seed_guidance import SEED_GUIDANCE
 
-
 # Character commitments informed by Everett's Cambridge examination account
 # and Howitt's account of student freedom, curated in packs/*/artifacts/.
 # These interpretive profiles do not represent every historical student.
@@ -81,7 +80,9 @@ def build_generator_user_prompt(
     )
 
 
-def build_evaluator_system_prompt(*, agent_id: str, profile: str | None = None, batch: bool = False) -> str:
+def build_evaluator_system_prompt(
+    *, agent_id: str, profile: str | None = None, batch: bool = False
+) -> str:
     default_profile = WORLDVIEW_PROFILES[agent_id]
     if profile is not None and not profile.strip():
         raise ValueError("Evaluator profile must not be empty")
@@ -91,8 +92,8 @@ def build_evaluator_system_prompt(*, agent_id: str, profile: str | None = None, 
         "Before choosing oppose, ask: could the author agree with my objection and still make this claim? "
         "If so, that objection is not a reason to oppose. Reject what the thesis actually says, "
         "with its stated limits, not the practice it describes. "
-        if agent_id == "cambridge" else
-        "For oppose, identify the claim you reject and which priority it conflicts with; "
+        if agent_id == "cambridge"
+        else "For oppose, identify the claim you reject and which priority it conflicts with; "
         "do not confuse describing a practice with endorsing it. "
     )
     output_instruction = (
@@ -104,7 +105,8 @@ def build_evaluator_system_prompt(*, agent_id: str, profile: str | None = None, 
         "snippets for that candidate; an empty list means no retrieved context. "
         "Never borrow a quote, historical evidence, or a commitment from another candidate. "
         "Do not rank candidates against one another or force any mix of stances; all six may receive the same stance."
-        if batch else "Return strict JSON with exactly stance, candidate_basis, reason, and principle_annotation."
+        if batch
+        else "Return strict JSON with exactly stance, candidate_basis, reason, and principle_annotation."
     )
     return (
         f"You are the {agent_id.capitalize()} NPC in Worldview Bonsai. Your stable worldview is: {profile}\n"

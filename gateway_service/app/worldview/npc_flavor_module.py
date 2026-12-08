@@ -4,7 +4,10 @@ import json
 from typing import Any
 
 from app.schemas.flavor import FlavorResponse
-from app.worldview.bonsai_prompts import build_flavor_system_prompt, build_flavor_user_prompt
+from app.worldview.bonsai_prompts import (
+    build_flavor_system_prompt,
+    build_flavor_user_prompt,
+)
 from app.worldview.llm_client import generate_text
 from app.worldview.npc_registry import get_npc_registry
 from app.worldview.retrieval.keyword_store import KeywordRetrievalStore
@@ -44,8 +47,7 @@ def _format_agent_context(*, agent_id: str, chunks: list[RetrievedChunk]) -> str
     if not chunks:
         return f"{agent_id}: no chunks retrieved."
     chunk_lines = "\n".join(
-        f"- {chunk.source_id}/{chunk.chunk_id}: {chunk.text}"
-        for chunk in chunks
+        f"- {chunk.source_id}/{chunk.chunk_id}: {chunk.text}" for chunk in chunks
     )
     return f"{agent_id} context:\n{chunk_lines}"
 

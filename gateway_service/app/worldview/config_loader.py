@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 import yaml
-
 from app.worldview.paths import get_packs_root
 
 
@@ -38,23 +37,35 @@ def load_retrieval_config() -> RetrievalConfig:
     parsed = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
 
     return RetrievalConfig(
-        chunk_size_tokens=int(parsed.get(
-            "chunk_size_tokens", DEFAULT_RETRIEVAL_CONFIG.chunk_size_tokens
-        )),
-        chunk_overlap_tokens=int(parsed.get(
-            "chunk_overlap_tokens", DEFAULT_RETRIEVAL_CONFIG.chunk_overlap_tokens
-        )),
+        chunk_size_tokens=int(
+            parsed.get("chunk_size_tokens", DEFAULT_RETRIEVAL_CONFIG.chunk_size_tokens)
+        ),
+        chunk_overlap_tokens=int(
+            parsed.get(
+                "chunk_overlap_tokens", DEFAULT_RETRIEVAL_CONFIG.chunk_overlap_tokens
+            )
+        ),
         top_k=int(parsed.get("top_k", DEFAULT_RETRIEVAL_CONFIG.top_k)),
-        bonsai_top_k=int(parsed.get("bonsai_top_k", DEFAULT_RETRIEVAL_CONFIG.bonsai_top_k)),
-        snippet_window_tokens=int(parsed.get(
-            "snippet_window_tokens", DEFAULT_RETRIEVAL_CONFIG.snippet_window_tokens
-        )),
-        max_snippets_per_agent=int(parsed.get(
-            "max_snippets_per_agent", DEFAULT_RETRIEVAL_CONFIG.max_snippets_per_agent
-        )),
-        min_snippet_overlap_terms=int(parsed.get(
-            "min_snippet_overlap_terms", DEFAULT_RETRIEVAL_CONFIG.min_snippet_overlap_terms
-        )),
+        bonsai_top_k=int(
+            parsed.get("bonsai_top_k", DEFAULT_RETRIEVAL_CONFIG.bonsai_top_k)
+        ),
+        snippet_window_tokens=int(
+            parsed.get(
+                "snippet_window_tokens", DEFAULT_RETRIEVAL_CONFIG.snippet_window_tokens
+            )
+        ),
+        max_snippets_per_agent=int(
+            parsed.get(
+                "max_snippets_per_agent",
+                DEFAULT_RETRIEVAL_CONFIG.max_snippets_per_agent,
+            )
+        ),
+        min_snippet_overlap_terms=int(
+            parsed.get(
+                "min_snippet_overlap_terms",
+                DEFAULT_RETRIEVAL_CONFIG.min_snippet_overlap_terms,
+            )
+        ),
     )
 
 
