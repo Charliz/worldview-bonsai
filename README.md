@@ -4,7 +4,7 @@
 
 Worldview Bonsai turns a seed idea into a tree of arguments. Two historically inspired characters, Cambridge and Heidelberg, read the same theses through different priorities. Switch between their views to see which lines of thought each keeps open.
 
-[Explore four recorded experiments](frontend/README.md#recorded-experiments) without an API key, or [run Bonsai locally](#quickstart) to grow a tree from your own seed.
+[Explore four recorded experiments](https://charliz.github.io/worldview-bonsai/) without an API key, or [run Bonsai locally](#quickstart) to grow a tree from your own seed.
 
 ## How Two Worldviews Shape a Branch
 
