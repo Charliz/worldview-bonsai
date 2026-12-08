@@ -1,8 +1,8 @@
-# Project Bonsai
+# Worldview Bonsai
 
 **What changes when two worldviews start from the same idea?**
 
-Project Bonsai turns a seed idea into a tree of arguments. Two historically inspired characters, Cambridge and Heidelberg, read the same theses through different priorities. Switch between their views to see which lines of thought each keeps open.
+Worldview Bonsai turns a seed idea into a tree of arguments. Two historically inspired characters, Cambridge and Heidelberg, read the same theses through different priorities. Switch between their views to see which lines of thought each keeps open.
 
 [Explore four recorded experiments](frontend/README.md#recorded-experiments) without an API key, or [run Bonsai locally](#quickstart) to grow a tree from your own seed.
 
@@ -25,6 +25,12 @@ In a tree about work as a moral virtue, one branch made this argument:
 *Cambridge left the question open; Heidelberg opposed it. Consensus First expands only branches kept by both, so this branch was not eligible for further growth.*
 
 **An evaluator’s judgment changes which arguments get explored next.**
+
+## So, why build it?
+
+I first read the [Tree of Thoughts](https://arxiv.org/abs/2305.10601) paper while taking Nebius Academy's LLM Engineering Essentials course. It explores how a model can consider several paths toward a solution and judge which ones are worth following. I was curious about the judgment itself: **if two evaluators start with the same idea but value different things, how does that change what gets explored?**
+
+I built Worldview Bonsai to make that question visible. Cambridge and Heidelberg read the same arguments through different historical worldviews. Where one sees a question worth pursuing, the other may see a reason to stop. In Experiment mode, the search policy chooses among the branches both have kept. There’s no single answer to find. The tree is a record of how those judgments shaped the search.
 
 ## Explore Bonsai
 
@@ -119,4 +125,4 @@ For the gateway unit tests, run `poetry run python -m unittest discover -s tests
 
 ## Attribution & License
 
-Project Bonsai was built on the Nebius NPC Factory template. Bonsai adds the branching engine, Cultivator workflow, policy experiments, and Worldview map. The project remains licensed under [GPLv3](LICENSE).
+Worldview Bonsai was built on the Nebius NPC Factory template. Bonsai adds the branching engine, Cultivator workflow, policy experiments, and Worldview map. The project remains licensed under [GPLv3](LICENSE).

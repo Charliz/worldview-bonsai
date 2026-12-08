@@ -1,1 +1,1 @@
-"""CLI script entrypoints for Worldview Lab."""
+"""CLI script entrypoints for Worldview Bonsai."""

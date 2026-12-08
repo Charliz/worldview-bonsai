@@ -1,1 +1,1 @@
-"""Worldview Lab core domain package."""
+"""Worldview Bonsai core domain package."""

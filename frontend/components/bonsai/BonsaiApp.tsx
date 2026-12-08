@@ -599,7 +599,7 @@ function BonsaiWorkspace({ replay }: { replay?: Replay }) {
         <header className="mb-3 flex min-w-0 flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <div className="flex min-w-0 flex-col gap-x-5 gap-y-1 sm:flex-row sm:flex-wrap sm:items-center">
             <p className="bonsai-wordmark grid w-fit place-items-center px-3 text-sm font-medium text-ink">
-              Project Bonsai
+              Worldview Bonsai
             </p>
             <h1 className="font-display text-[26px] leading-tight text-ink sm:text-[28px]">
               {mode === "cultivate" ? "Cultivator Loop" : "Policy Experiment"}
@@ -887,5 +887,5 @@ function formatError(error: unknown): string {
   if (error instanceof Error) {
     return error.message;
   }
-  return "Something went wrong while contacting Project Bonsai.";
+  return "Something went wrong while contacting Worldview Bonsai.";
 }

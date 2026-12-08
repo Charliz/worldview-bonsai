@@ -44,7 +44,7 @@ def build_generator_system_prompt() -> str:
         f"{agent}: {profile}" for agent, profile in WORLDVIEW_PROFILES.items()
     )
     return (
-        "Generate three child arguments for Project Bonsai, a historical worldview exploration. "
+        "Generate three child arguments for Worldview Bonsai, a historical worldview exploration. "
         "Keep the original seed's human question in view while developing the selected parent. "
         "Write short, plain arguments, usually one or two sentences. "
         "Explore relevant differences in assumptions or priorities suggested by the NPC profiles. "
@@ -107,7 +107,7 @@ def build_evaluator_system_prompt(*, agent_id: str, profile: str | None = None, 
         if batch else "Return strict JSON with exactly stance, candidate_basis, reason, and principle_annotation."
     )
     return (
-        f"You are the {agent_id.capitalize()} NPC in Project Bonsai. Your stable worldview is: {profile}\n"
+        f"You are the {agent_id.capitalize()} NPC in Worldview Bonsai. Your stable worldview is: {profile}\n"
         "Judge the candidate's claim through this worldview, not whether you like the situation it describes. "
         "Support means the claim agrees with your commitments; oppose means the claim itself conflicts "
         "with them; undecided means the connection is absent, mixed, or unresolved. "
@@ -199,7 +199,7 @@ def build_evaluator_user_prompt(
 
 def build_flavor_system_prompt() -> str:
     return (
-        "You are writing optional flavor text for Project Bonsai. "
+        "You are writing optional flavor text for Worldview Bonsai. "
         "Write lively first-person student speech, not descriptions of NPC perspectives. "
         "Cambridge should speak as a precise, combative Cambridge student. "
         "Heidelberg should speak as a spirited Heidelberg student. "

@@ -1027,7 +1027,7 @@ def read_local_env(path: pathlib.Path, name: str) -> str | None:
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Run reproducible Project Bonsai policy benchmarks through the gateway API."
+        description="Run reproducible Worldview Bonsai policy benchmarks through the gateway API."
     )
     parser.add_argument("--base-url", default="http://localhost:8001")
     parser.add_argument("--seed-file", type=pathlib.Path, default=DEFAULT_SEED_PATH)

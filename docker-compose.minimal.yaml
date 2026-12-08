@@ -1,4 +1,4 @@
-name: worldview-lab
+name: worldview-bonsai
 
 services:
   inference_service:

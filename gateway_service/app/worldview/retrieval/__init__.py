@@ -1,1 +1,1 @@
-"""Retrieval interfaces and implementations for Worldview Lab."""
+"""Retrieval interfaces and implementations for Worldview Bonsai."""
